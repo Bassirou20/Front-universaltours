@@ -1,0 +1,77 @@
+// src/features/rappels/useRappels.ts
+// Rappels avant les départs (GET /rappels), partagés par la page, la barre du haut et le tableau de bord.
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../../lib/axios'
+
+export type CategorieRappel = 'reste' | 'echeances' | 'passeports' | 'devis' | 'visas' | 'relancer'
+
+export type Rappel = {
+  cle: string
+  source: 'reservation' | 'inscription' | 'visa' | 'facture'
+  id: number
+  url: string
+  reference?: string | null
+  type: string
+  date: string
+  retour?: string | null
+  detail?: string | null
+  trajet?: { de?: string | null; vers?: string | null } | null
+  client_id?: number | null
+  client?: string | null
+  prenom?: string | null
+  telephone?: string | null
+  /** reste */
+  montant?: number
+  /** passeports */
+  personne?: string
+  expiration?: string
+  expire_avant_depart?: boolean
+  apres?: 'retour' | 'depart'
+  /** visas */
+  etape?: string
+  /** relancer */
+  client_url?: string
+  /** echeances : la facture, ce qui est dû d'ici quelques jours ou déjà en retard */
+  facture_id?: number
+  nombre?: number
+  libelle?: string | null
+  en_retard?: boolean
+  retard?: number
+}
+
+export type Regles = {
+  jours_reste: number; jours_passeport: number; mois_validite: number; jours_devis: number
+  jours_visa: number; fenetre_relance: number; jours_sans_vente: number; jours_echeance: number
+}
+
+export type RappelsPayload = { rappels: Record<CategorieRappel, Rappel[]>; regles: Regles; urgents: number }
+
+export const URGENTS: CategorieRappel[] = ['reste', 'echeances', 'passeports', 'devis', 'visas']
+
+const LIBELLES: Record<Exclude<CategorieRappel, 'relancer'>, [string, string]> = {
+  reste: ['départ avec un reste à payer', 'départs avec un reste à payer'],
+  echeances: ['échéance à relancer', 'échéances à relancer'],
+  passeports: ['passeport à vérifier', 'passeports à vérifier'],
+  devis: ['devis pas encore confirmé', 'devis pas encore confirmés'],
+  visas: ['visa pas encore obtenu', 'visas pas encore obtenus'],
+}
+
+/** « 2 départs avec un reste à payer, 1 passeport à vérifier » */
+export function resumeRappels(r: RappelsPayload['rappels']): string {
+  return (Object.keys(LIBELLES) as (keyof typeof LIBELLES)[])
+    .map((k) => {
+      const n = r[k]?.length ?? 0
+      return n > 0 ? `${n} ${LIBELLES[k][n > 1 ? 1 : 0]}` : null
+    })
+    .filter(Boolean)
+    .join(', ')
+}
+
+export function useRappels(enabled = true) {
+  return useQuery({
+    queryKey: ['rappels'],
+    queryFn: async () => (await api.get<RappelsPayload>('/rappels')).data,
+    staleTime: 60_000,
+    enabled,
+  })
+}

@@ -1,20 +1,20 @@
-import React, { useState } from 'react'
+// src/features/activites/ActivitesPage.tsx — journal d'activité de l'agence, jour par jour
+import { useMemo, useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { api } from '../../lib/axios'
-import { useDebouncedValue, normalizePaged } from '../../lib/helpers'
-import { Pagination } from '../../ui/Pagination'
-import { DatePickerInput } from '../../ui/DatePickerInput'
-import {
-  Activity, Plus, Pencil, Trash2, LogIn, LogOut,
-  Search, Loader2, Filter, ChevronDown, User,
-} from 'lucide-react'
-
-// ─── Types ───────────────────────────────────────────────────────────────────
+import { cx, normalizePaged } from '../../lib/helpers'
+import { LoadError } from '../../ui/LoadError'
+import { Activity, ArrowRight, ChevronDown, CreditCard, Eye, Link2, LogIn, LogOut, Pencil, Plus, Trash2, Upload } from '../../ui/icons'
+import { BarreListe, BoutonListe, CarteListe, DateFiltre, EnteteListe, dateCourte, OngletsListe, PiedListe, VideListe, type Onglet, type TonEtat } from '../../ui/Liste'
+import { useUrlState, useUrlNumber } from '../../hooks/useUrlState'
+import { Recherche, useRecherche } from '../voyages/VoyagesPage'
+import { SkeletonListe } from '../voyages/voyageShared'
+import { useFiltreCreateur } from '../../ui/Createur'
 
 type ActivityLog = {
   id: number
   user_id: number | null
-  action: 'created' | 'updated' | 'deleted' | 'login' | 'logout'
+  action: string
   model_type: string | null
   model_id: number | null
   description: string
@@ -24,347 +24,241 @@ type ActivityLog = {
   user?: { id: number; nom: string; prenom: string; email: string } | null
 }
 
-// ─── Config actions ───────────────────────────────────────────────────────────
+const PER_PAGE = 20
 
-const ACTION_CONFIG = {
-  created: {
-    label: 'Création',
-    icon: Plus,
-    dot: 'bg-emerald-500',
-    badge: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20',
-  },
-  updated: {
-    label: 'Modification',
-    icon: Pencil,
-    dot: 'bg-sky-500',
-    badge: 'bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-500/20',
-  },
-  deleted: {
-    label: 'Suppression',
-    icon: Trash2,
-    dot: 'bg-red-500',
-    badge: 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-500/20',
-  },
-  login: {
-    label: 'Connexion',
-    icon: LogIn,
-    dot: 'bg-violet-500',
-    badge: 'bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-200 dark:border-violet-500/20',
-  },
-  logout: {
-    label: 'Déconnexion',
-    icon: LogOut,
-    dot: 'bg-gray-400',
-    badge: 'bg-gray-50 dark:bg-white/5 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-white/10',
-  },
-} as const
-
-const MODEL_LABELS: Record<string, string> = {
-  Client: 'Client',
-  Facture: 'Facture',
-  Reservation: 'Réservation',
-  Depense: 'Dépense',
-  Paiement: 'Paiement',
-  ClientAvoir: 'Avoir',
-  Forfait: 'Forfait',
-  Produit: 'Service',
+type Genre = 'm' | 'f'
+/** Nom affiché de chaque fiche, et son genre pour accorder « créé / créée ». */
+const MODELES: Record<string, [string, Genre]> = {
+  Client: ['Client', 'm'],
+  Facture: ['Facture', 'f'],
+  Reservation: ['Réservation', 'f'],
+  Dossier: ['Dossier', 'm'],
+  Depense: ['Dépense', 'f'],
+  Paiement: ['Paiement', 'm'],
+  ClientAvoir: ['Avoir', 'm'],
+  Forfait: ['Forfait', 'm'],
+  Produit: ['Hôtel ou véhicule', 'm'],
+  Voyage: ['Voyage', 'm'],
+  VoyageTarif: ['Tarif de voyage', 'm'],
+  VoyageDepart: ['Départ', 'm'],
+  VoyageAffiche: ['Affiche', 'f'],
+  Inscription: ['Inscription', 'f'],
+  Cotation: ['Cotation', 'f'],
+  DemandeVisa: ['Demande de visa', 'f'],
+  Fournisseur: ['Fournisseur', 'm'],
+  User: ['Membre', 'm'],
 }
 
-const ACTIONS = ['created', 'updated', 'deleted', 'login', 'logout'] as const
+const PARTICIPES: Record<string, string> = { created: 'créé', updated: 'modifié', deleted: 'supprimé' }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function relativeTime(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime()
-  const s = Math.floor(diff / 1000)
-  if (s < 60) return "À l'instant"
-  const m = Math.floor(s / 60)
-  if (m < 60) return `Il y a ${m} min`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `Il y a ${h}h`
-  const d = Math.floor(h / 24)
-  if (d === 1) return 'Hier'
-  if (d < 7) return `Il y a ${d} j`
-  return new Date(dateStr).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+const ACTIONS: Record<string, { Icone: typeof Plus; ton: TonEtat }> = {
+  created: { Icone: Plus, ton: 'vert' },
+  updated: { Icone: Pencil, ton: 'ciel' },
+  deleted: { Icone: Trash2, ton: 'rouge' },
+  login: { Icone: LogIn, ton: 'marine' },
+  logout: { Icone: LogOut, ton: 'gris' },
+  suivi_lien: { Icone: Link2, ton: 'orange' },
+  suivi_desactive: { Icone: Link2, ton: 'gris' },
+  suivi_ouvert: { Icone: Eye, ton: 'orange' },
+  suivi_justificatif: { Icone: Upload, ton: 'orange' },
+  suivi_piece: { Icone: Upload, ton: 'orange' },
+  abonnement: { Icone: CreditCard, ton: 'orange' },
+}
+const TEINTES: Record<TonEtat, string> = {
+  vert: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
+  ciel: 'bg-[#3CC5F6]/10 text-sky-700 dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)]',
+  rouge: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
+  marine: 'bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)]',
+  gris: 'bg-black/[0.05] text-gray-600 dark:bg-white/[0.06] dark:text-gray-300',
+  orange: 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]',
+  ambre: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
 }
 
-function fullDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleString('fr-FR', {
-    day: '2-digit', month: 'long', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  })
+const FILTRES: [string, string][] = [
+  ['created', 'Créations'],
+  ['updated', 'Modifications'],
+  ['deleted', 'Suppressions'],
+  ['login', 'Connexions'],
+]
+
+type Phrase = { avant: string; objet?: string; apres?: string }
+/** « Facture #165 créé (VAG-FAC-…) » devient « Facture VAG-FAC-… créée », la référence en gras. */
+function phrase(log: ActivityLog): Phrase {
+  if (log.action === 'login') {
+    const via = log.description.match(/\(via ([^)]+)\)\s*$/)?.[1]
+    return { avant: via ? `Connexion avec ${via.charAt(0).toUpperCase()}${via.slice(1)}` : 'Connexion' }
+  }
+  if (log.action === 'logout') return { avant: 'Déconnexion' }
+  const m = log.description.match(/^(\w+) #\d+ (créé|modifié|supprimé)(?: \((.*)\))?$/s)
+  const participe = PARTICIPES[log.action]
+  if (!m || !participe) return { avant: log.description }
+  const [nom, genre] = MODELES[m[1]] ?? [m[1], 'm' as Genre]
+  const verbe = m[1] === 'Paiement' && log.action === 'created' ? 'enregistré' : genre === 'f' ? `${participe}e` : participe
+  return m[3] ? { avant: `${nom} `, objet: m[3], apres: ` ${verbe}` } : { avant: `${nom} ${verbe}` }
 }
 
-function userName(log: ActivityLog): string {
-  if (!log.user) return 'Système'
-  const { prenom, nom } = log.user
-  return [prenom, nom].filter(Boolean).join(' ') || log.user.email
+function acteur(log: ActivityLog): string {
+  if (log.user) return [log.user.prenom, log.user.nom].filter(Boolean).join(' ') || log.user.email
+  return log.action.startsWith('suivi_') ? 'Le client, depuis son lien de suivi' : 'Automatique'
 }
 
-function userInitials(log: ActivityLog): string {
-  if (!log.user) return 'SY'
-  const a = (log.user.prenom ?? '').trim()[0] ?? ''
-  const b = (log.user.nom ?? '').trim()[0] ?? ''
-  return (a + b).toUpperCase() || 'SY'
+function jourLocal(iso: string) {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-// ─── Avatar ───────────────────────────────────────────────────────────────────
+function libelleJour(cle: string) {
+  const auj = jourLocal(new Date().toISOString())
+  const hier = jourLocal(new Date(Date.now() - 86_400_000).toISOString())
+  if (cle === auj) return "Aujourd'hui"
+  if (cle === hier) return 'Hier'
+  return dateCourte(cle)
+}
 
-function Avatar({ log }: { log: ActivityLog }) {
-  const cfg = ACTION_CONFIG[log.action] ?? ACTION_CONFIG.updated
+function heure(iso: string) {
+  const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)
+  if (min < 1) return "À l'instant"
+  if (min < 60) return `Il y a ${min} min`
+  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+}
+
+const dateComplete = (iso: string) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+function valeur(v: unknown) {
+  if (v == null || v === '') return <em className="not-italic text-gray-500">vide</em>
+  if (typeof v === 'boolean') return v ? 'Oui' : 'Non'
+  if (typeof v === 'object') return JSON.stringify(v)
+  return String(v)
+}
+
+function Changements({ changes }: { changes: Record<string, { avant: unknown; apres: unknown }> }) {
   return (
-    <div className="relative shrink-0">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--ut-navy)] to-[var(--ut-sky)] text-white text-xs font-bold shadow-sm">
-        {userInitials(log)}
-      </div>
-      <span className={`absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white dark:border-[#111827] ${cfg.dot}`} />
-    </div>
-  )
-}
-
-// ─── Changes diff ─────────────────────────────────────────────────────────────
-
-function ChangesDiff({ changes }: { changes: Record<string, { avant: unknown; apres: unknown }> }) {
-  const fields = Object.keys(changes)
-  if (fields.length === 0) return null
-  return (
-    <div className="mt-2 rounded-lg border border-black/[0.06] dark:border-white/[0.07] bg-black/[0.02] dark:bg-white/[0.02] divide-y divide-black/[0.04] dark:divide-white/[0.05] overflow-hidden text-xs">
-      {fields.map((field) => {
-        const { avant, apres } = changes[field]
-        return (
-          <div key={field} className="flex items-start gap-3 px-3 py-1.5">
-            <span className="w-28 shrink-0 font-medium text-gray-500 dark:text-gray-400 truncate">{field}</span>
-            <span className="line-through text-red-500 dark:text-red-400 truncate max-w-[120px]">
-              {avant != null ? String(avant) : <em className="not-italic opacity-40">vide</em>}
-            </span>
-            <span className="text-gray-400">→</span>
-            <span className="text-emerald-600 dark:text-emerald-400 truncate max-w-[120px]">
-              {apres != null ? String(apres) : <em className="not-italic opacity-40">vide</em>}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-// ─── Timeline item ────────────────────────────────────────────────────────────
-
-function TimelineItem({ log, isLast }: { log: ActivityLog; isLast: boolean }) {
-  const [expanded, setExpanded] = useState(false)
-  const cfg = ACTION_CONFIG[log.action] ?? ACTION_CONFIG.updated
-  const Icon = cfg.icon
-  const hasChanges = log.changes && Object.keys(log.changes).length > 0
-  const modelLabel = log.model_type ? (MODEL_LABELS[log.model_type] ?? log.model_type) : null
-
-  return (
-    <div className="relative flex gap-4">
-      {/* Vertical line */}
-      {!isLast && (
-        <span className="absolute left-[17px] top-10 bottom-0 w-px bg-black/[0.06] dark:bg-white/[0.07]" />
-      )}
-
-      <Avatar log={log} />
-
-      <div className="flex-1 min-w-0 pb-5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            {/* Header row */}
-            <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-              <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{userName(log)}</span>
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium ${cfg.badge}`}>
-                <Icon size={10} />
-                {cfg.label}
-              </span>
-              {modelLabel && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-black/[0.04] dark:bg-white/[0.06] text-gray-500 dark:text-gray-400">
-                  {modelLabel}
-                </span>
-              )}
-            </div>
-            {/* Description */}
-            <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed">
-              {log.description}
-            </p>
-            {/* IP */}
-            {log.ip_address && (
-              <span className="text-[11px] text-gray-400 dark:text-gray-600">{log.ip_address}</span>
-            )}
-            {/* Changes toggle */}
-            {hasChanges && (
-              <button
-                onClick={() => setExpanded(v => !v)}
-                className="mt-1.5 flex items-center gap-1 text-[11px] text-sky-600 dark:text-sky-400 hover:underline"
-              >
-                <ChevronDown size={12} className={`transition-transform ${expanded ? 'rotate-180' : ''}`} />
-                {expanded ? 'Masquer les modifications' : `Voir les modifications (${Object.keys(log.changes!).length} champ${Object.keys(log.changes!).length > 1 ? 's' : ''})`}
-              </button>
-            )}
-            {expanded && hasChanges && <ChangesDiff changes={log.changes!} />}
-          </div>
-
-          {/* Timestamp */}
-          <time
-            title={fullDate(log.created_at)}
-            className="shrink-0 text-[11px] text-gray-400 dark:text-gray-500 whitespace-nowrap pt-0.5"
-          >
-            {relativeTime(log.created_at)}
-          </time>
+    <dl className="mt-2 divide-y divide-black/[0.05] overflow-hidden rounded-xl border border-black/[0.06] bg-[#F6F8FB] text-xs dark:divide-white/[0.06] dark:border-white/[0.08] dark:bg-white/[0.03]">
+      {Object.entries(changes).map(([champ, { avant, apres }]) => (
+        <div key={champ} className="grid gap-1 px-3 py-2 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-3">
+          <dt className="truncate font-medium text-gray-600 dark:text-gray-300">{champ.charAt(0).toUpperCase() + champ.slice(1).replace(/_/g, ' ')}</dt>
+          <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="max-w-full truncate text-gray-500 line-through decoration-gray-400 dark:text-gray-400">{valeur(avant)}</span>
+            <ArrowRight size={12} className="shrink-0 text-gray-500" />
+            <span className="max-w-full truncate font-medium text-gray-900 dark:text-gray-100">{valeur(apres)}</span>
+          </dd>
         </div>
-      </div>
-    </div>
+      ))}
+    </dl>
   )
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+function Ligne({ log }: { log: ActivityLog }) {
+  const [ouvert, setOuvert] = useState(false)
+  const a = ACTIONS[log.action] ?? ACTIONS.updated
+  const p = phrase(log)
+  const nb = log.changes ? Object.keys(log.changes).length : 0
+  const connexion = log.action === 'login' || log.action === 'logout'
+  return (
+    <li className="relative flex items-start gap-3 px-3 py-3 transition-colors hover:bg-[#052468]/[0.025] dark:hover:bg-white/[0.03]">
+      <span className={cx('mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full', TEINTES[a.ton])}><a.Icone size={16} /></span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0 text-sm text-gray-800 dark:text-gray-200">
+            <span className="[overflow-wrap:anywhere]">{p.avant}{p.objet && <span className="font-semibold text-gray-900 dark:text-gray-100">{p.objet}</span>}{p.apres}</span>
+          </p>
+          <time dateTime={log.created_at} title={dateComplete(log.created_at)} className="shrink-0 pt-0.5 text-xs tabular-nums text-gray-500 dark:text-gray-400">{heure(log.created_at)}</time>
+        </div>
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-500 dark:text-gray-400">
+          <span className={cx(log.user && 'font-medium text-gray-600 dark:text-gray-300')}>{acteur(log)}</span>
+          {connexion && log.ip_address && <span className="tabular-nums">, adresse {log.ip_address}</span>}
+          {nb > 0 && (
+            <button type="button" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)}
+              className="inline-flex items-center gap-0.5 rounded font-medium text-[var(--ut-navy)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-sky)] dark:text-[var(--ut-sky)]">
+              <ChevronDown size={14} className={cx('transition-transform', ouvert && 'rotate-180')} />
+              {ouvert ? 'Masquer le détail' : nb > 1 ? `Voir les ${nb} changements` : 'Voir le changement'}
+            </button>
+          )}
+        </p>
+        {ouvert && log.changes && <Changements changes={log.changes} />}
+      </div>
+    </li>
+  )
+}
 
 export default function ActivitesPage() {
-  const [page, setPage] = useState(1)
-  const [search, setSearch] = useState('')
-  const [action, setAction] = useState('')
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
-  const dSearch = useDebouncedValue(search, 350)
+  const [page, setPage] = useUrlNumber('page', 1)
+  const [parPage, setParPage] = useUrlNumber('par', PER_PAGE)
+  const [action, setAction] = useUrlState('action', '')
+  const [du, setDu] = useUrlState('du', '')
+  const [au, setAu] = useUrlState('au', '')
+  const r = useRecherche(setPage)
+  const membre = useFiltreCreateur(() => setPage(1), 'Membre')
 
   const params = {
     page,
-    per_page: 10,
-    ...(dSearch && { search: dSearch }),
+    per_page: parPage,
+    ...(r.search && { search: r.search }),
     ...(action && { action }),
-    ...(dateFrom && { date_from: dateFrom }),
-    ...(dateTo && { date_to: dateTo }),
+    ...(du && { date_from: du }),
+    ...(au && { date_to: au }),
+    ...(membre.param && { user_id: membre.param }),
   }
-
-  const { data, isLoading, isFetching } = useQuery({
+  const q = useQuery({
     queryKey: ['activity-logs', params],
-    queryFn: () => api.get('/activity-logs', { params }).then(r => r.data),
+    queryFn: () => api.get('/activity-logs', { params }).then((x) => x.data),
     placeholderData: keepPreviousData,
   })
+  const p = normalizePaged(q.data)
+  const jours = useMemo(() => {
+    const out: { cle: string; items: ActivityLog[] }[] = []
+    ;(p.items as ActivityLog[]).forEach((l) => {
+      const cle = jourLocal(l.created_at)
+      if (out[out.length - 1]?.cle === cle) out[out.length - 1].items.push(l)
+      else out.push({ cle, items: [l] })
+    })
+    return out
+  }, [q.data]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const paged = normalizePaged(data)
-  const logs: ActivityLog[] = (paged.items as ActivityLog[]) ?? []
-
-  const totalByAction = logs.reduce<Record<string, number>>((acc, l) => {
-    acc[l.action] = (acc[l.action] ?? 0) + 1
-    return acc
-  }, {})
+  const filtre = !!(r.search || action || du || au || membre.par)
+  const nbFiltres = (du ? 1 : 0) + (au ? 1 : 0) + membre.n
+  const effacer = () => { r.effacer(); setAction(''); setDu(''); setAu(''); membre.effacer(); setPage(1) }
+  const onglets: Onglet[] = [
+    { cle: 'tout', label: 'Tout', actif: !action, onClick: () => { setAction(''); setPage(1) } },
+    ...FILTRES.map(([v, l]) => ({ cle: v, label: l, actif: action === v, onClick: () => { setAction(action === v ? '' : v); setPage(1) } })),
+  ]
 
   return (
-    <div className="space-y-5">
-      {/* ── Header ── */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-50 tracking-tight flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 dark:bg-violet-500/10 text-violet-600 dark:text-violet-400">
-              <Activity size={18} />
-            </span>
-            Journal d'activité
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 ml-11.5">
-            Toutes les actions effectuées dans le système
-          </p>
-        </div>
-        {isFetching && !isLoading && (
-          <Loader2 size={16} className="animate-spin text-gray-400 mt-1.5" />
-        )}
-      </div>
+    <div className="space-y-4">
+      <EnteteListe Icone={Activity} titre="Journal d'activité" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: "Journal d'activité" }]}
+        resume="Ce que votre équipe a fait dans l'application, et quand" />
 
-      {/* ── KPI strip ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {ACTIONS.map((act) => {
-          const cfg = ACTION_CONFIG[act]
-          const Icon = cfg.icon
-          const count = totalByAction[act] ?? 0
-          const active = action === act
-          return (
-            <button
-              key={act}
-              onClick={() => { setAction(active ? '' : act); setPage(1) }}
-              className={[
-                'flex items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left transition-all',
-                active
-                  ? `${cfg.badge} shadow-sm`
-                  : 'bg-white dark:bg-[#1c2535] border-black/[0.07] dark:border-white/[0.08] hover:border-black/20 dark:hover:border-white/20',
-              ].join(' ')}
-            >
-              <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active ? 'bg-white/30' : 'bg-black/[0.04] dark:bg-white/[0.05]'}`}>
-                <Icon size={14} className={active ? '' : 'text-gray-500 dark:text-gray-400'} />
-              </span>
-              <div className="min-w-0">
-                <div className="text-xs font-medium truncate">{cfg.label}</div>
-                <div className="text-lg font-bold leading-tight">{count}</div>
-              </div>
-            </button>
-          )
-        })}
-      </div>
-
-      {/* ── Filters ── */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="relative flex-1 min-w-48">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-          <input
-            value={search}
-            onChange={e => { setSearch(e.target.value); setPage(1) }}
-            placeholder="Rechercher une action, un utilisateur…"
-            className="w-full rounded-xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#1c2535] pl-9 pr-3 py-1.5 text-sm placeholder:text-gray-400 focus:outline-none focus:border-sky-400 dark:focus:border-sky-500 focus:ring-2 focus:ring-sky-400/20"
-          />
-        </div>
-        <div className="flex items-end gap-2">
-          <DatePickerInput label="Du" value={dateFrom} onChange={v => { setDateFrom(v); setPage(1) }} />
-          <DatePickerInput label="Au" value={dateTo} onChange={v => { setDateTo(v); setPage(1) }} />
-        </div>
-        {(search || action || dateFrom || dateTo) && (
-          <button
-            onClick={() => { setSearch(''); setAction(''); setDateFrom(''); setDateTo(''); setPage(1) }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-black/[0.08] dark:border-white/[0.09] text-sm text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:border-black/20 dark:hover:border-white/20 transition-colors"
-          >
-            <Filter size={13} />
-            Réinitialiser
-          </button>
-        )}
-      </div>
-
-      {/* ── Timeline ── */}
-      <div className="rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-white dark:bg-[#1c2535] shadow-sm">
-        {isLoading ? (
-          <div className="p-4 space-y-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-black/[0.06] dark:bg-white/[0.06] animate-pulse shrink-0" />
-                <div className="flex-1 min-w-0 space-y-2 pt-1">
-                  <div className="h-3 w-3/5 rounded bg-black/[0.06] dark:bg-white/[0.06] animate-pulse" />
-                  <div className="h-2.5 w-2/5 rounded bg-black/[0.04] dark:bg-white/[0.04] animate-pulse" />
-                </div>
-                <div className="h-2 w-16 rounded bg-black/[0.04] dark:bg-white/[0.04] animate-pulse shrink-0 mt-2" />
-              </div>
-            ))}
-          </div>
-        ) : logs.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 dark:bg-white/[0.05] mb-3">
-              <Activity size={22} className="text-gray-400" />
+      {q.isError ? <LoadError what="le journal d'activité" onRetry={() => q.refetch()} /> : (
+        <CarteListe titre="Liste des actions" n={q.isLoading ? undefined : p.total ?? 0}>
+          <OngletsListe label="Type d'action" onglets={onglets} />
+          <BarreListe nbFiltres={nbFiltres} libelleFiltres={membre.champ ? 'Filtres' : 'Dates'} onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
+            recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Une fiche, une référence, un membre" />}
+            filtres={<>
+              {membre.champ}
+              <DateFiltre label="Du" value={du} max={au || undefined} onChange={(v) => { setDu(v); setPage(1) }} />
+              <DateFiltre label="Au" value={au} min={du || undefined} onChange={(v) => { setAu(v); setPage(1) }} />
+            </>} />
+          {q.isLoading ? <SkeletonListe rows={8} /> : jours.length === 0 ? (
+            filtre ? (
+              <VideListe Icone={Activity} titre="Aucune action ne correspond." texte="Essayez un autre mot, une autre période, ou retirez des filtres."
+                actions={<BoutonListe onClick={effacer}>Effacer les filtres</BoutonListe>} />
+            ) : (
+              <VideListe Icone={Activity} titre="Rien d'enregistré pour le moment." texte="Chaque création, modification ou suppression faite par votre équipe apparaîtra ici." />
+            )
+          ) : (
+            <div className={cx('space-y-1 transition-opacity', q.isFetching && q.isPlaceholderData && 'opacity-60')}>
+              {jours.map((j) => (
+                <section key={j.cle} aria-label={libelleJour(j.cle)}>
+                  <h2 className="rounded-lg bg-[#052468]/[0.03] px-3 py-2 text-[0.8rem] font-bold text-[var(--ut-navy)] dark:bg-[#3CC5F6]/[0.06] dark:text-[var(--ut-sky)]">{libelleJour(j.cle)}</h2>
+                  <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                    {j.items.map((l) => <Ligne key={l.id} log={l} />)}
+                  </ul>
+                </section>
+              ))}
             </div>
-            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Aucune activité trouvée</p>
-            <p className="text-xs text-gray-400 mt-0.5">Ajustez vos filtres ou revenez plus tard</p>
-          </div>
-        ) : (
-          <div className="p-4">
-            {logs.map((log, i) => (
-              <TimelineItem key={log.id} log={log} isLast={i === logs.length - 1} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {paged.lastPage > 1 && (
-        <Pagination
-          page={paged.page}
-          lastPage={paged.lastPage}
-          total={paged.total}
-          perPage={10}
-          onPage={setPage}
-        />
+          )}
+          <PiedListe page={p.page} lastPage={p.lastPage} total={p.total ?? 0} perPage={parPage} onPage={setPage} onParPage={(n) => { setParPage(n); setPage(1) }} />
+        </CarteListe>
       )}
     </div>
   )

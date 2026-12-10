@@ -52,8 +52,19 @@ export const normalizeList = (input: any): any[] => {
 
 // ─── Currency formatter ───────────────────────────────────────────────────────
 
+/** Le franc CFA n'a pas de centimes : montants XOF arrondis à l'unité. */
 export const money = (n: unknown, devise = 'XOF') =>
-  `${Number(n || 0).toLocaleString()} ${devise}`
+  `${Number(n || 0).toLocaleString('fr-FR', { maximumFractionDigits: devise === 'XOF' ? 0 : 2 })} ${devise}`
+
+// ─── Date formatters ──────────────────────────────────────────────────────────
+
+/** « 05 janv. 26 » — pour les tableaux denses. */
+export const formatDateShort = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'
+
+/** « 05 janvier 2026 » — pour les fiches détail. */
+export const formatDateLong = (iso?: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }) : '—'
 
 // ─── Class merger ─────────────────────────────────────────────────────────────
 
@@ -68,7 +79,7 @@ export async function fetchAllPaged<T>(
 ): Promise<T[]> {
   const all: T[] = []
   let page = 1
-  let last = 1
+  let last: number
 
   for (let guard = 0; guard < 60; guard++) {
     const { data } = await api.get(path, { params: { ...params, page, per_page: 100 } })

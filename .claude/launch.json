@@ -4,8 +4,41 @@
     {
       "name": "notif-demo",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["serve", "-p", "4444", "-s", ".claude"],
+      "runtimeArgs": [
+        "serve",
+        "-p",
+        "4444",
+        "-s",
+        ".claude"
+      ],
       "port": 4444
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "api-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd /d ..\\..\\Backend\\universal-tours-api && set DB_DATABASE=universal_tours_test&& set MAIL_MAILER=log&& php artisan serve --port=8001"
+      ],
+      "port": 8001
+    },
+    {
+      "name": "frontend-test",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set VITE_API_BASE_URL=http://127.0.0.1:8001/api&& npx vite --port 5176 --strictPort --bypass-lock"
+      ],
+      "port": 5176
     }
   ]
 }

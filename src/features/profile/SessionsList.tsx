@@ -1,211 +1,74 @@
-// src/features/profile/SessionsList.tsx
+// src/features/profile/SessionsList.tsx — les appareils connectés à mon compte.
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import Button from '@mui/material/Button'
+import { Monitor, Smartphone, Tablet, Globe, LogOut, ShieldCheck } from '../../ui/icons'
 import { api } from '../../lib/axios'
+import { cx } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
-import {
-  Monitor, Smartphone, Tablet, Globe, Loader2, LogOut,
-  CheckCircle2, Clock, Trash2, MapPin, ShieldAlert,
-} from 'lucide-react'
+import { LoadError } from '../../ui/LoadError'
+import { errorMessage } from '../visas/visaShared'
+import { SkeletonListe } from '../voyages/voyageShared'
+import { SectionFiche } from '../../ui/Fiche'
+import { Etat } from '../../ui/Liste'
 
-type Session = {
-  id: number
-  name: string
-  user_agent: string | null
-  ip_address: string | null
-  last_used_at: string | null
-  created_at: string
-  is_current: boolean
-  device: string
+type Session = { id: number; name: string; user_agent: string | null; ip_address: string | null; last_used_at: string | null; created_at: string; is_current: boolean; device: string }
+
+function quand(iso?: string | null): string {
+  if (!iso) return 'jamais utilisé'
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
+  if (Number.isNaN(s)) return ''
+  if (s < 60) return "à l'instant"
+  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`
+  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`
+  if (s < 604800) return `il y a ${Math.floor(s / 86400)} j`
+  return `le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`
 }
-
-function relativeTime(iso?: string | null): string {
-  if (!iso) return 'Jamais utilisée'
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return 'Date inconnue'
-  const diffSec = Math.floor((Date.now() - t) / 1000)
-  if (diffSec < 60) return "À l'instant"
-  if (diffSec < 3600) return `Il y a ${Math.floor(diffSec / 60)} min`
-  if (diffSec < 86400) return `Il y a ${Math.floor(diffSec / 3600)} h`
-  if (diffSec < 604800) return `Il y a ${Math.floor(diffSec / 86400)} j`
-  return new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function deviceIcon(ua?: string | null) {
+function Icone({ ua }: { ua: string | null }) {
   const u = (ua || '').toLowerCase()
-  if (/iphone|android.*mobile|mobile/i.test(u)) return <Smartphone size={16} />
-  if (/ipad|tablet/i.test(u)) return <Tablet size={16} />
-  if (/mozilla|chrome|firefox|safari|edge|opera/i.test(u)) return <Monitor size={16} />
-  return <Globe size={16} />
+  if (/ipad|tablet/.test(u)) return <Tablet size={18} />
+  if (/iphone|android|mobile/.test(u)) return <Smartphone size={18} />
+  if (u) return <Monitor size={18} />
+  return <Globe size={18} />
 }
 
 export default function SessionsList() {
   const qc = useQueryClient()
   const toast = useToast()
-  const [confirmRevoke, setConfirmRevoke] = useState<{ id?: number; device?: string }>({})
-  const [confirmRevokeAll, setConfirmRevokeAll] = useState(false)
-
-  const qSessions = useQuery({
-    queryKey: ['me', 'sessions'],
-    queryFn: async () => {
-      const { data } = await api.get('/me/sessions')
-      return (data?.sessions ?? []) as Session[]
-    },
-    staleTime: 30_000,
-  })
-
-  const mRevoke = useMutation({
-    mutationFn: (id: number) => api.delete(`/me/sessions/${id}`),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['me', 'sessions'] })
-      toast.push({ title: 'Session révoquée ✓', tone: 'success' })
-      setConfirmRevoke({})
-    },
-    onError: (e: any) => {
-      toast.push({ title: e?.response?.data?.message || 'Erreur lors de la révocation', tone: 'error' })
-      setConfirmRevoke({})
-    },
-  })
-
-  const mRevokeAll = useMutation({
-    mutationFn: () => api.delete('/me/sessions'),
-    onSuccess: (res: any) => {
-      qc.invalidateQueries({ queryKey: ['me', 'sessions'] })
-      toast.push({ title: res?.data?.message || 'Sessions révoquées ✓', tone: 'success' })
-      setConfirmRevokeAll(false)
-    },
-    onError: (e: any) => {
-      toast.push({ title: e?.response?.data?.message || 'Erreur', tone: 'error' })
-      setConfirmRevokeAll(false)
-    },
-  })
-
-  const sessions = qSessions.data ?? []
-  const otherCount = sessions.filter((s) => !s.is_current).length
+  const [cible, setCible] = useState<Session | null>(null)
+  const [toutes, setToutes] = useState(false)
+  const q = useQuery({ queryKey: ['me', 'sessions'], queryFn: async () => ((await api.get('/me/sessions')).data?.sessions ?? []) as Session[], staleTime: 30_000 })
+  const fini = (titre: string) => { qc.invalidateQueries({ queryKey: ['me', 'sessions'] }); toast.push({ title: titre, tone: 'success' }) }
+  const mUne = useMutation({ mutationFn: (id: number) => api.delete(`/me/sessions/${id}`), onSuccess: () => fini('Appareil déconnecté'), onError: (e) => toast.push({ title: errorMessage(e, "L'appareil n'a pas pu être déconnecté."), tone: 'error' }) })
+  const mToutes = useMutation({ mutationFn: () => api.delete('/me/sessions'), onSuccess: () => fini('Autres appareils déconnectés'), onError: (e) => toast.push({ title: errorMessage(e, 'Les appareils n’ont pas pu être déconnectés.'), tone: 'error' }) })
+  const sessions = q.data ?? []
+  const autres = sessions.filter((s) => !s.is_current).length
 
   return (
-    <div className="rounded-xl border border-black/[0.05] dark:border-white/[0.07] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-black/[0.04] dark:border-white/[0.05] bg-gray-50/60 dark:bg-white/[0.02]">
-        <div className="flex items-center gap-2 min-w-0">
-          <ShieldAlert size={14} className="text-amber-500 shrink-0" />
-          <div className="min-w-0">
-            <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">Sessions actives</div>
-            <div className="text-[10.5px] text-gray-400 dark:text-gray-500">
-              Appareils connectés à votre compte
-            </div>
-          </div>
-        </div>
-        {otherCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setConfirmRevokeAll(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-300 text-xs font-medium hover:bg-rose-100 dark:hover:bg-rose-500/15 transition shrink-0"
-          >
-            <LogOut size={11} />
-            Déconnecter les autres
-          </button>
-        )}
-      </div>
-
-      {/* List */}
-      <div className="divide-y divide-black/[0.04] dark:divide-white/[0.05]">
-        {qSessions.isLoading ? (
-          <div className="flex items-center justify-center py-10 text-gray-400 dark:text-gray-500 text-sm gap-2">
-            <Loader2 size={14} className="animate-spin" />
-            Chargement…
-          </div>
-        ) : sessions.length === 0 ? (
-          <div className="py-10 text-center text-sm text-gray-400 dark:text-gray-500">
-            Aucune session active.
-          </div>
-        ) : (
-          sessions.map((s) => (
-            <div
-              key={s.id}
-              className={[
-                'flex items-start gap-3 px-4 py-3 transition-colors',
-                s.is_current ? 'bg-emerald-50/40 dark:bg-emerald-500/[0.04]' : 'hover:bg-gray-50/40 dark:hover:bg-white/[0.02]',
-              ].join(' ')}
-            >
-              {/* Device icon */}
-              <div className={[
-                'shrink-0 w-9 h-9 rounded-lg flex items-center justify-center',
-                s.is_current
-                  ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-gray-100 dark:bg-white/[0.06] text-gray-500 dark:text-gray-400',
-              ].join(' ')}>
-                {deviceIcon(s.user_agent)}
-              </div>
-
-              {/* Info */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate">
-                    {s.device}
-                  </span>
-                  {s.is_current && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
-                      <CheckCircle2 size={10} />
-                      Cette session
-                    </span>
-                  )}
+    <SectionFiche titre="Appareils connectés" Icone={ShieldCheck} sansMarge
+      actions={autres > 0 && <Button size="small" variant="outlined" color="error" onClick={() => setToutes(true)} startIcon={<LogOut size={16} />} sx={{ minHeight: 34 }}>Déconnecter les autres</Button>}>
+      <p className="px-4 pt-3 text-[0.8rem] text-gray-500 dark:text-gray-400">Un appareil inconnu ? Déconnectez-le, puis changez votre mot de passe.</p>
+      {q.isError ? <div className="p-4"><LoadError what="vos appareils" onRetry={() => q.refetch()} /></div>
+        : q.isLoading ? <SkeletonListe rows={2} />
+        : (
+          <ul className="mt-2 divide-y divide-[#052468]/[0.07] border-t border-[#052468]/[0.07] dark:divide-white/[0.07] dark:border-white/[0.07]">
+            {sessions.map((s) => (
+              <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+                <span className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', s.is_current ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-sky)]')}><Icone ua={s.user_agent} /></span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-900 dark:text-gray-100"><span className="truncate">{s.device}</span>{s.is_current && <Etat ton="vert">Cet appareil</Etat>}</div>
+                  <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Utilisé {quand(s.last_used_at || s.created_at)}{s.ip_address ? `, adresse ${s.ip_address}` : ''}</p>
                 </div>
-                <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 flex items-center gap-3 flex-wrap">
-                  {s.ip_address && (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin size={9} />
-                      {s.ip_address}
-                    </span>
-                  )}
-                  <span className="inline-flex items-center gap-1">
-                    <Clock size={9} />
-                    {relativeTime(s.last_used_at || s.created_at)}
-                  </span>
-                </div>
-                {s.user_agent && (
-                  <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-1 truncate" title={s.user_agent}>
-                    {s.user_agent}
-                  </div>
-                )}
-              </div>
-
-              {/* Revoke button */}
-              {!s.is_current && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmRevoke({ id: s.id, device: s.device })}
-                  disabled={mRevoke.isPending}
-                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition disabled:opacity-40"
-                  title="Révoquer cette session"
-                >
-                  <Trash2 size={11} />
-                  Révoquer
-                </button>
-              )}
-            </div>
-          ))
+                {!s.is_current && <Button color="error" onClick={() => setCible(s)} disabled={mUne.isPending} sx={{ flexShrink: 0, minHeight: 36 }}>Déconnecter</Button>}
+              </li>
+            ))}
+          </ul>
         )}
-      </div>
-
-      {/* Confirm révoquer une session */}
-      <ConfirmDialog
-        open={!!confirmRevoke.id}
-        title="Révoquer cette session ?"
-        message={`L'appareil "${confirmRevoke.device || 'inconnu'}" sera déconnecté immédiatement.`}
-        onCancel={() => setConfirmRevoke({})}
-        onConfirm={() => { if (confirmRevoke.id) mRevoke.mutate(confirmRevoke.id) }}
-      />
-
-      {/* Confirm révoquer toutes les autres */}
-      <ConfirmDialog
-        open={confirmRevokeAll}
-        title="Déconnecter tous les autres appareils ?"
-        message={`Toutes vos sessions sur d'autres appareils seront déconnectées (${otherCount} session${otherCount > 1 ? 's' : ''}). Vous resterez connecté sur celle-ci.`}
-        onCancel={() => setConfirmRevokeAll(false)}
-        onConfirm={() => mRevokeAll.mutate()}
-      />
-    </div>
+      <ConfirmDialog open={!!cible} title="Déconnecter cet appareil ?" message={`« ${cible?.device ?? 'Appareil'} » devra se reconnecter avec le mot de passe.`} confirmLabel="Déconnecter"
+        onCancel={() => setCible(null)} onConfirm={() => { const id = cible?.id; setCible(null); if (id) mUne.mutate(id) }} />
+      <ConfirmDialog open={toutes} title="Déconnecter les autres appareils ?" message={`${autres} appareil${autres > 1 ? 's' : ''} devront se reconnecter. Vous restez connecté ici.`} confirmLabel="Déconnecter"
+        onCancel={() => setToutes(false)} onConfirm={() => { setToutes(false); mToutes.mutate() }} />
+    </SectionFiche>
   )
 }

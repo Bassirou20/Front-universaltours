@@ -1,17 +1,101 @@
 // src/features/home/HomePage.tsx
-import { useState, useEffect, useRef, useMemo } from 'react'
-import type { ReactNode } from 'react'
+// Page d'accueil publique. Reprend la version d'origine (titre « La gestion de votre agence,
+// enfin simplifiée. » entouré de cartes flottantes), améliorée le 2026-12-04 :
+// - les cartes montrent de vraies fonctions d'Hironda avec des données d'exemple :
+//   aucune note, aucun pourcentage ni chiffre présenté comme un résultat réel ;
+// - suivi client, tarifs (mêmes montants que config/billing.php), questions fréquentes à jour ;
+// - photos Unsplash (licence gratuite, usage commercial) dans « Pour qui ? », copiées dans src/assets/accueil ;
+// - boutons Material à l'orange foncé de la charte, menu sur téléphone.
+// Les versions précédentes sont dans Frontend/sauvegardes (accueil-ancienne-retrouvee,
+// accueil-photos-avant-retour-2026-12-04).
+import { useState, useEffect, useRef } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import Button from '@mui/material/Button'
+import type { SxProps, Theme } from '@mui/material/styles'
 import {
-  ChevronRight, ShieldCheck, FileText, CreditCard, Users,
-  CalendarCheck, TrendingUp, Bell, ArrowRight,
-  Briefcase, Globe2, Building, UserCheck,
-  HelpCircle, MessageCircle, Lock, Zap, BookOpen, Sparkles,
-} from 'lucide-react'
+  ArrowRight, Banknote, BarChart3, Briefcase, Building, Calculator, CalendarCheck, Check,
+  CheckCircle2, ChevronRight, Clock, CreditCard, FileText, FolderOpen, Gift, Globe2, HelpCircle,
+  LayoutGrid, Link2, Lock, Mail, Menu, MessageCircle, Phone, Plane, Route, ShieldCheck, Stamp,
+  TrendingUp, Upload, UserCheck, Users, X, Zap,
+} from '../../ui/icons'
 import AccessRequestModal from './AccessRequestModal'
 import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
+import { JOURS_ESSAI } from '../../lib/essai'
+import { FORMULES, prixFormule } from '../../lib/formules'
+import { googleActif } from '../auth/GoogleButton'
+import logoMark from '../../assets/brand/hironda-mark.png'
+import photoAgentIndependant from '../../assets/accueil/agent-independant.webp' // photo-1758876202167-f81c995c3fdc
+import photoAgenceEquipe from '../../assets/accueil/agence-equipe.webp' // photo-1573164574397-dd250bc8a598
+import photoEquipe from '../../assets/accueil/equipe.webp' // photo-1573497701240-345a300b8d36
+import photoOumrah from '../../assets/accueil/oumrah.webp' // photo-1693590614566-1d3ea9ef32f7
 
-// ─── Hook : reveal-on-scroll via IntersectionObserver ───────────────────────
+// ─── Couleurs (charte Hironda) ───────────────────────────────────────────────
+// Texte #1a1916, texte courant #555450, petit texte #6f6e69 (lisible sur blanc).
+// Orange vif #F07A1C pour le décor ; boutons à l'orange foncé (#BF570F à #A84B0B),
+// assez sombre pour un texte blanc lisible. Marine #052468, ciel #3CC5F6.
+const ORANGE_TEXTE = 'text-[#A84B0B]'
+
+const sxOrange: SxProps<Theme> = {
+  borderRadius: 999, fontWeight: 700, textTransform: 'none', color: '#fff', whiteSpace: 'nowrap',
+  background: 'linear-gradient(135deg, #BF570F 0%, #A84B0B 100%)',
+  boxShadow: '0 10px 28px -8px rgba(185,84,13,0.55)',
+  '&:hover': { background: 'linear-gradient(135deg, #AD4F0D 0%, #93430A 100%)', boxShadow: '0 14px 34px -8px rgba(185,84,13,0.7)' },
+}
+const sxContour: SxProps<Theme> = {
+  borderRadius: 999, fontWeight: 600, textTransform: 'none', color: '#1a1916', bgcolor: '#fff', whiteSpace: 'nowrap',
+  borderColor: 'rgba(0,0,0,0.16)', boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
+  '&:hover': { borderColor: '#1a1916', bgcolor: '#fff' },
+}
+const sxMarine: SxProps<Theme> = {
+  borderRadius: '12px', fontWeight: 600, textTransform: 'none', color: '#052468', borderColor: 'rgba(5,36,104,0.25)',
+  '&:hover': { borderColor: '#052468', bgcolor: 'rgba(5,36,104,0.04)' },
+}
+
+const LIENS = [
+  { href: '#features', label: 'Fonctionnalités' },
+  { href: '#suivi', label: 'Suivi client' },
+  { href: '#audience', label: 'Pour qui ?' },
+  { href: '#pricing', label: 'Tarifs' },
+  { href: '#help', label: 'Aide' },
+]
+
+// ─── Formules (src/lib/formules.ts, mêmes montants que config/billing.php) ──
+const PRICING_PLANS = FORMULES.map((f) => ({
+  cle: f.cle, name: f.nom, price: prixFormule(f.prix), period: f.prix == null ? '' : 'XOF / mois',
+  tagline: f.accroche, features: f.points, highlighted: f.miseEnAvant,
+}))
+
+const FONCTIONS: { icon: ReactNode; titre: string; texte: string }[] = [
+  { icon: <Plane size={20} />, titre: 'Réservations', texte: "Billets d'avion, hôtels, locations de voiture et assurances, avec les voyageurs et le fournisseur." },
+  { icon: <Route size={20} />, titre: 'Voyages organisés', texte: 'Excursions, circuits, Oumrah : départs datés, places, inscriptions et bénéfice par départ.' },
+  { icon: <Stamp size={20} />, titre: 'Demandes de visa', texte: 'Chaque demande avec ses pièces, son avancement et sa facture.' },
+  { icon: <Calculator size={20} />, titre: 'Cotations', texte: 'Coûts ligne par ligne, prix par personne calculé, proposition PDF puis inscription du client.' },
+  { icon: <FolderOpen size={20} />, titre: 'Dossiers client', texte: "Billet, hôtel et visa d'un même voyage réunis : facturé, payé et reste à payer d'un coup d'œil. Formule Pro." },
+  { icon: <FileText size={20} />, titre: 'Factures et devis', texte: "En PDF à votre logo et à vos couleurs, avec un avoir en cas d'annulation." },
+  { icon: <Banknote size={20} />, titre: 'Paiements', texte: 'Espèces, Wave, Orange Money, virement ou carte, en une ou plusieurs fois.' },
+  { icon: <MessageCircle size={20} />, titre: 'Relances WhatsApp', texte: 'La liste des factures à relancer et un message prêt avec le reste à payer.' },
+  { icon: <BarChart3 size={20} />, titre: 'Tableau de bord', texte: 'Ventes, encaissements, reste à encaisser et marge du mois, à jour à chaque opération.' },
+]
+
+const PUBLICS: { icon: ReactNode; photo: string; titre: string; texte: string }[] = [
+  { icon: <UserCheck size={20} />, photo: photoAgentIndependant, titre: 'Agents indépendants', texte: "Un outil pro dès le premier client, sans frais d'installation." },
+  { icon: <Building size={20} />, photo: photoAgenceEquipe, titre: 'Petites agences', texte: "Les ventes et les paiements de toute l'équipe, au même endroit." },
+  { icon: <Briefcase size={20} />, photo: photoEquipe, titre: 'Agences établies', texte: 'Plusieurs agents, chacun son rôle et ses accès, et un journal de chaque action.' },
+  { icon: <Globe2 size={20} />, photo: photoOumrah, titre: 'Voyages de groupe', texte: 'Excursions, circuits, Oumrah : départs, places, inscriptions et bénéfice par départ.' },
+]
+
+// Les 7 derniers mois, pour l'exemple de graphique des encaissements (« Juil », « Août », « Déc »…)
+function derniersMois(n: number) {
+  const auj = new Date()
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(auj.getFullYear(), auj.getMonth() - (n - 1 - i), 1)
+    const m = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')
+    return m.charAt(0).toUpperCase() + m.slice(1)
+  })
+}
+
+// ─── Apparition au défilement ───────────────────────────────────────────────
 function useReveal<T extends HTMLElement = HTMLDivElement>() {
   const ref = useRef<T | null>(null)
   const [visible, setVisible] = useState(false)
@@ -25,7 +109,7 @@ function useReveal<T extends HTMLElement = HTMLDivElement>() {
           obs.disconnect()
         }
       },
-      { threshold: 0.15, rootMargin: '0px 0px -80px 0px' }
+      { threshold: 0.12, rootMargin: '0px 0px -60px 0px' },
     )
     obs.observe(el)
     return () => obs.disconnect()
@@ -33,821 +117,730 @@ function useReveal<T extends HTMLElement = HTMLDivElement>() {
   return { ref, visible }
 }
 
-// ─── Sub-components ──────────────────────────────────────────────────────────
-
-const MockCard = ({ label, value, unit, trend, delay = 0 }: { label: string; value: string; unit?: string; trend: string; delay?: number }) => (
-  <div
-    className="bg-[#fcfcfc] rounded-lg p-2.5 border border-black/[0.06] text-left opacity-0 animate-count-up"
-    style={{ animationDelay: `${delay}ms` }}
-  >
-    <div className="text-[9px] text-[#9e9d99] uppercase tracking-[0.07em] font-semibold">{label}</div>
-    <div className="text-[16px] sm:text-[18px] font-light tracking-[-0.02em] mt-1 text-[#1a1916] tabular-nums">
-      {value}
-      {unit && <span className="text-[10px] text-[#9e9d99] ml-1 font-normal">{unit}</span>}
-    </div>
-    <div className="text-[9px] text-emerald-600 mt-0.5 font-semibold inline-flex items-center gap-1">
-      <TrendingUp size={9} />
-      {trend}
-    </div>
-  </div>
-)
-
-const MockTableRow = ({
-  avatar, color, name, reference, amount, tone, status, delay = 0,
-}: {
-  avatar: string
-  color: string
-  name: string
-  reference: string
-  amount: string
-  tone: 'ok' | 'warn' | 'info'
-  status: string
-  delay?: number
-}) => {
-  const pillCls = tone === 'ok'
-    ? 'bg-emerald-500/15 text-emerald-600'
-    : tone === 'warn'
-    ? 'bg-amber-500/20 text-amber-700'
-    : 'bg-sky-500/15 text-sky-600'
-  return (
-    <div
-      className="grid grid-cols-[1.5fr_1fr_1fr_0.8fr] gap-1.5 px-2.5 py-1.5 border-b border-black/[0.05] last:border-b-0 text-[10.5px] items-center opacity-0 animate-fade-in-up"
-      style={{ animationDelay: `${delay}ms` }}
-    >
-      <span className="inline-flex items-center gap-1.5 min-w-0">
-        <span className={`w-5 h-5 rounded-full ${color} text-white flex items-center justify-center text-[9px] font-bold flex-shrink-0`}>
-          {avatar}
-        </span>
-        <span className="truncate text-[#1a1916]">{name}</span>
-      </span>
-      <span className="font-mono text-[9.5px] text-[#9e9d99] truncate">{reference}</span>
-      <span className="font-mono text-[10px] font-semibold text-[#1a1916]">{amount}</span>
-      <span>
-        <span className={`inline-block px-1.5 py-px rounded-full text-[9px] font-semibold ${pillCls}`}>{status}</span>
-      </span>
-    </div>
-  )
-}
-
-const FloatingMockToast = ({
-  className, icon, tone, title, sub, delay = 0,
-}: {
-  className: string
-  icon: ReactNode
-  tone: 'emerald' | 'sky'
-  title: string
-  sub: string
-  delay?: number
-}) => {
-  const toneCls = tone === 'emerald'
-    ? 'bg-emerald-100 text-emerald-600'
-    : 'bg-sky-100 text-sky-600'
-  return (
-    <div
-      className={`${className} bg-white border border-black/[0.08] rounded-xl px-3 py-2.5 items-center gap-2.5 opacity-0 animate-fade-in-up`}
-      style={{
-        boxShadow: '0 12px 32px rgba(0,0,0,0.10)',
-        animationDelay: `${delay}ms`,
-      }}
-    >
-      <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${toneCls}`}>
-        {icon}
-      </div>
-      <div className="leading-tight">
-        <div className="text-[11.5px] font-semibold text-[#1a1916] whitespace-nowrap">{title}</div>
-        <div className="text-[10px] text-[#9e9d99] mt-px whitespace-nowrap">{sub}</div>
-      </div>
-    </div>
-  )
-}
-
-const Feature = ({ icon, title, desc, idx = 0 }: { icon: ReactNode; title: string; desc: string; idx?: number }) => {
-  const { ref, visible } = useReveal()
-  return (
-    <div
-      ref={ref}
-      className={[
-        'group bg-white border border-black/[0.08] rounded-2xl p-6 transition-all duration-500',
-        'hover:border-[#F07A1C]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(240,122,28,0.18)]',
-        'relative overflow-hidden',
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6',
-      ].join(' ')}
-      style={{ transitionDelay: visible ? `${idx * 80}ms` : '0ms' }}
-    >
-      {/* Glow effect on hover */}
-      <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-gradient-to-br from-[#F07A1C]/0 to-[#F07A1C]/0 group-hover:from-[#F07A1C]/15 group-hover:to-[#F07A1C]/5 blur-2xl transition-all duration-700" />
-
-      <div className="relative">
-        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#F07A1C]/10 to-[#F07A1C]/5 text-[#F07A1C] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
-          {icon}
-        </div>
-        <div className="text-[15px] font-semibold text-[#1a1916] mb-1.5 tracking-[-0.005em]">{title}</div>
-        <div className="text-[13px] text-[#555450] leading-relaxed">{desc}</div>
-      </div>
-    </div>
-  )
-}
-
-const Audience = ({ icon, title, desc, idx = 0 }: { icon: ReactNode; title: string; desc: string; idx?: number }) => {
-  const { ref, visible } = useReveal()
-  return (
-    <div
-      ref={ref}
-      className={[
-        'group bg-white border border-black/[0.08] rounded-2xl p-6 text-center transition-all duration-500',
-        'hover:border-[#F07A1C]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(240,122,28,0.18)]',
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6',
-      ].join(' ')}
-      style={{ transitionDelay: visible ? `${idx * 100}ms` : '0ms' }}
-    >
-      <div className="w-12 h-12 mx-auto rounded-full bg-gradient-to-br from-[#F07A1C]/15 to-[#F07A1C]/5 text-[#F07A1C] flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-        {icon}
-      </div>
-      <div className="text-[14.5px] font-semibold text-[#1a1916] mb-1.5">{title}</div>
-      <div className="text-[12.5px] text-[#555450] leading-relaxed">{desc}</div>
-    </div>
-  )
-}
-
-const Faq = ({ icon, question, answer, idx = 0 }: { icon: ReactNode; question: string; answer: string; idx?: number }) => {
-  const { ref, visible } = useReveal()
-  return (
-    <details
-      ref={ref as any}
-      className={[
-        'group bg-white border border-black/[0.08] rounded-xl overflow-hidden transition-all duration-500',
-        'hover:border-[#F07A1C]/40 hover:shadow-sm',
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3',
-      ].join(' ')}
-      style={{ transitionDelay: visible ? `${idx * 60}ms` : '0ms' }}
-    >
-      <summary className="flex items-center gap-3 px-5 py-4 cursor-pointer list-none select-none">
-        <span className="w-8 h-8 rounded-lg bg-[#F07A1C]/10 text-[#F07A1C] flex items-center justify-center shrink-0 group-open:bg-[#F07A1C] group-open:text-white transition-colors">
-          {icon}
-        </span>
-        <span className="flex-1 text-[14px] font-semibold text-[#1a1916]">{question}</span>
-        <ChevronRight
-          size={16}
-          className="text-[#9e9d99] shrink-0 transition-transform duration-300 group-open:rotate-90 group-open:text-[#F07A1C]"
-        />
-      </summary>
-      <div className="px-5 pb-4 pl-[60px] text-[13px] text-[#555450] leading-relaxed">{answer}</div>
-    </details>
-  )
-}
-
-// ─── FloatCard : double wrapper pour éviter le conflit entrée+float sur la même div
-// outer = positionnement absolu + animation d'entrée (scale-in) — utilise display block (pas flex)
-// inner = animation flottante en boucle (float) — auto width via block + inline-block content
-const FloatCard = ({
-  children, className = '', style, floatDelay = '0s', delay = 0,
-}: {
-  children: ReactNode
-  /** Doit inclure positionnement (absolute, top/left), visibilité responsive (hidden md:block) et l'animation float (animate-float / animate-float-slow) */
-  className?: string
-  style?: React.CSSProperties
-  /** Délai pour la boucle de flottement (CSS animation-delay sur l'inner) */
-  floatDelay?: string
-  /** Délai d'entrée scale-in (en ms) */
-  delay?: number
-}) => {
-  // Isole l'animation flottante : elle s'applique sur l'inner, pas sur l'outer
-  const isFloatSlow = className.includes('animate-float-slow')
-  const isFloat = !isFloatSlow && className.includes('animate-float')
-  const innerAnim = isFloatSlow ? 'animate-float-slow' : isFloat ? 'animate-float' : ''
-  const outerClass = className.replace(/animate-float-slow|animate-float/g, '').trim()
-
-  return (
-    <div
-      className={`opacity-0 animate-scale-in ${outerClass}`}
-      style={{
-        animationDelay: `${delay}ms`,
-        filter: 'drop-shadow(0 18px 35px rgba(5,36,104,0.10)) drop-shadow(0 6px 14px rgba(0,0,0,0.04))',
-        ...style,
-      }}
-    >
-      <div
-        className={`inline-block transition-transform duration-300 hover:scale-105 hover:z-20 ${innerAnim}`}
-        style={innerAnim ? { animationDelay: floatDelay } : undefined}
-      >
-        {children}
-      </div>
-    </div>
-  )
-}
-
-// ─── Section wrapper avec reveal animation ──────────────────────────────────
-const RevealSection = ({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) => {
-  const { ref, visible } = useReveal()
+function RevealSection({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
+  const { ref, visible } = useReveal<HTMLElement>()
   return (
     <section
       ref={ref}
       id={id}
-      className={[
-        'transition-all duration-700 ease-out',
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8',
-        className,
-      ].join(' ')}
+      className={['scroll-mt-20 transition-all duration-700 ease-out motion-reduce:transition-none', visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 motion-reduce:opacity-100 motion-reduce:translate-y-0', className].join(' ')}
     >
       {children}
     </section>
   )
 }
 
-// ─── Page principale ─────────────────────────────────────────────────────────
+// Petit titre au-dessus des grands titres de section (en minuscules, orange lisible)
+function Surtitre({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold mb-3 ${ORANGE_TEXTE}`}>
+      {icon}
+      {children}
+    </div>
+  )
+}
 
+function EnTete({ icon, surtitre, titre, texte }: { icon: ReactNode; surtitre: string; titre: ReactNode; texte?: ReactNode }) {
+  return (
+    <div className="text-center mb-12 sm:mb-14">
+      <Surtitre icon={icon}>{surtitre}</Surtitre>
+      <h2 className="text-[30px] sm:text-[42px] font-light tracking-[-0.025em] leading-[1.1] text-[#1a1916] max-w-[700px] mx-auto mb-4">{titre}</h2>
+      {texte && <p className="text-[15px] text-[#555450] max-w-[580px] mx-auto leading-relaxed">{texte}</p>}
+    </div>
+  )
+}
+
+// ─── Cartes ─────────────────────────────────────────────────────────────────
+function Fonction({ icon, titre, texte, idx }: { icon: ReactNode; titre: string; texte: string; idx: number }) {
+  const { ref, visible } = useReveal()
+  return (
+    <div
+      ref={ref}
+      className={[
+        'group relative overflow-hidden bg-white border border-black/[0.08] rounded-2xl p-6 transition-all duration-500 motion-reduce:transition-none',
+        'hover:border-[#F07A1C]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(240,122,28,0.18)]',
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 motion-reduce:opacity-100 motion-reduce:translate-y-0',
+      ].join(' ')}
+      style={{ transitionDelay: visible ? `${(idx % 3) * 80}ms` : '0ms' }}
+    >
+      <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#F07A1C]/0 group-hover:bg-[#F07A1C]/10 blur-2xl transition-colors duration-700" aria-hidden="true" />
+      <div className="relative">
+        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#F07A1C]/15 to-[#F07A1C]/5 text-[#B9540D] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+          {icon}
+        </div>
+        <h3 className="text-[15.5px] font-semibold text-[#1a1916] mb-1.5 tracking-[-0.005em]">{titre}</h3>
+        <p className="text-[13.5px] text-[#555450] leading-relaxed">{texte}</p>
+      </div>
+    </div>
+  )
+}
+
+function Public({ icon, photo, titre, texte, idx }: { icon: ReactNode; photo: string; titre: string; texte: string; idx: number }) {
+  const { ref, visible } = useReveal()
+  return (
+    <div
+      ref={ref}
+      className={[
+        'group bg-white border border-black/[0.08] rounded-2xl overflow-hidden transition-all duration-500 motion-reduce:transition-none',
+        'hover:border-[#F07A1C]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(240,122,28,0.18)]',
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 motion-reduce:opacity-100 motion-reduce:translate-y-0',
+      ].join(' ')}
+      style={{ transitionDelay: visible ? `${idx * 100}ms` : '0ms' }}
+    >
+      <div className="relative h-40 bg-[#e8edf5] overflow-hidden">
+        <img src={photo} alt="" loading="lazy" decoding="async" draggable={false}
+          className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+      </div>
+      <div className="relative px-5 pb-6 pt-8">
+        <span className="absolute -top-6 left-5 w-12 h-12 rounded-full bg-white text-[#B9540D] ring-4 ring-white shadow-[0_8px_20px_-8px_rgba(5,36,104,0.35)] flex items-center justify-center">
+          {icon}
+        </span>
+        <h3 className="text-[15px] font-semibold text-[#1a1916] mb-1.5">{titre}</h3>
+        <p className="text-[13px] text-[#555450] leading-relaxed">{texte}</p>
+      </div>
+    </div>
+  )
+}
+
+function Faq({ icon, question, answer }: { icon: ReactNode; question: string; answer: ReactNode }) {
+  return (
+    <details className="group bg-white border border-black/[0.08] rounded-xl overflow-hidden transition-colors hover:border-[#F07A1C]/40 open:border-[#F07A1C]/40">
+      <summary className="flex items-center gap-3 px-5 py-4 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+        <span className="w-8 h-8 rounded-lg bg-[#F07A1C]/10 text-[#B9540D] flex items-center justify-center shrink-0 group-open:bg-[#B9540D] group-open:text-white transition-colors">
+          {icon}
+        </span>
+        <span className="flex-1 text-[14.5px] font-semibold text-[#1a1916]">{question}</span>
+        <ChevronRight size={16} className="text-[#6f6e69] shrink-0 transition-transform duration-300 group-open:rotate-90 group-open:text-[#B9540D]" />
+      </summary>
+      <div className="px-5 pb-4 sm:pl-[60px] text-[13.5px] text-[#555450] leading-relaxed">{answer}</div>
+    </details>
+  )
+}
+
+// Carte flottante du haut de page : entrée en douceur, puis léger flottement.
+// L'enveloppe porte la position et l'entrée, l'intérieur le flottement.
+function FloatCard({ children, className = '', style, floatDelay = '0s', delay = 0, lente = false }: {
+  children: ReactNode; className?: string; style?: CSSProperties; floatDelay?: string; delay?: number; lente?: boolean
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`opacity-0 animate-scale-in ${className}`}
+      style={{ animationDelay: `${delay}ms`, filter: 'drop-shadow(0 18px 35px rgba(5,36,104,0.10)) drop-shadow(0 6px 14px rgba(0,0,0,0.04))', ...style }}
+    >
+      <div className={`inline-block transition-transform duration-300 hover:scale-105 ${lente ? 'animate-float-slow' : 'animate-float'}`} style={{ animationDelay: floatDelay }}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+function ToastMobile({ icon, ton, titre, sous, delay }: { icon: ReactNode; ton: 'vert' | 'ciel'; titre: string; sous: string; delay: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex items-center gap-2.5 bg-white border border-black/[0.08] rounded-xl px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.10)] opacity-0 animate-fade-in-up"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${ton === 'vert' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700'}`}>{icon}</span>
+      <span className="leading-tight min-w-0">
+        <span className="block text-[12.5px] font-semibold text-[#1a1916]">{titre}</span>
+        <span className="block text-[12px] text-[#6f6e69] mt-px truncate">{sous}</span>
+      </span>
+    </div>
+  )
+}
+
+// ─── Illustration : la page de suivi que reçoit le client ───────────────────
+function MockSuivi() {
+  return (
+    <div className="w-[250px] sm:w-[270px] rounded-[2.4rem] bg-[#020c24] p-2.5 shadow-[0_40px_80px_-30px_rgba(5,36,104,0.7)]" aria-hidden="true">
+      <div className="rounded-[1.9rem] bg-white overflow-hidden">
+        <div className="flex justify-center pt-2.5"><span className="h-1.5 w-16 rounded-full bg-black/10" /></div>
+        <div className="px-5 pt-4 pb-5">
+          <div className="text-[12px] font-semibold text-[#052468]">Teranga Voyages</div>
+          <div className="mt-3 text-[17px] font-bold text-[#1a1916] leading-snug">Bonjour Fatou,</div>
+          <div className="text-[12px] text-[#555450]">Voici où en est votre Oumrah de mars.</div>
+          <ul className="mt-4 space-y-2.5">
+            {[
+              { t: 'Billet émis', fait: true },
+              { t: 'Hôtel réservé', fait: true },
+              { t: 'Visa : pièces reçues', fait: false },
+            ].map((e) => (
+              <li key={e.t} className="flex items-center gap-2.5 text-[13px] text-[#1a1916]">
+                {e.fait ? <CheckCircle2 size={17} className="text-emerald-600 shrink-0" /> : <Clock size={17} className="text-amber-600 shrink-0" />}
+                {e.t}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 border-t border-black/[0.08] pt-4">
+            <div className="flex items-baseline justify-between">
+              <span className="text-[12px] text-[#555450]">Reste à régler</span>
+              <span className="text-[16px] font-bold tabular-nums text-[#1a1916]">550 000 XOF</span>
+            </div>
+            <div className="mt-3 rounded-lg bg-[#052468] text-white text-[13px] font-semibold text-center py-2.5">Envoyer mon justificatif</div>
+            <div className="mt-2 text-[12px] text-[#6f6e69] text-center leading-snug">Capture Wave ou Orange Money</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const WHATSAPP_PATH =
+  'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413'
+
+// ─── Page ────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const [accessOpen, setAccessOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [menu, setMenu] = useState(false)
+  const mois = derniersMois(7)
 
-  // Détection scroll pour la nav (effet "compact" au scroll)
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
+    onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  return (
-    <div className="min-h-screen bg-[#fafaf9] text-[#1a1916] overflow-hidden">
+  // Menu du téléphone : Échap le referme
+  useEffect(() => {
+    if (!menu) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false) }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menu])
 
-      {/* ═══════════════════ BACKGROUND DÉCORATIF ═══════════════════ */}
-      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
-        {/* Blob orange en haut */}
+  const contact = () => { setMenu(false); setAccessOpen(true) }
+
+  // overflow-x-clip (et non hidden) : la barre de navigation reste collée en haut
+  return (
+    <div className="min-h-screen bg-[#fafaf9] text-[#1a1916] overflow-x-clip">
+
+      {/* ═══════════════════ FOND DÉCORATIF ═══════════════════ */}
+      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-32 -right-20 w-[500px] h-[500px] rounded-full opacity-30 animate-float-slow"
           style={{ background: 'radial-gradient(circle, #F07A1C 0%, transparent 65%)' }} />
-        {/* Blob navy en bas */}
         <div className="absolute bottom-[20%] -left-32 w-[600px] h-[600px] rounded-full opacity-20 animate-float"
           style={{ background: 'radial-gradient(circle, #052468 0%, transparent 65%)', animationDelay: '2s' }} />
-        {/* Grain subtil */}
-        <div className="absolute inset-0 opacity-[0.015]"
-          style={{
-            backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'a\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.85\' numOctaves=\'2\' /%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23a)\' /%3E%3C/svg%3E")',
-          }}
-        />
       </div>
 
-      {/* ═══════════════════ NAV STICKY ═══════════════════ */}
+      {/* ═══════════════════ NAVIGATION ═══════════════════ */}
       <nav
+        aria-label="Navigation principale"
         className={[
-          'sticky top-0 z-50 px-6 sm:px-10 transition-all duration-300',
-          scrolled
-            ? 'py-2.5 bg-white/95 border-b border-black/[0.08] shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]'
-            : 'py-4 bg-white/80',
+          'sticky top-0 z-50 px-4 sm:px-10 transition-all duration-300',
+          scrolled || menu ? 'py-2.5 bg-white/95 backdrop-blur-md border-b border-black/[0.08] shadow-[0_4px_20px_-8px_rgba(0,0,0,0.08)]' : 'py-4 bg-white/80 backdrop-blur-sm',
         ].join(' ')}
       >
         <div className="flex items-center justify-between gap-3 max-w-[1200px] mx-auto">
-          <div className="flex items-center gap-2.5 animate-fade-in-down">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F07A1C] to-[#c84a14] text-white font-bold text-[14px] flex items-center justify-center shadow-[0_4px_12px_rgba(240,122,28,0.25)]">
-              UT
-            </div>
-            <div className="leading-tight">
-              <div className="text-[14px] font-bold text-[#1a1916] tracking-[-0.015em]">Universal Tours</div>
-              <div className="text-[10.5px] text-[#9e9d99] mt-px">Agence de voyage</div>
-            </div>
-          </div>
+          <a href="#top" className="flex items-center gap-2.5 min-w-0 animate-fade-in-down" onClick={() => setMenu(false)}>
+            <img src={logoMark} alt="" className="h-9 w-auto" draggable={false} />
+            <span className="leading-tight">
+              <span className="block text-[15px] font-bold text-[#1a1916] tracking-[-0.015em]">Hironda</span>
+              <span className="hidden sm:block text-[12px] text-[#6f6e69] mt-px">Logiciel pour agences de voyage</span>
+            </span>
+          </a>
 
-          <div className="hidden md:flex items-center gap-1 animate-fade-in-down" style={{ animationDelay: '100ms' }}>
-            {[
-              { href: '#features', label: 'Fonctionnalités' },
-              { href: '#audience', label: 'Pour qui ?' },
-              { href: '#help',     label: 'Aide' },
-            ].map((l) => (
-              <a
-                key={l.href}
-                href={l.href}
-                className="text-[13px] text-[#555450] hover:text-[#1a1916] font-medium transition-colors px-3 py-1.5 rounded-md hover:bg-black/[0.04]"
-              >
+          <div className="hidden lg:flex items-center gap-1 animate-fade-in-down" style={{ animationDelay: '100ms' }}>
+            {LIENS.map((l) => (
+              <a key={l.href} href={l.href} className="text-[14px] text-[#555450] hover:text-[#1a1916] font-medium transition-colors px-3 py-2 rounded-lg hover:bg-black/[0.04]">
                 {l.label}
               </a>
             ))}
-            <button
-              type="button"
-              onClick={() => setAccessOpen(true)}
-              className="text-[13px] text-[#555450] hover:text-[#1a1916] font-medium transition-colors px-3 py-1.5 rounded-md hover:bg-black/[0.04]"
-            >
+            <button type="button" onClick={contact} className="text-[14px] text-[#555450] hover:text-[#1a1916] font-medium transition-colors px-3 py-2 rounded-lg hover:bg-black/[0.04]">
               Contact
             </button>
           </div>
 
-          <div className="flex items-center gap-2 animate-fade-in-down" style={{ animationDelay: '200ms' }}>
-            <Link
-              to="/login"
-              className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-br from-[#F07A1C] to-[#c84a14] text-white text-[13px] font-semibold shadow-[0_4px_12px_rgba(240,122,28,0.25)] hover:shadow-[0_8px_24px_rgba(240,122,28,0.4)] hover:-translate-y-px transition-all"
-            >
+          <div className="flex items-center gap-1.5 sm:gap-2 animate-fade-in-down" style={{ animationDelay: '200ms' }}>
+            <Link to="/login" className="hidden sm:inline-flex items-center px-3 py-2 text-[14px] text-[#555450] hover:text-[#1a1916] font-medium transition-colors rounded-lg hover:bg-black/[0.04] whitespace-nowrap">
               Se connecter
-              <ChevronRight size={12} className="stroke-[2.5] group-hover:translate-x-0.5 transition-transform" />
             </Link>
+            <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ChevronRight size={16} />} sx={{ ...sxOrange, px: 2.25, minHeight: 40, fontSize: 14, borderRadius: '12px' }}>
+              Essai gratuit<span className="hidden sm:inline">&nbsp;{JOURS_ESSAI} jours</span>
+            </Button>
+            <button
+              type="button"
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl text-[#1a1916] hover:bg-black/[0.05]"
+              aria-expanded={menu}
+              aria-controls="menu-accueil"
+              aria-label={menu ? 'Fermer le menu' : 'Ouvrir le menu'}
+              onClick={() => setMenu((m) => !m)}
+            >
+              {menu ? <X size={22} /> : <Menu size={22} />}
+            </button>
           </div>
         </div>
+
+        {menu && (
+          <div id="menu-accueil" className="lg:hidden max-w-[1200px] mx-auto pt-3 pb-2 animate-fade-in-down">
+            <div className="flex flex-col">
+              {LIENS.map((l) => (
+                <a key={l.href} href={l.href} onClick={() => setMenu(false)} className="px-2 py-3 text-[16px] font-medium text-[#1a1916] border-b border-black/[0.06]">{l.label}</a>
+              ))}
+              <button type="button" onClick={contact} className="text-left px-2 py-3 text-[16px] font-medium text-[#1a1916] border-b border-black/[0.06]">Contact</button>
+              <Button component={Link} to="/login" variant="outlined" sx={{ ...sxMarine, mt: 1.5, minHeight: 48, fontSize: 15 }}>Se connecter</Button>
+            </div>
+          </div>
+        )}
       </nav>
 
-      {/* ═══════════════════ HERO (style Zapeo : cartes flottantes autour) ═══════════════════ */}
-      <section className="relative px-6 sm:px-10 pt-12 sm:pt-16 pb-20 sm:pb-32 overflow-hidden"
+      {/* ═══════════════════ EN-TÊTE : titre entouré de cartes ═══════════════════ */}
+      <section id="top" className="relative px-5 sm:px-10 pt-10 sm:pt-16 pb-16 sm:pb-28"
         style={{ background: 'radial-gradient(ellipse 1100px 600px at center top, rgba(240,122,28,0.08), transparent 60%)' }}
       >
-        <div className="relative max-w-[1280px] mx-auto min-h-[640px] lg:min-h-[760px]">
+        <div className="relative max-w-[1280px] mx-auto lg:min-h-[780px] xl:min-h-[840px]">
 
-          {/* ─── Contenu central (titre + sub + CTAs) ─── */}
-          <div className="relative z-10 max-w-[760px] mx-auto text-center pt-8 sm:pt-12">
-
-            {/* Trustpilot-style badge */}
-            <div className="inline-flex items-center gap-2 px-2 py-1 rounded-full bg-white border border-black/[0.08] mb-7 shadow-[0_4px_12px_rgba(0,0,0,0.04)] opacity-0 animate-fade-in-up"
-              style={{ animationDelay: '0ms' }}
-            >
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10.5px] font-semibold">Excellent</span>
-              <span className="inline-flex items-center gap-0.5">
-                {[0,1,2,3,4].map((i) => (
-                  <span key={i} className="inline-flex items-center justify-center w-[18px] h-[18px] bg-emerald-500 rounded">
-                    <svg viewBox="0 0 24 24" width="11" height="11" className="fill-white"><polygon points="12,2 15,9 22,9.5 17,14.5 18.5,22 12,18 5.5,22 7,14.5 2,9.5 9,9" /></svg>
-                  </span>
-                ))}
-              </span>
-              <span className="text-[10.5px] font-semibold text-[#1a1916] px-1">★ Trustpilot</span>
+          {/* ─── Contenu central ─── */}
+          <div className="relative z-10 max-w-[760px] mx-auto text-center pt-6 sm:pt-12">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-black/[0.08] mb-7 shadow-[0_4px_12px_rgba(0,0,0,0.04)] text-[13px] font-semibold text-[#1a1916] opacity-0 animate-fade-in-up">
+              <Gift size={14} className="text-[#F07A1C]" aria-hidden="true" />
+              {JOURS_ESSAI} jours d'essai gratuit, sans carte bancaire
             </div>
 
-            {/* Title */}
-            <h1
-              className="text-[42px] sm:text-[60px] lg:text-[72px] font-bold leading-[1.02] tracking-[-0.035em] text-[#1a1916] mb-5 opacity-0 animate-fade-in-up"
-              style={{ animationDelay: '100ms' }}
-            >
+            <h1 className="text-[40px] sm:text-[60px] lg:text-[72px] font-bold leading-[1.03] tracking-[-0.035em] text-[#1a1916] mb-5 opacity-0 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
               La gestion de votre agence,<br />
               <span
-                className="inline-block bg-clip-text text-transparent animate-gradient-pan"
-                style={{
-                  backgroundImage: 'linear-gradient(110deg, #F07A1C 0%, #c84a14 25%, #052468 60%, #F07A1C 100%)',
-                  backgroundSize: '300% 100%',
-                }}
+                className="inline-block bg-clip-text text-transparent animate-gradient-pan pb-1"
+                style={{ backgroundImage: 'linear-gradient(110deg, #D9650F 0%, #B9540D 25%, #052468 60%, #D9650F 100%)', backgroundSize: '300% 100%' }}
               >
                 enfin simplifiée.
               </span>
             </h1>
 
-            {/* Sub */}
-            <p
-              className="text-[15px] sm:text-[17px] text-[#555450] leading-relaxed max-w-[560px] mx-auto mb-9 opacity-0 animate-fade-in-up"
-              style={{ animationDelay: '200ms' }}
-            >
-              Réservations, clients, factures et paiements — tout réuni dans une seule interface moderne,
-              conçue pour faire gagner du temps à vos équipes.
+            <p className="text-[15px] sm:text-[17px] text-[#555450] leading-relaxed max-w-[580px] mx-auto mb-9 opacity-0 animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+              Réservations, voyages organisés, visas, factures et paiements Wave ou Orange Money :
+              tout est réuni dans une seule application, pensée pour faire gagner du temps à votre équipe.
             </p>
 
-            {/* CTAs */}
-            <div
-              className="flex flex-wrap items-center justify-center gap-3 opacity-0 animate-fade-in-up"
-              style={{ animationDelay: '300ms' }}
-            >
-              <Link
-                to="/login"
-                className="group inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-gradient-to-br from-[#F07A1C] to-[#c84a14] text-white font-semibold text-[14.5px] shadow-[0_10px_30px_rgba(240,122,28,0.35)] hover:shadow-[0_14px_40px_rgba(240,122,28,0.5)] hover:-translate-y-0.5 transition-all"
-              >
-                Commencer maintenant
-                <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <button
-                type="button"
-                onClick={() => setAccessOpen(true)}
-                className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-white text-[#1a1916] border border-black/[0.14] font-medium text-[14.5px] hover:bg-black/[0.02] hover:border-[#1a1916] hover:-translate-y-0.5 transition-all shadow-[0_4px_12px_rgba(0,0,0,0.04)]"
-              >
-                Demander un accès
-              </button>
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 opacity-0 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
+              <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ArrowRight size={18} />} sx={{ ...sxOrange, px: 3.5, minHeight: 52, fontSize: 15.5 }}>
+                Essai gratuit {JOURS_ESSAI} jours
+              </Button>
+              <Button component={Link} to="/login" variant="outlined" sx={{ ...sxContour, px: 3.5, minHeight: 52, fontSize: 15.5 }}>
+                Se connecter
+              </Button>
             </div>
 
-            {/* Trust strip */}
-            <div
-              className="mt-10 flex items-center justify-center gap-2 text-[11px] text-[#9e9d99] opacity-0 animate-fade-in-up"
-              style={{ animationDelay: '400ms' }}
-            >
-              <Lock size={11} />
-              <span>Connexion sécurisée · Données hébergées en Europe · RGPD compatible</span>
-            </div>
+            <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-[#6f6e69] opacity-0 animate-fade-in-up" style={{ animationDelay: '400ms' }}>
+              <li className="inline-flex items-center gap-1.5"><Lock size={14} aria-hidden="true" />Connexion sécurisée</li>
+              <li className="inline-flex items-center gap-1.5"><ShieldCheck size={14} aria-hidden="true" />Données isolées par agence</li>
+              <li className="inline-flex items-center gap-1.5"><Check size={14} aria-hidden="true" />Sans engagement</li>
+            </ul>
           </div>
 
-          {/* ─── Cartes flottantes éparpillées autour ─── */}
+          {/* ─── Cartes flottantes : des exemples de ce que l'application affiche ─── */}
 
-          {/* Top-left : Client VIP avec note */}
-          <FloatCard
-            className="hidden lg:block absolute top-[160px] left-[2%] xl:left-[8%] animate-float"
-            floatDelay="0.8s"
-            delay={600}
-          >
-            <div className="flex items-center gap-2.5 bg-gradient-to-br from-purple-100 to-pink-100 rounded-2xl pl-3 pr-4 py-2.5 border border-white">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center text-white font-bold text-sm">FD</div>
+          {/* En haut à gauche : un dossier client */}
+          <FloatCard className="hidden lg:block absolute top-[160px] left-[2%] xl:left-[8%]" floatDelay="0.8s" delay={600}>
+            <div className="flex items-center gap-2.5 bg-gradient-to-br from-[#e6f7fe] to-[#fff1e6] rounded-2xl pl-3 pr-4 py-2.5 border border-white">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#3CC5F6] to-[#052468] flex items-center justify-center text-white font-bold text-sm">FD</div>
               <div className="leading-tight">
-                <div className="text-[12px] font-bold text-[#1a1916] flex items-center gap-1.5">
-                  Fatou Diop
-                  <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-600">
-                    <svg viewBox="0 0 24 24" width="10" height="10" className="fill-amber-500"><polygon points="12,2 15,9 22,9.5 17,14.5 18.5,22 12,18 5.5,22 7,14.5 2,9.5 9,9" /></svg>
-                    4.9
-                  </span>
-                </div>
-                <div className="text-[10px] text-[#555450] flex items-center gap-1.5">
-                  <span className="inline-block px-1.5 py-px rounded-full bg-purple-500 text-white text-[9px] font-semibold">+12</span>
-                  voyages
+                <div className="text-[12.5px] font-bold text-[#1a1916]">Fatou Diop</div>
+                <div className="mt-1 text-[11px] text-[#555450] flex items-center gap-1.5">
+                  <span className="inline-block px-1.5 py-px rounded-full bg-[#052468] text-white text-[10px] font-semibold">Dossier</span>
+                  Oumrah de mars
                 </div>
               </div>
             </div>
           </FloatCard>
 
-          {/* Top-right : Agents en ligne */}
-          <FloatCard
-            className="hidden lg:block absolute top-[140px] right-[2%] xl:right-[8%] animate-float-slow"
-            floatDelay="1.2s"
-            delay={750}
-          >
+          {/* En haut à droite : l'équipe et ses rôles */}
+          <FloatCard className="hidden lg:block absolute top-[140px] right-[2%] xl:right-[8%]" lente floatDelay="1.2s" delay={750}>
             <div className="bg-white rounded-2xl px-4 py-3 border border-black/[0.06]">
-              <div className="text-[10px] font-semibold text-[#9e9d99] uppercase tracking-wider mb-2">Agents en ligne</div>
+              <div className="text-[11.5px] font-semibold text-[#555450] mb-2">Votre équipe</div>
               <div className="flex items-center -space-x-2 mb-2">
                 {[
-                  { bg: 'bg-sky-500', t: 'AD' },
-                  { bg: 'bg-emerald-500', t: 'FN' },
-                  { bg: 'bg-amber-500', t: 'MS' },
-                  { bg: 'bg-rose-500', t: 'AS' },
-                ].map((a, i) => (
-                  <div key={i} className={`w-7 h-7 rounded-full ${a.bg} ring-2 ring-white text-white text-[9px] font-bold flex items-center justify-center`}>{a.t}</div>
+                  { bg: 'bg-[#052468]', t: 'AD' },
+                  { bg: 'bg-sky-600', t: 'FN' },
+                  { bg: 'bg-[#B9540D]', t: 'MS' },
+                  { bg: 'bg-emerald-600', t: 'AS' },
+                ].map((a) => (
+                  <div key={a.t} className={`w-7 h-7 rounded-full ${a.bg} ring-2 ring-white text-white text-[9px] font-bold flex items-center justify-center`}>{a.t}</div>
                 ))}
                 <div className="w-7 h-7 rounded-full bg-gray-100 ring-2 ring-white text-[#555450] text-[9px] font-bold flex items-center justify-center ml-1">+3</div>
               </div>
-              <div className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600">
-                <span className="relative inline-flex h-1.5 w-1.5">
-                  <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-60" />
-                  <span className="relative inline-flex h-full w-full rounded-full bg-emerald-500" />
-                </span>
-                7 disponibles
+              <div className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                <ShieldCheck size={12} />
+                Chacun ses accès
               </div>
             </div>
           </FloatCard>
 
-          {/* Middle-left : Activité réservations (donut SVG) */}
-          <FloatCard
-            className="hidden lg:block absolute top-[380px] left-[2%] xl:left-[5%] animate-float"
-            floatDelay="0.4s"
-            delay={900}
-          >
+          {/* Au milieu à gauche : ventes du mois, par type */}
+          <FloatCard className="hidden lg:block absolute top-[340px] left-[2%] xl:left-[5%]" floatDelay="0.4s" delay={900}>
             <div className="bg-white rounded-2xl p-4 border border-black/[0.06] w-[230px]">
               <div className="flex items-center gap-1.5 mb-2">
-                <CalendarCheck size={12} className="text-sky-500" />
-                <span className="text-[11px] font-semibold text-[#1a1916]">Réservations du mois</span>
+                <CalendarCheck size={13} className="text-sky-600" />
+                <span className="text-[11.5px] font-semibold text-[#1a1916]">Ventes du mois</span>
               </div>
               <div className="flex items-baseline gap-1.5 mb-2.5">
-                <span className="text-[26px] font-bold text-[#1a1916] tabular-nums">4,38K</span>
-                <span className="text-[10px] font-semibold text-emerald-600">↑ +22.4%</span>
+                <span className="text-[26px] font-bold text-[#1a1916] tabular-nums">38</span>
+                <span className="text-[11px] text-[#6f6e69]">ventes</span>
               </div>
-              {/* Donut SVG */}
               <div className="relative w-[120px] h-[60px] mx-auto">
                 <svg viewBox="0 0 120 60" className="w-full h-full">
-                  {/* Background semi-circle */}
                   <path d="M 10 55 A 50 50 0 0 1 110 55" fill="none" stroke="#f1f5f9" strokeWidth="10" strokeLinecap="round" />
-                  {/* Active arc (orange) ~ 60% */}
                   <path d="M 10 55 A 50 50 0 0 1 73 11" fill="none" stroke="#F07A1C" strokeWidth="10" strokeLinecap="round" />
-                  {/* Yellow segment */}
                   <path d="M 73 11 A 50 50 0 0 1 95 22" fill="none" stroke="#fbbf24" strokeWidth="10" strokeLinecap="round" />
-                  {/* Sky segment */}
                   <path d="M 95 22 A 50 50 0 0 1 110 55" fill="none" stroke="#3CC5F6" strokeWidth="10" strokeLinecap="round" />
-                  <text x="60" y="48" textAnchor="middle" className="font-bold fill-[#1a1916]" style={{ fontSize: '15px' }}>17%</text>
-                  <text x="60" y="58" textAnchor="middle" className="fill-[#9e9d99]" style={{ fontSize: '7px' }}>conversion</text>
+                  <text x="60" y="47" textAnchor="middle" className="font-bold fill-[#1a1916]" style={{ fontSize: '15px' }}>21</text>
+                  <text x="60" y="57" textAnchor="middle" className="fill-[#6f6e69]" style={{ fontSize: '7px' }}>billets d'avion</text>
                 </svg>
               </div>
-              <div className="flex items-center justify-center gap-3 mt-1 text-[8.5px] text-[#555450]">
+              <div className="flex items-center justify-center gap-3 mt-1 text-[9.5px] text-[#555450]">
                 <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#F07A1C]" />Avion</span>
                 <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />Hôtel</span>
-                <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />Forfait</span>
+                <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />Voyage</span>
               </div>
             </div>
           </FloatCard>
 
-          {/* Middle-right : Agent contact */}
-          <FloatCard
-            className="hidden lg:block absolute top-[400px] right-[2%] xl:right-[5%] animate-float-slow"
-            floatDelay="0.6s"
-            delay={1050}
-          >
+          {/* Au milieu à droite : une relance WhatsApp */}
+          <FloatCard className="hidden lg:block absolute top-[400px] right-[2%] xl:right-[5%]" lente floatDelay="0.6s" delay={1050}>
             <div className="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border border-black/[0.06]">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center text-white font-bold text-sm">AS</div>
               <div className="leading-tight">
                 <div className="text-[12.5px] font-bold text-[#1a1916]">Aminata Sarr</div>
-                <div className="text-[10px] text-[#9e9d99]">Agente senior · Dakar</div>
+                <div className="text-[11px] text-[#6f6e69]">Reste 150 000 XOF</div>
               </div>
               <div className="flex items-center gap-1 ml-1">
-                <div className="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center"><MessageCircle size={12} className="text-amber-600" /></div>
-                <div className="w-7 h-7 rounded-full bg-sky-100 flex items-center justify-center">
-                  <svg viewBox="0 0 24 24" width="12" height="12" className="stroke-sky-600" strokeWidth="2" fill="none" strokeLinecap="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center">
+                  <svg viewBox="0 0 24 24" width="13" height="13" className="fill-emerald-700"><path d={WHATSAPP_PATH} /></svg>
                 </div>
+                <div className="w-7 h-7 rounded-full bg-sky-100 flex items-center justify-center"><Phone size={12} className="text-sky-700" /></div>
               </div>
             </div>
           </FloatCard>
 
-          {/* Bottom-left : Liste clients récents (style Zapeo subscribers) */}
-          <FloatCard
-            className="hidden xl:block absolute bottom-[40px] left-[2%] animate-float"
-            floatDelay="1s"
-            delay={1200}
-          >
-            <div className="bg-white rounded-2xl p-3 border border-black/[0.06] w-[240px]">
-              <div className="flex items-center gap-2 mb-2 px-1">
-                <button className="text-[10px] font-bold text-[#1a1916] inline-flex items-center gap-1">
+          {/* En bas à gauche : la liste des clients */}
+          <FloatCard className="hidden xl:block absolute bottom-[40px] left-[2%]" floatDelay="1s" delay={1200}>
+            <div className="bg-white rounded-2xl p-3 border border-black/[0.06] w-[250px]">
+              <div className="flex items-center gap-3 mb-2 px-1">
+                <span className="text-[11px] font-bold text-[#1a1916] inline-flex items-center gap-1">
                   Clients
-                  <span className="text-[9px] text-[#9e9d99] bg-gray-100 rounded-full px-1.5 py-px">28</span>
-                </button>
-                <button className="text-[10px] font-medium text-[#9e9d99] inline-flex items-center gap-1">
+                  <span className="text-[10px] text-[#555450] bg-gray-100 rounded-full px-1.5 py-px">28</span>
+                </span>
+                <span className="text-[11px] font-medium text-[#6f6e69] inline-flex items-center gap-1">
                   À relancer
-                  <span className="text-[9px] text-white bg-rose-500 rounded-full px-1.5 py-px">9</span>
-                </button>
+                  <span className="text-[10px] text-white bg-[#B9540D] rounded-full px-1.5 py-px">3</span>
+                </span>
               </div>
               <div className="space-y-1">
                 {[
-                  { name: 'Georges Jones', handle: '@george', color: 'bg-gray-200', tone: 'normal' },
-                  { name: 'Noah Smith',    handle: '@noah',   color: 'bg-purple-500', text: 'text-white', tone: 'check' },
-                  { name: 'James Mark',    handle: '@james',  color: 'bg-purple-500', text: 'text-white', tone: 'check' },
-                  { name: 'Oliver Taylor', handle: '@otaylor', color: 'bg-gray-200', tone: 'expired' },
-                  { name: 'Sarah Walker',  handle: '@sarah',  color: 'bg-purple-500', text: 'text-white', tone: 'check' },
-                ].map((c, i) => (
-                  <div key={i} className="flex items-center gap-2 px-1 py-1 rounded">
-                    <div className={`w-4 h-4 rounded border ${c.tone === 'check' ? c.color + ' ' + (c.text || '') : 'bg-white border-gray-300'} flex items-center justify-center shrink-0`}>
-                      {c.tone === 'check' && <svg viewBox="0 0 12 12" width="9" height="9" className="stroke-white" strokeWidth="2.5" fill="none" strokeLinecap="round"><polyline points="2,6 5,9 10,3" /></svg>}
-                    </div>
-                    <span className="text-[10.5px] font-medium text-[#1a1916] truncate flex-1">{c.name}</span>
-                    <span className="text-[9px] text-[#9e9d99] truncate">{c.handle}</span>
-                    {c.tone === 'expired' && <span className="text-[8.5px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-px rounded">Expiré</span>}
+                  { name: 'Mamadou Sow', ville: 'Dakar', coche: false },
+                  { name: 'Khadija Ba', ville: 'Thiès', coche: true },
+                  { name: 'Ibrahima Ndiaye', ville: 'Saly', coche: true },
+                  { name: 'Awa Fall', ville: 'Ziguinchor', coche: false, alerte: 'Passeport expiré' },
+                  { name: 'Fatou Diop', ville: 'Dakar', coche: true },
+                ].map((c) => (
+                  <div key={c.name} className="flex items-center gap-2 px-1 py-1 rounded">
+                    <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${c.coche ? 'bg-[#052468] border-[#052468]' : 'bg-white border-gray-300'}`}>
+                      {c.coche && <Check size={10} className="text-white" />}
+                    </span>
+                    <span className="text-[11px] font-medium text-[#1a1916] truncate flex-1">{c.name}</span>
+                    {c.alerte
+                      ? <span className="text-[9.5px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-px rounded">{c.alerte}</span>
+                      : <span className="text-[10px] text-[#6f6e69] truncate">{c.ville}</span>}
                   </div>
                 ))}
               </div>
             </div>
           </FloatCard>
 
-          {/* Bottom-right : CA encaissé (bar chart) */}
-          <FloatCard
-            className="hidden xl:block absolute bottom-[40px] right-[2%] animate-float-slow"
-            floatDelay="0.2s"
-            delay={1350}
-          >
-            <div className="bg-white rounded-2xl p-4 border border-black/[0.06] w-[230px]">
+          {/* En bas à droite : les encaissements */}
+          <FloatCard className="hidden xl:block absolute bottom-[40px] right-[2%]" lente floatDelay="0.2s" delay={1350}>
+            <div className="bg-white rounded-2xl p-4 border border-black/[0.06] w-[240px]">
               <div className="flex items-center gap-1.5 mb-1.5">
-                <TrendingUp size={12} className="text-[#F07A1C]" />
-                <span className="text-[11px] font-semibold text-[#1a1916]">CA encaissé</span>
+                <TrendingUp size={13} className="text-[#B9540D]" />
+                <span className="text-[11.5px] font-semibold text-[#1a1916]">Encaissé ce mois</span>
               </div>
-              <div className="text-[22px] font-bold text-[#1a1916] tabular-nums mb-0.5">19 173 €</div>
-              <div className="text-[9px] text-[#9e9d99] mb-2">CA moyen mensuel</div>
-              {/* Bar chart SVG */}
-              <div className="flex items-end gap-1.5 h-[60px]">
-                {[40, 30, 50, 75, 95, 55, 45].map((h, i) => (
-                  <div
-                    key={i}
-                    className={`flex-1 rounded-t ${i === 4 ? 'bg-[#F07A1C]' : 'bg-gray-200'}`}
-                    style={{ height: `${h}%` }}
-                  />
+              <div className="text-[21px] font-bold text-[#1a1916] tabular-nums mb-0.5">4 250 000 XOF</div>
+              <div className="text-[10px] text-[#6f6e69] mb-2">Wave, Orange Money, espèces</div>
+              <div className="flex items-end gap-1.5 h-[56px]">
+                {[40, 30, 50, 75, 60, 55, 90].map((h, i) => (
+                  <div key={i} className={`flex-1 rounded-t ${i === 6 ? 'bg-[#F07A1C]' : 'bg-gray-200'}`} style={{ height: `${h}%` }} />
                 ))}
               </div>
-              <div className="flex items-center justify-between gap-1 mt-1.5 text-[8.5px] text-[#9e9d99]">
-                <span>Jan</span><span>Fév</span><span>Mar</span><span className="text-[#F07A1C] font-bold">Avr</span><span>Mai</span><span>Juin</span><span>Juil</span>
+              <div className="flex items-center justify-between gap-1 mt-1.5 text-[9px] text-[#6f6e69]">
+                {mois.map((m, i) => <span key={m} className={i === 6 ? 'text-[#A84B0B] font-bold' : ''}>{m}</span>)}
               </div>
             </div>
           </FloatCard>
 
-          {/* Toasts compacts en mobile (fallback quand les cartes sont cachées) */}
+          {/* Sur téléphone et tablette : deux notifications à la place des cartes */}
           <div className="lg:hidden mt-12 flex flex-col gap-3 max-w-[420px] mx-auto">
-            <FloatingMockToast
-              className="flex relative !static"
-              icon={<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" stroke="currentColor"><polyline points="20 6 9 17 4 12"/></svg>}
-              tone="emerald"
-              title="Paiement reçu"
-              sub="450 000 XOF · Amadou D."
-              delay={600}
-            />
-            <FloatingMockToast
-              className="flex relative !static"
-              icon={<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" stroke="currentColor"><path d="M21 7.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5"/><path d="m3 7.5 9 5 9-5"/></svg>}
-              tone="sky"
-              title="Nouvelle réservation"
-              sub="DKR → CDG · 3 pax"
-              delay={750}
-            />
+            <ToastMobile icon={<Check size={15} />} ton="vert" titre="Paiement Wave reçu" sous="450 000 XOF, Amadou Diallo" delay={600} />
+            <ToastMobile icon={<Plane size={15} />} ton="ciel" titre="Nouvelle réservation" sous="Dakar – Paris, 3 passagers" delay={750} />
           </div>
         </div>
       </section>
 
       {/* ═══════════════════ FONCTIONNALITÉS ═══════════════════ */}
-      <RevealSection id="features" className="relative px-6 sm:px-10 py-20 sm:py-24 bg-white border-t border-black/[0.06]">
+      <RevealSection id="features" className="relative px-5 sm:px-10 py-20 sm:py-24 bg-white border-t border-black/[0.06]">
         <div className="max-w-[1120px] mx-auto">
-          <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-1.5 text-[11px] text-[#F07A1C] uppercase tracking-[0.15em] font-bold mb-3">
-              <Sparkles size={11} />
-              Fonctionnalités
+          <EnTete
+            icon={<LayoutGrid size={14} />}
+            surtitre="Fonctionnalités"
+            titre={<>Tout ce dont votre agence a besoin,<br className="hidden sm:block" /> <strong className="font-semibold">dans une seule application.</strong></>}
+            texte="De la première réservation au dernier paiement, toute votre activité au même endroit."
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {FONCTIONS.map((f, i) => <Fonction key={f.titre} idx={i} {...f} />)}
+          </div>
+        </div>
+      </RevealSection>
+
+      {/* ═══════════════════ SUIVI CLIENT ═══════════════════ */}
+      <RevealSection id="suivi" className="px-5 sm:px-10 py-20 sm:py-24 bg-[#fafaf9] border-t border-black/[0.06]">
+        <div className="max-w-[1120px] mx-auto grid lg:grid-cols-2 gap-14 items-center">
+          <div className="relative flex justify-center lg:justify-start py-6">
+            <div className="absolute inset-y-0 left-1/2 lg:left-20 -translate-x-1/2 lg:translate-x-0 w-[300px] sm:w-[340px] rounded-[2.5rem] bg-[#F07A1C]/[0.08] -z-10" aria-hidden="true" />
+            <div className="lg:ml-10">
+              <MockSuivi />
             </div>
-            <h2 className="text-[32px] sm:text-[42px] font-light tracking-[-0.025em] leading-[1.1] text-[#1a1916] max-w-[680px] mx-auto mb-4">
-              Tout ce dont votre agence a besoin,<br />
-              <strong className="font-semibold">dans une seule app.</strong>
-            </h2>
-            <p className="text-[15px] text-[#555450] max-w-[580px] mx-auto leading-relaxed">
-              De la première réservation au dernier paiement, gérez l'intégralité de votre activité depuis une plateforme unifiée.
-            </p>
+            <div className="hidden sm:block absolute top-6 right-0 lg:right-2 w-[230px] rounded-2xl bg-white ring-1 ring-black/[0.06] p-3.5 shadow-[0_18px_40px_-18px_rgba(5,36,104,0.45)]" aria-hidden="true">
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-emerald-700">
+                <svg viewBox="0 0 24 24" width="14" height="14" className="fill-current"><path d={WHATSAPP_PATH} /></svg>
+                WhatsApp
+              </div>
+              <div className="mt-2 rounded-xl rounded-tl-sm bg-[#e8f8ee] px-3 py-2 text-[12.5px] text-[#1a1916] leading-snug">
+                Bonjour Fatou, voici le lien pour suivre votre dossier.
+                <span className="block mt-1 font-semibold text-[#052468] underline">Ouvrir mon suivi</span>
+              </div>
+            </div>
+            <div className="hidden sm:block absolute bottom-10 right-0 lg:right-6 w-[240px] rounded-2xl bg-white ring-1 ring-black/[0.06] p-3.5 shadow-[0_18px_40px_-18px_rgba(5,36,104,0.45)]" aria-hidden="true">
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center"><Clock size={15} /></span>
+                <span className="leading-tight">
+                  <span className="block text-[12.5px] font-semibold text-[#1a1916]">Justificatif reçu</span>
+                  <span className="block text-[12px] text-[#6f6e69]">200 000 XOF, à valider</span>
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] font-semibold text-center">
+                <span className="rounded-lg bg-[#052468] text-white py-1.5">Valider</span>
+                <span className="rounded-lg ring-1 ring-black/10 text-[#555450] py-1.5">Refuser</span>
+              </div>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Feature idx={0} icon={<CalendarCheck size={20} />} title="Réservations centralisées"
-              desc="Billets d'avion, hôtels, voitures, e-visa, assurance, forfaits — tous types en un clic." />
-            <Feature idx={1} icon={<FileText size={20} />} title="Facturation automatique"
-              desc="Facture émise dès la création, suivi du paiement, relances factures impayées." />
-            <Feature idx={2} icon={<CreditCard size={20} />} title="Paiements multi-modes"
-              desc="Wave, Orange Money, espèces, virement, carte — tous les modes en un clic." />
-            <Feature idx={3} icon={<Users size={20} />} title="Base clients enrichie"
-              desc="Historique complet, avoirs, recherche instantanée par nom, email ou téléphone." />
-            <Feature idx={4} icon={<TrendingUp size={20} />} title="Tableau de bord temps réel"
-              desc="KPI clés, chiffre d'affaires, top services et alertes en un coup d'œil." />
-            <Feature idx={5} icon={<Bell size={20} />} title="Notifications & alertes"
-              desc="Suivez les paiements reçus, réservations confirmées et factures échues en temps réel." />
+          <div>
+            <Surtitre icon={<Link2 size={14} />}>Suivi client</Surtitre>
+            <h2 className="text-[30px] sm:text-[42px] font-light tracking-[-0.025em] leading-[1.1] text-[#1a1916]">
+              Vos clients suivent leur dossier <strong className="font-semibold">depuis leur téléphone.</strong>
+            </h2>
+            <p className="mt-4 text-[15px] sm:text-[16px] text-[#555450] leading-relaxed">
+              Moins d'appels pour demander « où en est mon visa ? », et des justificatifs qui arrivent au bon endroit. Inclus dans la formule Pro.
+            </p>
+            <ul className="mt-8 space-y-5">
+              {[
+                { icon: <Link2 size={18} />, t: 'Un lien, sans compte ni application', d: 'Envoyé par WhatsApp depuis la réservation ou la demande de visa.' },
+                { icon: <Banknote size={18} />, t: 'Le reste à payer, toujours à jour', d: 'Le client envoie sa capture Wave ou Orange Money ; un agent valide avant tout encaissement.' },
+                { icon: <Lock size={18} />, t: 'Vos informations internes restent internes', d: "Jamais de prix d'achat, de frais ni de notes de l'agence." },
+              ].map((x) => (
+                <li key={x.t} className="flex gap-4">
+                  <span className="w-11 h-11 rounded-xl bg-[#F07A1C]/10 text-[#B9540D] flex items-center justify-center shrink-0">{x.icon}</span>
+                  <span>
+                    <span className="block text-[15.5px] font-semibold text-[#1a1916]">{x.t}</span>
+                    <span className="block mt-1 text-[14px] text-[#555450] leading-relaxed">{x.d}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </RevealSection>
 
       {/* ═══════════════════ POUR QUI ? ═══════════════════ */}
-      <RevealSection id="audience" className="px-6 sm:px-10 py-20 sm:py-24 bg-[#fafaf9] border-t border-black/[0.06]">
+      <RevealSection id="audience" className="px-5 sm:px-10 py-20 sm:py-24 bg-white border-t border-black/[0.06]">
         <div className="max-w-[1120px] mx-auto">
-          <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-1.5 text-[11px] text-[#F07A1C] uppercase tracking-[0.15em] font-bold mb-3">
-              <Briefcase size={11} />
-              Pour qui ?
-            </div>
-            <h2 className="text-[32px] sm:text-[42px] font-light tracking-[-0.025em] leading-[1.1] text-[#1a1916] max-w-[680px] mx-auto mb-4">
-              Conçue pour <strong className="font-semibold">les professionnels du voyage</strong>
-            </h2>
-            <p className="text-[15px] text-[#555450] max-w-[580px] mx-auto leading-relaxed">
-              Que vous soyez agent indépendant ou agence avec plusieurs collaborateurs, Universal Tours s'adapte à votre structure.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Audience idx={0} icon={<UserCheck size={22} />} title="Agents indépendants"
-              desc="Lancez votre activité avec un outil pro dès le premier client. Aucun frais d'installation." />
-            <Audience idx={1} icon={<Building size={22} />} title="Petites agences"
-              desc="Centralisez les réservations de votre équipe, suivez les ventes et les paiements en temps réel." />
-            <Audience idx={2} icon={<Briefcase size={22} />} title="Agences établies"
-              desc="Gérez plusieurs agents avec des rôles différents (admin / employé) et un historique complet." />
-            <Audience idx={3} icon={<Globe2 size={22} />} title="Tour-opérateurs"
-              desc="Forfaits sur mesure, multi-bénéficiaires, gestion des participants — tout y est." />
+          <EnTete
+            icon={<Briefcase size={14} />}
+            surtitre="Pour qui ?"
+            titre={<>Conçue pour <strong className="font-semibold">les professionnels du voyage</strong></>}
+            texte="Agent indépendant ou agence avec plusieurs collaborateurs, Hironda s'adapte à votre façon de travailler."
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {PUBLICS.map((p, i) => <Public key={p.titre} idx={i} {...p} />)}
           </div>
         </div>
       </RevealSection>
 
-      {/* ═══════════════════ AIDE / FAQ ═══════════════════ */}
-      <RevealSection id="help" className="px-6 sm:px-10 py-20 sm:py-24 bg-white border-t border-black/[0.06]">
-        <div className="max-w-[920px] mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-1.5 text-[11px] text-[#F07A1C] uppercase tracking-[0.15em] font-bold mb-3">
-              <HelpCircle size={11} />
-              Aide & ressources
-            </div>
-            <h2 className="text-[32px] sm:text-[42px] font-light tracking-[-0.025em] leading-[1.1] text-[#1a1916] max-w-[680px] mx-auto mb-4">
-              Tout ce qu'il faut savoir <strong className="font-semibold">avant de commencer.</strong>
-            </h2>
-            <p className="text-[15px] text-[#555450] max-w-[580px] mx-auto leading-relaxed">
-              Les questions les plus fréquentes sur la plateforme — et comment nous contacter si besoin.
-            </p>
+      {/* ═══════════════════ TARIFS ═══════════════════ */}
+      <RevealSection id="pricing" className="px-5 sm:px-10 py-20 sm:py-24 bg-[#fafaf9] border-t border-black/[0.06]">
+        <div className="max-w-[1120px] mx-auto">
+          <EnTete
+            icon={<CreditCard size={14} />}
+            surtitre="Tarifs"
+            titre={<>Une formule pour <strong className="font-semibold">chaque taille d'agence</strong></>}
+            texte={`Commencez avec ${JOURS_ESSAI} jours d'essai gratuit, sans carte bancaire. Changez ou arrêtez à tout moment.`}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 max-w-[960px] mx-auto">
+            {PRICING_PLANS.map((plan) => (
+              <div
+                key={plan.name}
+                className={[
+                  'relative flex flex-col rounded-2xl border p-6 bg-white transition-all hover:-translate-y-1 motion-reduce:hover:translate-y-0',
+                  plan.highlighted ? 'border-[#F07A1C] shadow-[0_12px_40px_-12px_rgba(240,122,28,0.45)]' : 'border-black/[0.10] hover:shadow-[0_12px_40px_-16px_rgba(5,36,104,0.25)]',
+                ].join(' ')}
+              >
+                {plan.highlighted && (
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[12px] font-bold text-white px-3 py-1 rounded-full bg-gradient-to-br from-[#BF570F] to-[#A84B0B] shadow-md whitespace-nowrap">
+                    Recommandé
+                  </span>
+                )}
+                <h3 className="text-[17px] font-bold text-[#1a1916]">{plan.name}</h3>
+                <p className="text-[13px] text-[#6f6e69] mt-1 min-h-[2.5rem] leading-snug">{plan.tagline}</p>
+                <div className="mt-4 mb-5">
+                  <span className="text-[28px] font-extrabold text-[#1a1916] tracking-tight">{plan.price}</span>
+                  {plan.period && <span className="text-[13px] text-[#6f6e69] ml-1.5">{plan.period}</span>}
+                </div>
+                <ul className="space-y-2.5 flex-1 mb-6">
+                  {plan.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2 text-[13.5px] text-[#3a3935] leading-snug">
+                      <Check size={16} className="shrink-0 mt-px text-emerald-600" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+                {plan.cle === 'enterprise' ? (
+                  <Button variant="outlined" fullWidth onClick={() => setAccessOpen(true)} sx={{ ...sxMarine, minHeight: 44, fontSize: 14 }}>
+                    Demander un devis
+                  </Button>
+                ) : plan.highlighted ? (
+                  <Button component={Link} to="/signup" variant="contained" fullWidth disableElevation endIcon={<ChevronRight size={16} />} sx={{ ...sxOrange, minHeight: 44, fontSize: 14, borderRadius: '12px' }}>
+                    Démarrer l'essai
+                  </Button>
+                ) : (
+                  <Button component={Link} to="/signup" variant="outlined" fullWidth endIcon={<ChevronRight size={16} />} sx={{ ...sxMarine, minHeight: 44, fontSize: 14 }}>
+                    Démarrer l'essai
+                  </Button>
+                )}
+              </div>
+            ))}
           </div>
+          <p className="text-center text-[13px] text-[#6f6e69] mt-8">
+            Tous les prix sont en francs CFA (XOF), hors taxes. Une question sur les formules ?{' '}
+            <button type="button" onClick={() => setAccessOpen(true)} className="text-[#052468] underline underline-offset-2 font-semibold">Écrivez-nous</button>
+          </p>
+        </div>
+      </RevealSection>
 
+      {/* ═══════════════════ AIDE ═══════════════════ */}
+      <RevealSection id="help" className="px-5 sm:px-10 py-20 sm:py-24 bg-white border-t border-black/[0.06]">
+        <div className="max-w-[920px] mx-auto">
+          <EnTete
+            icon={<HelpCircle size={14} />}
+            surtitre="Questions fréquentes"
+            titre={<>Tout ce qu'il faut savoir <strong className="font-semibold">avant de commencer.</strong></>}
+          />
           <div className="space-y-3 mb-10">
-            <Faq idx={0} icon={<Zap size={16} />} question="Comment obtenir un compte ?"
-              answer="Cliquez sur « Demander un accès » : remplissez le formulaire (nom, email, agence). Notre équipe vous recontacte sous 24h ouvrées pour valider et vous fournir vos identifiants." />
-            <Faq idx={1} icon={<BookOpen size={16} />} question="Quels types de réservations puis-je gérer ?"
-              answer="Sept types : billets d'avion, hôtels, locations de voiture, événements, forfaits sur mesure, assurance voyage et e-visa. Chaque type a ses champs spécifiques et son flux de validation." />
-            <Faq idx={2} icon={<CreditCard size={16} />} question="Quels modes de paiement sont supportés ?"
-              answer="Espèces, Wave, Orange Money, virement bancaire et carte. La facture suit automatiquement le statut (impayée → partielle → payée) selon les paiements enregistrés." />
-            <Faq idx={3} icon={<Lock size={16} />} question="Mes données sont-elles sécurisées ?"
-              answer="Authentification via tokens Sanctum, mots de passe hachés (bcrypt), HTTPS obligatoire, journal d'activité de toutes les actions sensibles. Vos données restent hébergées sur nos serveurs uniquement." />
-            <Faq idx={4} icon={<Users size={16} />} question="Combien d'utilisateurs puis-je créer ?"
-              answer="Aucune limite côté technique. Vous gérez vos collaborateurs depuis la section « Utilisateurs » : ajout, désactivation, changement de rôle (admin / employé), réinitialisation du mot de passe." />
+            <Faq icon={<Zap size={16} />} question="Comment créer mon compte agence ?"
+              answer={googleActif
+                ? "Cliquez sur « Essai gratuit », choisissez « S'inscrire avec Google » ou remplissez le formulaire, puis indiquez le nom de votre agence. Votre espace est prêt tout de suite, sans carte bancaire ni validation manuelle."
+                : "Cliquez sur « Essai gratuit », remplissez le formulaire (nom de l'agence, votre email, un mot de passe) : votre espace est prêt tout de suite, sans carte bancaire ni validation manuelle."} />
+            <Faq icon={<CreditCard size={16} />} question="L'essai est-il vraiment gratuit ?"
+              answer={`Oui : ${JOURS_ESSAI} jours avec toutes les fonctions et jusqu'à 10 utilisateurs, sans carte bancaire ni engagement. À la fin de l'essai, vous choisissez une formule ou vous arrêtez ; rien n'est prélevé automatiquement.`} />
+            <Faq icon={<Upload size={16} />} question="Puis-je reprendre mes clients et mes ventes existants ?"
+              answer="Oui. Vos clients et vos ventes s'importent depuis Excel : votre état des ventes actuel est reconnu tel quel, et un modèle est proposé sinon. L'état des ventes s'exporte aussi en Excel pour votre comptable." />
+            <Faq icon={<Link2 size={16} />} question="Comment mes clients suivent-ils leur dossier ?"
+              answer="Avec la formule Pro, vous envoyez au client un lien par WhatsApp depuis sa réservation ou sa demande de visa. Il y voit l'avancement, ce qui est payé et ce qui reste à régler, et peut envoyer son reçu de paiement ou ses pièces. Un agent valide chaque justificatif avant qu'il soit encaissé. Le client ne voit jamais vos prix d'achat ni vos notes internes." />
+            <Faq icon={<Banknote size={16} />} question="Quels modes de paiement sont pris en charge ?"
+              answer="Espèces, Wave, Orange Money, virement et carte, en une ou plusieurs fois. La facture passe d'elle-même de « non payée » à « payée en partie » puis « payée », et le reste à payer est toujours à jour." />
+            <Faq icon={<Lock size={16} />} question="Mes données sont-elles isolées des autres agences ?"
+              answer="Oui. Chaque agence a son propre espace : vos clients, ventes et factures ne sont jamais visibles par une autre agence. Les connexions sont chiffrées (HTTPS), les mots de passe ne sont jamais stockés en clair, et les actions sensibles sont inscrites au journal d'activité." />
+            {googleActif && (
+              <Faq icon={<ShieldCheck size={16} />} question="Puis-je me connecter avec mon compte Google ?"
+                answer="Oui. Si votre compte Hironda utilise la même adresse que votre compte Google, le bouton « Continuer avec Google » vous connecte directement, sans mot de passe à retenir. Chaque collaborateur peut faire de même avec sa propre adresse." />
+            )}
+            <Faq icon={<Users size={16} />} question="Combien d'utilisateurs puis-je créer ?"
+              answer="Jusqu'à 3 en Standard, sans limite en Pro et Entreprise (10 pendant l'essai). Vous invitez vos collaborateurs, leur donnez un rôle (propriétaire, administrateur, agent) et pouvez désactiver un compte à tout moment." />
           </div>
 
           <div className="rounded-2xl border border-black/[0.08] bg-gradient-to-br from-[#fafaf9] via-white to-[#fafaf9] p-7 text-center">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#F07A1C]/15 to-[#F07A1C]/5 text-[#F07A1C] flex items-center justify-center mb-4">
-              <MessageCircle size={22} />
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#F07A1C]/15 to-[#F07A1C]/5 text-[#B9540D] flex items-center justify-center mb-4">
+              <MessageCircle size={24} />
             </div>
-            <div className="text-[17px] font-semibold text-[#1a1916] mb-1.5">Une autre question ?</div>
-            <p className="text-[13.5px] text-[#555450] mb-5 max-w-[440px] mx-auto leading-relaxed">
-              Notre équipe support est à votre écoute pour tout besoin spécifique ou demande d'information.
+            <h3 className="text-[17px] font-semibold text-[#1a1916] mb-1.5">Une autre question ?</h3>
+            <p className="text-[14px] text-[#555450] mb-5 max-w-[440px] mx-auto leading-relaxed">
+              Écrivez-nous : nous répondons à toute demande sur la plateforme, les formules ou la reprise de vos données.
             </p>
-            <button
-              type="button"
-              onClick={() => setAccessOpen(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-[#1a1916] border border-black/[0.14] font-medium text-[13.5px] hover:bg-black/[0.02] hover:border-[#1a1916] hover:-translate-y-px transition-all shadow-sm"
-            >
-              <HelpCircle size={13} />
-              Contacter le support
-            </button>
+            <Button variant="outlined" onClick={() => setAccessOpen(true)} startIcon={<Mail size={16} />} sx={{ ...sxContour, borderRadius: '12px', px: 2.5, minHeight: 44 }}>
+              Contacter l'équipe
+            </Button>
           </div>
         </div>
       </RevealSection>
 
-      {/* ═══════════════════ CTA FINAL ═══════════════════ */}
-      <RevealSection id="cta" className="relative px-6 sm:px-10 py-20 sm:py-24 text-center text-white border-t border-black/[0.06] overflow-hidden">
-        {/* Background gradient animé */}
-        <div className="absolute inset-0 -z-10 animate-gradient-pan"
-          style={{
-            backgroundImage: 'linear-gradient(135deg, #052468 0%, #0b3aa3 35%, #1a3a8c 60%, #052468 100%)',
-            backgroundSize: '200% 200%',
-          }}
-        />
-        {/* Decorative orbs */}
-        <div className="absolute top-1/4 left-[10%] w-64 h-64 rounded-full bg-[#F07A1C]/20 blur-3xl animate-float-slow -z-10" />
-        <div className="absolute bottom-1/4 right-[10%] w-72 h-72 rounded-full bg-[#3CC5F6]/15 blur-3xl animate-float -z-10" style={{ animationDelay: '3s' }} />
+      {/* ═══════════════════ DERNIER APPEL ═══════════════════ */}
+      <RevealSection className="relative isolate px-5 sm:px-10 py-20 sm:py-24 text-center text-white overflow-hidden">
+        <div className="absolute inset-0 -z-10 animate-gradient-pan" aria-hidden="true"
+          style={{ backgroundImage: 'linear-gradient(135deg, #052468 0%, #0b3aa3 35%, #1a3a8c 60%, #052468 100%)', backgroundSize: '200% 200%' }} />
+        <div className="absolute top-1/4 left-[10%] w-64 h-64 rounded-full bg-[#F07A1C]/20 blur-3xl animate-float-slow -z-10" aria-hidden="true" />
+        <div className="absolute bottom-1/4 right-[10%] w-72 h-72 rounded-full bg-[#3CC5F6]/15 blur-3xl animate-float -z-10" style={{ animationDelay: '3s' }} aria-hidden="true" />
 
         <div className="max-w-[1120px] mx-auto relative">
-          <h2 className="text-[32px] sm:text-[44px] font-light tracking-[-0.025em] leading-[1.1] text-white max-w-[640px] mx-auto mb-4">
-            Prêt à <strong className="font-semibold">simplifier votre quotidien</strong> ?
+          <h2 className="text-[30px] sm:text-[44px] font-light tracking-[-0.025em] leading-[1.1] text-white max-w-[660px] mx-auto mb-4">
+            Prêt à <strong className="font-semibold">simplifier la gestion de votre agence</strong> ?
           </h2>
-          <p className="text-[15px] text-white/80 max-w-[520px] mx-auto mb-9 leading-relaxed">
-            Connectez-vous dès maintenant à votre espace agent ou demandez un accès à votre administrateur.
+          <p className="text-[15px] sm:text-[16px] text-white/85 max-w-[520px] mx-auto mb-9 leading-relaxed">
+            Votre espace est prêt en 2 minutes. {JOURS_ESSAI} jours d'essai gratuit, sans carte bancaire, et vous gardez tout ce que vous avez saisi si vous continuez.
           </p>
-          <Link
-            to="/login"
-            className="group inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-br from-[#F07A1C] to-[#c84a14] text-white font-semibold text-[15px] shadow-[0_12px_36px_rgba(240,122,28,0.45)] hover:shadow-[0_16px_50px_rgba(240,122,28,0.6)] hover:-translate-y-0.5 transition-all"
-          >
-            Commencer maintenant
-            <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+            <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ArrowRight size={18} />} sx={{ ...sxOrange, borderRadius: '14px', px: 4, minHeight: 54, fontSize: 15.5 }}>
+              Démarrer l'essai gratuit
+            </Button>
+            <Button component={Link} to="/login" variant="outlined"
+              sx={{ borderRadius: '14px', px: 4, minHeight: 54, fontSize: 15.5, fontWeight: 600, textTransform: 'none', color: '#fff', borderColor: 'rgba(255,255,255,0.35)', bgcolor: 'rgba(255,255,255,0.08)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.14)' } }}>
+              J'ai déjà un compte
+            </Button>
+          </div>
         </div>
       </RevealSection>
 
-      {/* ═══════════════════ FOOTER ═══════════════════ */}
-      <footer className="px-6 sm:px-10 py-10 bg-white border-t border-black/[0.08] text-center text-[12px] text-[#9e9d99]">
-        <div className="space-x-3 mb-3">
-          <a href="#" className="text-[#555450] hover:text-[#1a1916] font-medium">Mentions légales</a>
-          <span>·</span>
-          <a href="#" className="text-[#555450] hover:text-[#1a1916] font-medium">Confidentialité</a>
-          <span>·</span>
-          <a href="#help" className="text-[#555450] hover:text-[#1a1916] font-medium">Aide</a>
-          <span>·</span>
-          <button type="button" onClick={() => setAccessOpen(true)} className="text-[#555450] hover:text-[#1a1916] font-medium">Contact</button>
+      {/* ═══════════════════ PIED DE PAGE ═══════════════════ */}
+      <footer className="px-5 sm:px-10 pt-10 pb-24 sm:pb-10 bg-white border-t border-black/[0.08] text-center text-[13px] text-[#6f6e69]">
+        <div className="flex items-center justify-center gap-2.5 mb-5">
+          <img src={logoMark} alt="" className="h-8 w-auto" draggable={false} />
+          <span className="text-[15px] font-bold text-[#1a1916]">Hironda</span>
         </div>
-        <div className="inline-flex items-center gap-1.5">
-          <ShieldCheck size={12} />
-          © {new Date().getFullYear()} Universal Tours · Tous droits réservés
-        </div>
+        <nav aria-label="Liens du pied de page" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 mb-4">
+          <Link to="/cgu" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Conditions d'utilisation</Link>
+          <Link to="/confidentialite" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Confidentialité</Link>
+          <a href="#help" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Aide</a>
+          <button type="button" onClick={() => setAccessOpen(true)} className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Contact</button>
+          <a href={`mailto:${AGENCY.email}`} className="inline-flex items-center gap-1.5 py-1.5 text-[#555450] hover:text-[#1a1916] font-medium"><Mail size={15} />{AGENCY.email}</a>
+        </nav>
+        <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
+          <ShieldCheck size={14} aria-hidden="true" />
+          © {new Date().getFullYear()} Hironda. Tous droits réservés. Fait à Dakar pour les agences de voyage. Photos{' '}
+          <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#1a1916]">Unsplash</a>
+        </p>
       </footer>
 
-      {/* ═══════════════════ MODAL DEMANDE D'ACCÈS ═══════════════════ */}
       <AccessRequestModal open={accessOpen} onClose={() => setAccessOpen(false)} />
 
-      {/* ═══════════════════ BOUTON FLOTTANT WHATSAPP (Premium) ═══════════════════ */}
-      <div className="fixed bottom-6 right-6 z-50 group">
-
-        {/* Tooltip qui apparaît au hover */}
-        <div className="absolute bottom-full right-0 mb-3 mr-1 opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 transition-all duration-300 pointer-events-none">
+      {/* ═══════════════════ BOUTON WHATSAPP ═══════════════════ */}
+      <div className="fixed bottom-5 right-5 z-40 group">
+        <div className="absolute bottom-full right-0 mb-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-200 pointer-events-none">
           <div className="relative bg-white rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.18)] border border-black/[0.06] px-4 py-3 w-[240px]">
-            <div className="flex items-start gap-2.5">
-              <div className="shrink-0 w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white relative">
-                <svg viewBox="0 0 24 24" width="18" height="18" className="fill-current">
-                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413"/>
-                </svg>
-                {/* Online indicator */}
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-white" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[12px] font-bold text-[#1a1916] leading-tight">{AGENCY.name}</div>
-                <div className="text-[10px] text-emerald-600 mt-0.5 inline-flex items-center gap-1">
-                  <span className="relative inline-flex h-1.5 w-1.5">
-                    <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-60" />
-                    <span className="relative inline-flex h-full w-full rounded-full bg-emerald-500" />
-                  </span>
-                  En ligne · Réponse rapide
-                </div>
-                <div className="text-[10.5px] text-[#555450] mt-1 leading-snug">
-                  Discutons de votre projet de voyage !
-                </div>
-              </div>
-            </div>
-            {/* Flèche pointant vers le bouton */}
-            <div className="absolute -bottom-1.5 right-7 w-3 h-3 bg-white rotate-45 border-r border-b border-black/[0.06]" />
+            <div className="text-[13px] font-bold text-[#1a1916]">{AGENCY.name}</div>
+            <div className="text-[12.5px] text-[#555450] mt-0.5 leading-snug">Une question sur la plateforme ? Écrivez-nous sur WhatsApp.</div>
+            <div className="absolute -bottom-1.5 right-6 w-3 h-3 bg-white rotate-45 border-r border-b border-black/[0.06]" />
           </div>
         </div>
-
-        {/* Bouton principal */}
         <a
-          href={agencyWhatsAppUrl(`Bonjour ${AGENCY.name}, j'aimerais avoir plus d'informations sur vos services.`)}
+          href={agencyWhatsAppUrl("Bonjour, je gère une agence de voyage et j'aimerais en savoir plus sur Hironda.")}
           target="_blank"
           rel="noopener noreferrer"
-          title={`Discuter sur WhatsApp · ${AGENCY.phone}`}
+          aria-label={`Écrire à l'équipe Hironda sur WhatsApp (${AGENCY.phone})`}
           className="relative block"
         >
-          {/* Anneau pulsant (extérieur) */}
-          <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-25" />
-          {/* Halo de fond animé (gradient en rotation) */}
-          <span className="absolute -inset-1 rounded-full opacity-40 blur-md animate-gradient-pan"
-            style={{
-              background: 'conic-gradient(from 0deg, #10b981, #34d399, #10b981, #047857, #10b981)',
-              backgroundSize: '200% 200%',
-            }}
-          />
-
-          {/* Bouton */}
-          <span className="relative inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-emerald-400 via-emerald-500 to-emerald-600 text-white shadow-[0_10px_30px_rgba(16,185,129,0.5)] group-hover:shadow-[0_16px_44px_rgba(16,185,129,0.7)] group-hover:scale-110 group-hover:-translate-y-1 transition-all duration-300">
-            <svg viewBox="0 0 24 24" width="26" height="26" className="fill-current drop-shadow-sm">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413"/>
-            </svg>
-          </span>
-
-          {/* Badge "1" message (effet "nouveau message") */}
-          <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white animate-pulse">
-            1
+          <span className="absolute inset-0 rounded-full bg-emerald-500 motion-safe:animate-ping opacity-25" aria-hidden="true" />
+          <span className="relative inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_10px_30px_rgba(16,185,129,0.5)] group-hover:shadow-[0_16px_44px_rgba(16,185,129,0.7)] group-hover:scale-110 group-hover:-translate-y-1 motion-reduce:group-hover:scale-100 motion-reduce:group-hover:translate-y-0 transition-all duration-300">
+            <svg viewBox="0 0 24 24" width="26" height="26" className="fill-current" aria-hidden="true"><path d={WHATSAPP_PATH} /></svg>
           </span>
         </a>
       </div>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#052468" />
+  <title>Pas de connexion, Hironda</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #F3F6FB; color: #1f2937;
+    }
+    main {
+      width: 100%; max-width: 400px; padding: 32px 28px; text-align: center;
+      background: #fff; border: 1px solid rgba(5, 36, 104, 0.1); border-radius: 16px;
+    }
+    img { width: 56px; height: 56px; }
+    h1 { margin: 18px 0 8px; font-size: 1.25rem; color: #052468; }
+    p { margin: 0 0 22px; font-size: 0.95rem; line-height: 1.55; color: #4b5563; }
+    button {
+      min-height: 44px; padding: 0 22px; border: 0; border-radius: 10px; cursor: pointer;
+      font: inherit; font-weight: 700; color: #fff; background: #052468;
+    }
+    button:focus-visible { outline: 3px solid #3CC5F6; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/icons/icon-192.png" alt="Hironda" />
+    <h1>Pas de connexion internet</h1>
+    <p>Hironda a besoin d'internet pour afficher vos dossiers. Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.</p>
+    <button type="button" onclick="location.reload()">Réessayer</button>
+  </main>
+  <script>
+    // La connexion revient : on recharge tout seul
+    window.addEventListener('online', function () { location.reload() })
+  </script>
+</body>
+</html>

@@ -1,9 +1,8 @@
-import React from 'react'
-import { useForm } from 'react-hook-form'
-import { z } from 'zod'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2, User, Mail, Phone, MapPin, Globe, FileText } from 'lucide-react'
-import { Row } from '../../ui/Form'
+// src/features/clients/ClientsForm.tsx — l'essentiel d'abord ; le reste peut attendre.
+import React, { useState } from 'react'
+import { BookUser, Globe, Mail, MapPin, Phone, StickyNote, User } from '../../ui/icons'
+import { Champ, ChampListe, Depliant, ErreurFormulaire, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
+import { AlerteSemblables, useSemblables, type Client } from './clientShared'
 
 const COUNTRIES = [
   'Sénégal', 'France', 'Mali', "Côte d'Ivoire", 'Guinée', 'Mauritanie',
@@ -11,152 +10,73 @@ const COUNTRIES = [
   'Burkina Faso', 'Togo', 'Bénin', 'Ghana', 'Nigeria', 'Espagne', 'Italie',
   'Portugal', 'Belgique', 'Suisse', 'États-Unis', 'Canada', 'Autre',
 ]
-
-const schema = z.object({
-  id: z.number().optional(),
-  nom: z.string().min(1, 'Nom requis'),
-  prenom: z.string().optional(),
-  email: z
-    .string()
-    .email('Email invalide')
-    .optional()
-    .or(z.literal('').transform(() => undefined)),
-  telephone: z.string().optional(),
-  adresse: z.string().optional(),
-  pays: z.string().optional(),
-  notes: z.string().optional(),
-})
-
-export type ClientInput = z.infer<typeof schema>
+const CHAMPS = ['prenom', 'nom', 'telephone', 'email', 'date_naissance', 'passeport_numero', 'passeport_expiration', 'pays', 'adresse', 'notes'] as const
+type Cle = (typeof CHAMPS)[number]
+export type ClientInput = Partial<Record<Cle, string | null>>
 
 type Props = {
-  defaultValues?: Partial<ClientInput>
+  defaultValues?: Partial<Client>
   onSubmit: (vals: ClientInput) => void
   onCancel: () => void
+  /** Ouvre une fiche déjà existante au lieu d'en créer une seconde. */
+  onOuvrir?: (id: number) => void
   submitting?: boolean
+  erreur?: string
 }
 
-function SectionHeader({ icon, label }: { icon: React.ReactNode; label: string }) {
-  return (
-    <div className="flex items-center gap-2 pt-1 pb-0.5">
-      <span className="text-gray-400 dark:text-gray-500">{icon}</span>
-      <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</span>
-      <div className="flex-1 h-px bg-black/5 dark:bg-white/10" />
-    </div>
-  )
-}
+export function ClientsForm({ defaultValues: dv, onSubmit, onCancel, onOuvrir, submitting, erreur }: Props) {
+  const [initial] = useState<Record<Cle, string>>(() => Object.fromEntries(CHAMPS.map((k) => {
+    const s = String(dv?.[k] ?? '')
+    return [k, k.startsWith('date') || k.endsWith('expiration') ? s.slice(0, 10) : s || (k === 'pays' && !dv?.id ? 'Sénégal' : '')]
+  })) as Record<Cle, string>)
+  const [v, setV] = useState(initial)
+  const [tente, setTente] = useState(false)
+  const [plus, setPlus] = useState(!!(dv?.date_naissance || dv?.passeport_numero || dv?.passeport_expiration || dv?.adresse || dv?.notes))
+  const set = (k: Cle) => (valeur: string) => setV((x) => ({ ...x, [k]: valeur }))
+  const semblables = useSemblables(v, dv?.id)
+  const errNom = !v.nom.trim() ? 'Le nom est requis.' : ''
+  const errEmail = v.email.trim() && !/^\S+@\S+\.\S+$/.test(v.email.trim()) ? "Cet email n'est pas valide." : ''
+  const pays = v.pays && !COUNTRIES.includes(v.pays) ? [v.pays, ...COUNTRIES] : COUNTRIES
 
-function InputIcon({ icon }: { icon: React.ReactNode }) {
-  return (
-    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none">
-      {icon}
-    </span>
-  )
-}
-
-export const ClientsForm: React.FC<Props> = ({
-  defaultValues,
-  onSubmit,
-  onCancel,
-  submitting,
-}) => {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<ClientInput>({
-    resolver: zodResolver(schema),
-    defaultValues: (defaultValues as any) ?? {
-      nom: '',
-      prenom: '',
-      email: '',
-      telephone: '',
-      adresse: '',
-      pays: 'Sénégal',
-      notes: '',
-    },
-  })
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    setTente(true)
+    if (errNom || errEmail || submitting) return
+    // En modification, seuls les champs modifiés partent : rien n'efface ce qui a changé entre-temps
+    onSubmit(Object.fromEntries(CHAMPS.filter((k) => !dv?.id || v[k] !== initial[k]).map((k) => [k, v[k].trim() || null])))
+  }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-3" id="clientForm">
+    <form onSubmit={submit} noValidate>
+      <div className="space-y-4">
+        <GrilleChamps>
+          <Champ label="Prénom" Icone={User} autoFocus={!dv?.id} maxLength={100} autoComplete="off" value={v.prenom} onChange={set('prenom')} />
+          <Champ label="Nom" requis Icone={User} maxLength={100} autoComplete="off" value={v.nom} onChange={set('nom')} erreur={tente && errNom} />
+          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" maxLength={50} placeholder="77 000 00 00" autoComplete="off" value={v.telephone} onChange={set('telephone')} />
+          <Champ label="Email" Icone={Mail} type="email" maxLength={150} placeholder="nom@exemple.com" autoComplete="off" value={v.email} onChange={set('email')} erreur={tente && errEmail} />
+        </GrilleChamps>
+        <AlerteSemblables liste={semblables} action="Ouvrir sa fiche" onChoisir={onOuvrir ? (s) => onOuvrir(s.id) : undefined} />
 
-      {/* Identité */}
-      <SectionHeader icon={<User size={14} />} label="Identité" />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <Row label="Nom *">
-          <div className="relative">
-            <InputIcon icon={<User size={15} />} />
-            <input className="input !pl-9" placeholder="Diallo" {...register('nom')} />
+        <Depliant label="Passeport, adresse et notes" ouvert={plus} onBasculer={() => setPlus(!plus)}>
+          <div className="space-y-4">
+            <div>
+              <GrilleChamps cols={3}>
+                <Champ label="Né(e) le" type="date" value={v.date_naissance} onChange={set('date_naissance')} />
+                <Champ label="N° de passeport" Icone={BookUser} maxLength={40} autoComplete="off" value={v.passeport_numero} onChange={set('passeport_numero')} />
+                <Champ label="Expire le" type="date" value={v.passeport_expiration} onChange={set('passeport_expiration')} />
+              </GrilleChamps>
+              <p className="mt-2 text-[0.8rem] text-gray-500 dark:text-gray-400">Saisis une fois : proposés ensuite dans ses voyages et ses visas.</p>
+            </div>
+            <GrilleChamps>
+              <ChampListe label="Pays" Icone={Globe} vide="Non précisé" options={pays} value={v.pays} onChange={set('pays')} />
+              <Champ label="Adresse" Icone={MapPin} maxLength={255} value={v.adresse} onChange={set('adresse')} />
+            </GrilleChamps>
+            <Champ label="Notes internes" Icone={StickyNote} lignes={3} value={v.notes} onChange={set('notes')} aide="Visibles seulement par votre équipe." />
           </div>
-          {errors.nom && <p className="text-red-600 text-xs mt-1">{errors.nom.message}</p>}
-        </Row>
-        <Row label="Prénom">
-          <div className="relative">
-            <InputIcon icon={<User size={15} />} />
-            <input className="input !pl-9" placeholder="Mamadou" {...register('prenom')} />
-          </div>
-        </Row>
+        </Depliant>
+        <ErreurFormulaire>{erreur}</ErreurFormulaire>
       </div>
-
-      {/* Contact */}
-      <SectionHeader icon={<Phone size={14} />} label="Contact" />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <Row label="Email">
-          <div className="relative">
-            <InputIcon icon={<Mail size={15} />} />
-            <input className="input !pl-9" type="email" placeholder="exemple@mail.com" {...register('email')} />
-          </div>
-          {errors.email && <p className="text-red-600 text-xs mt-1">{errors.email.message as any}</p>}
-        </Row>
-        <Row label="Téléphone">
-          <div className="relative">
-            <InputIcon icon={<Phone size={15} />} />
-            <input className="input !pl-9" placeholder="+221 77 000 00 00" {...register('telephone')} />
-          </div>
-        </Row>
-      </div>
-
-      {/* Localisation */}
-      <SectionHeader icon={<Globe size={14} />} label="Localisation" />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <Row label="Pays">
-          <div className="relative">
-            <InputIcon icon={<Globe size={15} />} />
-            <select className="input !pl-9" {...register('pays')}>
-              {COUNTRIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-        </Row>
-        <Row label="Adresse">
-          <div className="relative">
-            <InputIcon icon={<MapPin size={15} />} />
-            <input className="input !pl-9" placeholder="Quartier, ville…" {...register('adresse')} />
-          </div>
-        </Row>
-      </div>
-
-      {/* Notes */}
-      <SectionHeader icon={<FileText size={14} />} label="Notes" />
-      <Row label="">
-        <textarea
-          className="input"
-          rows={3}
-          placeholder="Informations complémentaires…"
-          {...register('notes')}
-        />
-      </Row>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <button type="button" className="btn bg-gray-200 dark:bg-white/10" onClick={onCancel}>
-          Annuler
-        </button>
-        <button type="submit" disabled={submitting} className="btn-primary inline-flex items-center gap-2">
-          {submitting && <Loader2 size={15} className="animate-spin" />}
-          Enregistrer
-        </button>
-      </div>
+      <PiedFormulaire onAnnuler={onCancel} enCours={submitting} />
     </form>
   )
 }

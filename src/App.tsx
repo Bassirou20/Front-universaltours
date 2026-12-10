@@ -1,80 +1,134 @@
-import { lazy, Suspense } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
-import { AuthGuard } from './components/AuthGuard'
+import { Suspense } from 'react'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { Loader2, FolderOpen } from './ui/icons'
+import { AuthGuard, SuperAdminGuard } from './components/AuthGuard'
+import { ModuleRequis } from './ui/ModulePro'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { AppShell } from './components/layout/AppShell'
+import { DocumentTitle } from './lib/routeMeta'
+import { PAGES } from './lib/pages'
 
-// ── Lazy-loaded pages (chacune devient un chunk séparé) ──
-const HomePage               = lazy(() => import('./features/home/HomePage'))
-const LoginPage              = lazy(() => import('./features/auth/LoginPage'))
-const ForgotPasswordPage     = lazy(() => import('./features/auth/ForgotPasswordPage'))
-const ResetPasswordPage      = lazy(() => import('./features/auth/ResetPasswordPage'))
-const Dashboard              = lazy(() => import('./features/dashboard/Dashboard'))
-const ClientsPage            = lazy(() => import('./features/clients/ClientsPage'))
-const ProduitsPage           = lazy(() => import('./features/produits/ProduitsPage'))
-const ReservationsPage       = lazy(() => import('./features/reservations/ReservationsPage'))
-const ReservationDetailsPage = lazy(() => import('./features/reservations/ReservationDetailsPage'))
-const FacturesPage           = lazy(() => import('./features/factures/FacturesPage'))
-const ForfaitsPage           = lazy(() => import('./features/forfaits/ForfaitsPage'))
-const PaiementsPage          = lazy(() => import('./features/paiements/PaiementsPage'))
-const FournisseursPage       = lazy(() => import('./features/fournisseurs/FournisseursPage'))
-const UsersPage              = lazy(() => import('./features/users/UsersPage'))
-const DepensesPage           = lazy(() => import('./features/depenses/DepensesPage'))
-const AvoirsPage             = lazy(() => import('./features/avoirs/AvoirsPage'))
-const ActivitesPage          = lazy(() => import('./features/activites/ActivitesPage'))
-const ProfilePage            = lazy(() => import('./features/profile/ProfilePage'))
-const NotificationsPage      = lazy(() => import('./features/notifications/NotificationsPage'))
+// ── Pages chargées à la demande (un fichier chacune), préchargeables : voir lib/pages ──
+const {
+  home: HomePage, login: LoginPage, signup: SignupPage, verifyEmail: VerifyEmailPage,
+  forgotPassword: ForgotPasswordPage, resetPassword: ResetPasswordPage, terms: TermsPage,
+  privacy: PrivacyPage, suivi: SuiviPage, installer: InstallerPage, dashboard: Dashboard, rappels: RappelsPage, clients: ClientsPage,
+  produits: ProduitsPage, reservations: ReservationsPage, reservationDetails: ReservationDetailsPage,
+  visas: VisasPage, visaDetails: VisaDetailsPage, voyages: VoyagesPage, voyageDetails: VoyageDetailsPage,
+  departs: DepartsPage, departDetails: DepartDetailsPage, inscriptions: InscriptionsPage,
+  inscriptionDetails: InscriptionDetailsPage, dossiers: DossiersPage, dossierDetails: DossierDetailsPage,
+  cotations: CotationsPage, cotationEditor: CotationEditorPage, factures: FacturesPage, tri: TriPage,
+  paiements: PaiementsPage, fournisseurs: FournisseursPage, users: UsersPage, depenses: DepensesPage,
+  avoirs: AvoirsPage, activites: ActivitesPage, profile: ProfilePage, notifications: NotificationsPage,
+  agencySettings: AgencySettingsPage, subscription: SubscriptionPage, paiementTest: PaiementTestPage,
+  saAgencies: SuperAdminAgenciesPage, saDashboard: SuperAdminDashboardPage, saActivity: SuperAdminActivityPage,
+  saRevenue: SuperAdminRevenuePage, saAnnouncements: SuperAdminAnnouncementsPage, notFound: NotFoundPage,
+} = PAGES
 
 // ── Fallback léger pendant le chargement d'un chunk ──
 function PageLoader() {
   return (
-    <div className="min-h-[40vh] flex items-center justify-center text-gray-400 dark:text-gray-500 gap-2 text-sm">
+    <div className="min-h-[40vh] flex items-center justify-center text-gray-500 dark:text-gray-500 gap-2 text-sm">
       <Loader2 size={16} className="animate-spin" />
       Chargement…
     </div>
   )
 }
 
-// Helper : enveloppe ErrorBoundary + Suspense pour chaque route paresseuse
+// Helper : enveloppe ErrorBoundary + Suspense pour chaque route paresseuse.
+// La clé = chemin : changer de page efface une éventuelle erreur de la page précédente
+// (sinon React réutilise la même ErrorBoundary et l'erreur reste affichée partout).
 function L({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation()
   return (
-    <ErrorBoundary>
+    <ErrorBoundary key={pathname}>
       <Suspense fallback={<PageLoader />}>{children}</Suspense>
     </ErrorBoundary>
   )
 }
 
+// Dossiers client : formule Pro et plus (module « dossiers »).
+function Dossiers({ children }: { children: React.ReactNode }) {
+  return (
+    <ModuleRequis module="dossiers" Icone={FolderOpen} titre="Les dossiers client sont dans la formule Pro"
+      texte="Réunissez le billet, l'hôtel et le visa d'un même voyage, avec une seule facture pour le client.">
+      {children}
+    </ModuleRequis>
+  )
+}
+
 export default function App() {
   return (
+    <>
+    <DocumentTitle />
     <Routes>
       {/* ── Public ── */}
       <Route path="/"                element={<L><HomePage /></L>} />
-      <Route path="/login"           element={<L><LoginPage /></L>} />
-      <Route path="/forgot-password" element={<L><ForgotPasswordPage /></L>} />
-      <Route path="/reset-password"  element={<L><ResetPasswordPage /></L>} />
+      <Route path="/login"             element={<L><LoginPage /></L>} />
+      <Route path="/signup"            element={<L><SignupPage /></L>} />
+      <Route path="/verify-email/:token" element={<L><VerifyEmailPage /></L>} />
+      <Route path="/forgot-password"   element={<L><ForgotPasswordPage /></L>} />
+      <Route path="/reset-password"    element={<L><ResetPasswordPage /></L>} />
+      <Route path="/cgu"               element={<L><TermsPage /></L>} />
+      <Route path="/confidentialite"   element={<L><PrivacyPage /></L>} />
+      {/* Suivi d'un dossier par le client de l'agence (lien secret, sans compte) */}
+      <Route path="/suivi/:token"      element={<L><SuiviPage /></L>} />
+      {/* Installer Hironda comme une application (lien envoyé à l'équipe) */}
+      <Route path="/installer"         element={<L><InstallerPage /></L>} />
 
       {/* ── Authenticated (AppShell layout) ── */}
       <Route element={<AuthGuard><AppShell /></AuthGuard>}>
         <Route path="/dashboard"            element={<L><Dashboard /></L>} />
+        <Route path="/rappels"              element={<L><RappelsPage /></L>} />
         <Route path="/clients"              element={<L><ClientsPage /></L>} />
-        <Route path="/produits"             element={<L><ProduitsPage /></L>} />
-        <Route path="/forfaits"             element={<L><ForfaitsPage /></L>} />
+        <Route path="/hotels-vehicules"     element={<L><ProduitsPage /></L>} />
+        {/* Anciens menus : liens et favoris toujours valables */}
+        <Route path="/produits"             element={<Navigate to="/hotels-vehicules" replace />} />
+        <Route path="/forfaits"             element={<Navigate to="/voyages" replace />} />
+        <Route path="/dossiers"             element={<L><Dossiers><DossiersPage /></Dossiers></L>} />
+        <Route path="/dossiers/:id"         element={<L><Dossiers><DossierDetailsPage /></Dossiers></L>} />
         <Route path="/reservations"         element={<L><ReservationsPage /></L>} />
         <Route path="/reservations/:id"     element={<L><ReservationDetailsPage /></L>} />
+        <Route path="/visas"                element={<L><VisasPage /></L>} />
+        <Route path="/visas/:id"            element={<L><VisaDetailsPage /></L>} />
+        <Route path="/evisa-dossiers"       element={<Navigate to="/visas" replace />} />
+        <Route path="/voyages"              element={<L><VoyagesPage /></L>} />
+        <Route path="/voyages/:id"          element={<L><VoyageDetailsPage /></L>} />
+        <Route path="/departs"              element={<L><DepartsPage /></L>} />
+        <Route path="/departs/:id"          element={<L><DepartDetailsPage /></L>} />
+        <Route path="/inscriptions"         element={<L><InscriptionsPage /></L>} />
+        <Route path="/inscriptions/:id"     element={<L><InscriptionDetailsPage /></L>} />
+        <Route path="/cotations"            element={<L><CotationsPage /></L>} />
+        <Route path="/cotations/nouvelle"   element={<L><CotationEditorPage /></L>} />
+        <Route path="/cotations/:id"        element={<L><CotationEditorPage /></L>} />
         <Route path="/depenses"             element={<L><DepensesPage /></L>} />
         <Route path="/avoirs"               element={<L><AvoirsPage /></L>} />
         <Route path="/factures"             element={<L><FacturesPage /></L>} />
+        <Route path="/factures/tri"         element={<L><TriPage /></L>} />
         <Route path="/paiements"            element={<L><PaiementsPage /></L>} />
         <Route path="/fournisseurs"         element={<L><FournisseursPage /></L>} />
         <Route path="/users"                element={<L><UsersPage /></L>} />
         <Route path="/activites"            element={<L><ActivitesPage /></L>} />
         <Route path="/profile"              element={<L><ProfilePage /></L>} />
         <Route path="/notifications"        element={<L><NotificationsPage /></L>} />
+        <Route path="/agency/settings"      element={<L><AgencySettingsPage /></L>} />
+        <Route path="/agency/abonnement"    element={<L><SubscriptionPage /></L>} />
+        {/* Paiement de test (local seulement : l'API répond 404 en ligne) */}
+        <Route path="/agency/abonnement/paiement-test/:reference" element={<L><PaiementTestPage /></L>} />
+
+        {/* ── Plateforme : rôle super_admin uniquement ── */}
+        <Route element={<SuperAdminGuard />}>
+          <Route path="/super-admin/dashboard" element={<L><SuperAdminDashboardPage /></L>} />
+          <Route path="/super-admin/agencies"  element={<L><SuperAdminAgenciesPage /></L>} />
+          <Route path="/super-admin/revenue"   element={<L><SuperAdminRevenuePage /></L>} />
+          <Route path="/super-admin/activity"  element={<L><SuperAdminActivityPage /></L>} />
+          <Route path="/super-admin/announcements" element={<L><SuperAdminAnnouncementsPage /></L>} />
+        </Route>
       </Route>
 
-      {/* ── 404 → vers la home publique ── */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* ── 404 : page dédiée (retour au dashboard si connecté, à l'accueil sinon) ── */}
+      <Route path="*" element={<L><NotFoundPage /></L>} />
     </Routes>
+    </>
   )
 }

@@ -1,4 +1,5 @@
 // Shared model interfaces — generated from Laravel API responses
+import type { Createur } from '../ui/Createur'
 
 export interface Client {
   id: number
@@ -15,12 +16,16 @@ export interface Client {
 }
 
 export interface Produit {
+  /** Le membre qui l'a ajouté (null quand on ne le sait pas). */
+  createur?: Createur | null
   id: number
   type: 'billet_avion' | 'hotel' | 'voiture' | 'evenement'
   nom: string
   description?: string | null
   prix_base: number
   actif: boolean | number
+  /** Réservations + forfaits qui utilisent ce service (liste du catalogue). */
+  utilisations?: number
   created_at?: string
   updated_at?: string
 }
@@ -129,7 +134,7 @@ export interface User {
   id: number
   name: string
   email: string
-  role: 'admin' | 'employee'
+  role: 'admin' | 'agent' | 'employee'
   created_at?: string
   updated_at?: string
 }

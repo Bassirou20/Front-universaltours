@@ -1,82 +1,75 @@
 import React, { useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import {
-  LayoutGrid, Users, Package, Layers, CalendarCheck,
-  FileText, CreditCard, PiggyBank, Activity,
-  ChevronsLeft, ChevronsRight, TrendingDown, ShieldCheck,
-  HelpCircle, Settings,
-} from 'lucide-react'
-import { useAuth } from '../store/auth'
-import logo from '../assets/brand/logounivtours.webp'
+import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import ListItemButton from '@mui/material/ListItemButton'
+import Tooltip from '@mui/material/Tooltip'
+import { LayoutGrid, Users, CalendarCheck, FileText, CreditCard, Activity, ChevronsLeft, ChevronsRight, TrendingDown, HelpCircle, Settings, Building, ShieldAlert, BarChart3, Megaphone, Stamp, Truck, Calculator, Compass, Banknote, Wallet, UserCheck, Crown, User, FolderOpen } from './icons'
+import { useRole } from '../hooks/useRole'
+import { useAgency } from '../hooks/useAgency'
+import { getImpersonatedAgency } from '../lib/axios'
+import { agencyWhatsAppUrl } from '../lib/agencyConfig'
+import { prechargerPage } from '../lib/pages'
+import logoDefault from '../assets/brand/hironda-mark.png'
 
 type Item = {
   to: string
   label: string
   icon: React.ReactNode
   hasActivity?: boolean
+  /** Ce que la pastille signale, pour les lecteurs d'écran. */
+  activityLabel?: string
 }
 type Group = { title: string; items: Item[] }
 
 // ─── NavItem ─────────────────────────────────────────────────────────────────
-// Style Stripe : bordure gauche orange sur item actif, icônes monochromes,
-// petit point orange à droite pour les items avec activité récente.
+// Élément de liste Material : fond teinté et texte marine (ciel en sombre) quand actif.
 
 const NavItem: React.FC<{
   item: Item
   active: boolean
   onClick?: () => void
   collapsed?: boolean
-}> = ({ item, active, onClick, collapsed }) => (
-  <NavLink
-    to={item.to}
-    onClick={onClick}
-    title={collapsed ? item.label : undefined}
-    className={[
-      'group relative flex items-center transition-colors duration-150 select-none',
-      collapsed
-        ? 'justify-center h-8 w-full'
-        : 'gap-2.5 h-[30px] px-4 pl-[14px]',
-      active
-        ? 'bg-gray-50 dark:bg-white/[0.04] text-gray-900 dark:text-gray-100 font-semibold'
-        : 'text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/[0.03] hover:text-gray-900 dark:hover:text-gray-200 font-medium',
-    ].join(' ')}
-  >
-    {/* Bordure gauche orange — uniquement quand actif et étendu */}
-    {!collapsed && (
-      <span
-        className={[
-          'absolute left-0 top-0 bottom-0 w-[2px] transition-colors',
-          active ? 'bg-[var(--ut-orange)]' : 'bg-transparent',
-        ].join(' ')}
-      />
-    )}
-
-    {/* Icône monochrome (orange uniquement si actif) */}
-    <span
-      className={[
-        'flex shrink-0 items-center justify-center h-4 w-4 transition-colors',
-        active
-          ? 'text-[var(--ut-orange)]'
-          : 'text-gray-400 dark:text-gray-500 group-hover:text-gray-600 dark:group-hover:text-gray-300',
-      ].join(' ')}
+}> = ({ item, active, onClick, collapsed }) => {
+  const bouton = (
+    <ListItemButton
+      component={NavLink}
+      to={item.to}
+      onClick={onClick}
+      // La page se télécharge dès que le pointeur (ou le doigt, ou le clavier) arrive sur le lien
+      onMouseEnter={() => prechargerPage(item.to)}
+      onFocus={() => prechargerPage(item.to)}
+      onTouchStart={() => prechargerPage(item.to)}
+      selected={active}
+      aria-label={collapsed ? item.label : undefined}
+      sx={(t) => {
+        const sombre = t.palette.mode === 'dark'
+        const actif = sombre ? '#3CC5F6' : '#052468'
+        return {
+          minHeight: { xs: 44, lg: 36 },
+          mx: 1,
+          my: 0,
+          px: collapsed ? 0 : 1.5,
+          gap: 1.5,
+          justifyContent: collapsed ? 'center' : 'flex-start',
+          borderRadius: '10px',
+          color: sombre ? '#d1d5db' : '#374151',
+          '& .ut-nav-icone': { color: sombre ? '#9ca3af' : '#6b7280' },
+          '&:hover': { bgcolor: sombre ? 'rgba(255,255,255,0.05)' : '#0524680D' },
+          '&.Mui-selected, &.Mui-selected:hover': { bgcolor: sombre ? '#3CC5F61F' : '#0524681A', color: actif, fontWeight: 700 },
+          '&.Mui-selected .ut-nav-icone': { color: actif },
+        }
+      }}
     >
-      {item.icon}
-    </span>
-
-    {/* Label */}
-    {!collapsed && (
-      <span className="flex-1 truncate text-[12.5px] leading-tight">{item.label}</span>
-    )}
-
-    {/* Point d'activité — petit, orange, à droite */}
-    {!collapsed && item.hasActivity && (
-      <span
-        className="shrink-0 w-1.5 h-1.5 rounded-full bg-[var(--ut-orange)]"
-        aria-label="Activité récente"
-      />
-    )}
-  </NavLink>
-)
+      <span className="ut-nav-icone flex shrink-0 items-center justify-center">{item.icon}</span>
+      {!collapsed && <span className="flex-1 truncate text-[0.95rem] leading-tight">{item.label}</span>}
+      {!collapsed && item.hasActivity && (
+        <span className="shrink-0 w-2 h-2 rounded-full bg-[var(--ut-orange)]" role="img" aria-label={item.activityLabel ?? 'Activité récente'} />
+      )}
+    </ListItemButton>
+  )
+  return collapsed ? <Tooltip title={item.label} placement="right">{bouton}</Tooltip> : bouton
+}
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 
@@ -85,40 +78,91 @@ export const Sidebar: React.FC<{
   collapsed?: boolean
   onToggleCollapse?: () => void
 }> = ({ onNavigate, collapsed = false, onToggleCollapse }) => {
-  const { user } = useAuth()
+  const { agency, hasModule } = useAgency()
   const location = useLocation()
 
-  const roleRaw = String(user?.role || '').toLowerCase()
-  const isAdmin = roleRaw === 'admin'
+  // Module premium « Fournisseurs & dépenses » (formule Standard+). On masque
+  // les liens correspondants quand la formule ne l'inclut pas — le backend
+  // bloque de toute façon ces routes (middleware plan:suppliers_expenses).
+  const canSuppliersExpenses = hasModule('suppliers_expenses')
+  // Dossiers client : formule Pro et plus (middleware plan:dossiers côté API).
+  const canDossiers = hasModule('dossiers')
 
-  // TODO: brancher sur l'API pour des compteurs réels
-  const hasReservationsActivity = true  // remplace par > 0 selon API
-  const hasFacturesActivity = true       // remplace par > 0 selon API
+  // Logo : utilise celui de l'agence si défini, sinon le logo par défaut Hironda
+  // En mode "Plateforme" (super_admin sans agence), on affiche un branding spécial.
+  const logoSrc = agency?.logo_url || logoDefault
+  const agencyName = agency?.name || 'Hironda'
+  const agencyTagline = agency ? (agency.email_contact || 'Agence de voyage') : 'Agence de voyage'
+
+  // Multi-tenancy : les rôles "admin" d'agence sont maintenant owner/admin/super_admin
+  // (le rôle "agent" remplace l'ancien "employee")
+  const { isAdmin, isSuperAdmin } = useRole()
+
+  // Quand le super_admin est "Entré" dans une agence (mode impersonate),
+  // on lui affiche la sidebar normale (de cette agence).
+  // Sinon, on lui affiche une sidebar PLATEFORME dédiée.
+  const isPlatformView = isSuperAdmin && !getImpersonatedAgency()
 
   const groups: Group[] = useMemo(() => {
+    // ─── Sidebar PLATEFORME (super_admin sans agence sélectionnée) ───
+    if (isPlatformView) {
+      return [
+        {
+          title: 'Plateforme',
+          items: [
+            { to: '/super-admin/dashboard',  label: 'Vue d\'ensemble',     icon: <BarChart3 size={18} /> },
+            { to: '/super-admin/agencies',   label: 'Toutes les agences',  icon: <Building size={18} /> },
+            { to: '/super-admin/revenue',    label: 'Revenu et abonnements', icon: <CreditCard size={18} /> },
+            { to: '/super-admin/announcements', label: 'Annonces',         icon: <Megaphone size={18} /> },
+          ],
+        },
+        {
+          title: 'Surveillance',
+          items: [
+            { to: '/super-admin/activity',   label: "Journal d'activité",  icon: <Activity size={18} /> },
+          ],
+        },
+        {
+          title: 'Compte',
+          items: [
+            { to: '/profile',                label: 'Mon profil',          icon: <User size={18} /> },
+          ],
+        },
+      ]
+    }
+
+    // ─── Sidebar AGENCE classique (tous rôles d'agence + super_admin en impersonate) ───
     const base: Group[] = [
       {
         title: "Vue d'ensemble",
         items: [
-          { to: '/dashboard', label: 'Dashboard', icon: <LayoutGrid size={14} /> },
+          { to: '/dashboard', label: 'Tableau de bord', icon: <LayoutGrid size={18} /> },
         ],
       },
       {
         title: 'Opérations',
         items: [
-          { to: '/clients',      label: 'Clients',      icon: <Users size={14} /> },
-          { to: '/produits',     label: 'Services',     icon: <Package size={14} /> },
-          { to: '/forfaits',     label: 'Forfaits',     icon: <Layers size={14} /> },
-          { to: '/reservations', label: 'Réservations', icon: <CalendarCheck size={14} />, hasActivity: hasReservationsActivity },
+          { to: '/clients',      label: 'Clients',      icon: <Users size={18} /> },
+          ...(canDossiers ? [{ to: '/dossiers', label: 'Dossiers', icon: <FolderOpen size={18} /> }] : []),
+          { to: '/reservations', label: 'Réservations', icon: <CalendarCheck size={18} /> },
+          { to: '/voyages',       label: 'Voyages',         icon: <Compass size={18} /> },
+          { to: '/visas',         label: 'Demandes de visa', icon: <Stamp size={18} /> },
+          { to: '/cotations',     label: 'Cotations',       icon: <Calculator size={18} /> },
         ],
       },
       {
         title: 'Finance',
         items: [
-          { to: '/factures',  label: 'Factures',       icon: <FileText size={14} />, hasActivity: hasFacturesActivity },
-          { to: '/paiements', label: 'Paiements',      icon: <CreditCard size={14} /> },
-          { to: '/avoirs',    label: 'Avoirs clients', icon: <PiggyBank size={14} /> },
-          { to: '/depenses',  label: 'Dépenses',       icon: <TrendingDown size={14} /> },
+          { to: '/factures',  label: 'Factures',       icon: <FileText size={18} /> },
+          { to: '/paiements', label: 'Paiements',      icon: <Banknote size={18} /> },
+          { to: '/avoirs',    label: 'Avoirs clients', icon: <Wallet size={18} /> },
+          // Dépenses & fournisseurs : module premium, masqué hors formule Standard+.
+          ...(canSuppliersExpenses
+            ? [
+                { to: '/depenses',     label: 'Dépenses',     icon: <TrendingDown size={18} /> },
+                { to: '/fournisseurs', label: 'Fournisseurs', icon: <Truck size={18} /> },
+              ]
+            : []),
         ],
       },
     ]
@@ -127,40 +171,66 @@ export const Sidebar: React.FC<{
       base.push({
         title: 'Administration',
         items: [
-          { to: '/users',     label: 'Utilisateurs',        icon: <ShieldCheck size={14} /> },
-          { to: '/activites', label: "Journal d'activité",  icon: <Activity size={14} /> },
+          { to: '/users',           label: 'Utilisateurs',          icon: <UserCheck size={18} /> },
+          { to: '/activites',       label: "Journal d'activité",    icon: <Activity size={18} /> },
+          { to: '/agency/abonnement', label: 'Abonnement',          icon: <Crown size={18} /> },
+          { to: '/agency/settings', label: "Paramètres de l'agence", icon: <Settings size={18} /> },
         ],
       })
     }
 
     return base
-  }, [isAdmin, hasReservationsActivity, hasFacturesActivity])
+  }, [isAdmin, isPlatformView, canSuppliersExpenses, canDossiers])
 
   const isActive = (to: string) =>
     location.pathname === to || (to !== '/' && location.pathname.startsWith(to + '/'))
+    || (to === '/voyages' && /^\/(departs|inscriptions)(\/|$)/.test(location.pathname))
 
   return (
     <aside className="ut-sidebar">
 
-      {/* ── Header (brand) ── */}
+      {/* ── Header (brand de l'agence courante OU badge "Plateforme" pour super_admin) ── */}
       <div className="ut-side-header">
-        {collapsed ? (
+        {isPlatformView ? (
+          /* Mode plateforme : badge dédié super-admin */
+          collapsed ? (
+            <div className="flex w-full justify-center">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-red-600 to-rose-600 text-white flex items-center justify-center">
+                <ShieldAlert size={18} />
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-red-600 to-rose-600 text-white flex items-center justify-center shadow-sm">
+                <ShieldAlert size={16} />
+              </div>
+              <div className="min-w-0 leading-tight">
+                <div className="text-[12.5px] font-bold text-gray-900 dark:text-gray-100 truncate tracking-tight">
+                  Super-admin
+                </div>
+                <div className="text-[12px] text-gray-500 dark:text-gray-400 truncate">
+                  Pilotage plateforme
+                </div>
+              </div>
+            </div>
+          )
+        ) : collapsed ? (
           <div className="flex w-full justify-center">
             <div className="ut-side-logo">
-              <img src={logo} alt="UT" className="h-6 w-auto object-contain" draggable={false} />
+              <img src={logoSrc} alt={agency?.ref_prefix || 'UT'} className="h-6 w-auto object-contain" draggable={false} />
             </div>
           </div>
         ) : (
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <div className="ut-side-logo">
-              <img src={logo} alt="Universal Tours" className="h-6 w-auto object-contain" draggable={false} />
+              <img src={logoSrc} alt={agencyName} className="h-6 w-auto object-contain" draggable={false} />
             </div>
             <div className="min-w-0 leading-tight">
               <div className="text-[12.5px] font-bold text-gray-900 dark:text-gray-100 truncate tracking-tight">
-                Universal Tours
+                {agencyName}
               </div>
-              <div className="text-[9.5px] text-gray-400 dark:text-gray-500 truncate">
-                Agence de voyage
+              <div className="text-[12px] text-gray-500 dark:text-gray-400 truncate">
+                {agencyTagline}
               </div>
             </div>
           </div>
@@ -173,14 +243,14 @@ export const Sidebar: React.FC<{
           <div
             key={g.title}
             className={[
-              'py-1.5',
+              'py-2',
               gi > 0 ? 'border-t border-black/[0.05] dark:border-white/[0.06]' : '',
             ].join(' ')}
           >
-            {/* Titre de groupe — plus visible que Workspace, gris foncé semibold */}
+            {/* Titre de groupe */}
             {!collapsed && (
-              <div className="px-4 pt-1.5 pb-1">
-                <span className="text-[11px] font-semibold text-gray-600 dark:text-gray-400 tracking-[0.01em]">
+              <div className="px-5 pt-1 pb-1.5">
+                <span className="text-[12px] font-semibold text-gray-600 dark:text-gray-400">
                   {g.title}
                 </span>
               </div>
@@ -201,65 +271,46 @@ export const Sidebar: React.FC<{
         ))}
       </nav>
 
-      {/* ── Footer : statut système + version + aide + settings ── */}
+      {/* ── Footer : aide + préférences + réduction du menu ── */}
       <div className="ut-side-footer">
         {collapsed ? (
           /* Mode réduit : juste le toggle */
           onToggleCollapse && (
-            <button
-              onClick={onToggleCollapse}
-              title="Agrandir le menu"
-              className="flex w-full items-center justify-center h-7 text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
-            >
-              <ChevronsRight size={12} />
-            </button>
+            <div className="flex justify-center">
+              <Tooltip title="Agrandir le menu" placement="right">
+                <IconButton onClick={onToggleCollapse} aria-label="Agrandir le menu" sx={{ color: 'text.secondary' }}>
+                  <ChevronsRight size={20} />
+                </IconButton>
+              </Tooltip>
+            </div>
           )
         ) : (
-          <div className="space-y-1.5">
-            {/* Ligne 1 : statut + version */}
-            <div className="flex items-center justify-between gap-2 px-1 text-[10.5px] text-gray-400 dark:text-gray-500">
-              <span className="inline-flex items-center gap-1.5 font-medium">
-                <span className="relative inline-flex h-[6px] w-[6px]">
-                  <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-60" />
-                  <span className="relative inline-flex h-full w-full rounded-full bg-emerald-500" />
-                </span>
-                Tous systèmes ok
-              </span>
-              <span className="tabular-nums">v1.0.0</span>
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-0.5">
+              <Button
+                component="a"
+                href={agencyWhatsAppUrl("Bonjour, j'ai besoin d'aide sur Hironda.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Contacter le support Hironda sur WhatsApp"
+                size="small"
+                startIcon={<HelpCircle size={18} />}
+                sx={{ color: 'text.secondary', minHeight: 36 }}
+              >
+                Aide
+              </Button>
+              <Tooltip title="Préférences">
+                <IconButton component={NavLink} to="/profile" onClick={onNavigate} aria-label="Préférences" size="small" sx={{ color: 'text.secondary', width: 36, height: 36 }}>
+                  <Settings size={18} />
+                </IconButton>
+              </Tooltip>
             </div>
 
-            {/* Ligne 2 : aide + settings + collapse */}
-            <div className="flex items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-[10.5px] text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-                  title="Aide & support"
-                >
-                  <HelpCircle size={11} />
-                  <span>Aide</span>
-                </button>
-                <NavLink
-                  to="/profile"
-                  onClick={onNavigate}
-                  className="inline-flex items-center text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
-                  title="Préférences"
-                >
-                  <Settings size={11} />
-                </NavLink>
-              </div>
-
-              {onToggleCollapse && (
-                <button
-                  onClick={onToggleCollapse}
-                  title="Réduire le menu"
-                  className="inline-flex items-center gap-1 text-[10.5px] text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
-                >
-                  <ChevronsLeft size={11} />
-                  <span>Réduire</span>
-                </button>
-              )}
-            </div>
+            {onToggleCollapse && (
+              <Button onClick={onToggleCollapse} title="Réduire le menu" size="small" startIcon={<ChevronsLeft size={18} />} sx={{ color: 'text.secondary', minHeight: 36 }}>
+                Réduire
+              </Button>
+            )}
           </div>
         )}
       </div>

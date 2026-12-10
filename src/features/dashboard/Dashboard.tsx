@@ -1,875 +1,455 @@
-import React, { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+// src/features/dashboard/Dashboard.tsx
+// Tableau de bord volontairement court : 4 chiffres justes, ce qu'il faut faire
+// (départs proches, relances, visas), ce que fait chaque membre (responsables)
+// et un seul graphique d'encaissements.
+import React, { useEffect, useMemo, useState } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { BarresMois } from '../../ui/BarresMois'
+import { Link, useNavigate } from 'react-router-dom'
+import Button from '@mui/material/Button'
 import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, TooltipProps,
-  BarChart, Bar, Cell,
-  PieChart, Pie,
-} from 'recharts'
-import { api } from '../../lib/axios'
-import { Link } from 'react-router-dom'
-import {
-  CalendarCheck, TrendingUp, AlertCircle, Users,
-  ArrowUpRight, ArrowDownRight, AlertTriangle,
-  ChevronRight, Clock, RefreshCw, Plus,
-  FileText, CreditCard, Package, UserPlus,
-  Sparkles, PiggyBank,
-} from 'lucide-react'
+  Wallet, Hourglass, CalendarCheck, Stamp, Plus, ChevronRight, Plane, Hotel, Car,
+  AlertTriangle, ArrowUpRight, ArrowDownRight, ArrowRight, RefreshCw, CheckCircle2, TrendingUp, AlarmClock, Users,
+} from '../../ui/icons'
+import { Portrait, nomMembre, type Createur } from '../../ui/Createur'
+import { resumeRappels, useRappels } from '../rappels/useRappels'
+import { Compass } from '../../ui/icons/Compass'
+import { api, getImpersonatedAgency } from '../../lib/axios'
+import { useAuth } from '../../store/auth'
+import { useRole } from '../../hooks/useRole'
+import { money, cx } from '../../lib/helpers'
+import { Skeleton } from '../../ui/Skeleton'
+import { LoadError } from '../../ui/LoadError'
+import { OnboardingChecklist } from './OnboardingChecklist'
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// ─── Données ─────────────────────────────────────────────────────────────────
 
+type Depart = {
+  id: number; reference?: string | null; type: string; date: string; detail?: string | null; client?: string | null
+  trajet?: { de?: string | null; vers?: string | null } | null
+}
+type Relance = { id: number; numero?: string | null; client?: string | null; total: number; reste: number; jours: number }
 type DashboardPayload = {
-  kpis?: {
-    reservations_7d?: number
-    ca_month?: number
-    follow_count?: number
-    clients_total?: number
-    new_clients_month?: number
-    range?: { start7?: string; start30?: string; monthStart?: string; monthEnd?: string }
+  kpis: {
+    encaisse_mois: number
+    encaisse_mois_precedent: number
+    reste_a_encaisser: number
+    factures_non_soldees: number
+    sans_facture?: { nombre: number; montant: number }
+    reservations_mois: number
+    inscriptions_mois?: number
+    visas_en_cours: number
+    /** Responsables seulement : ventes du mois et frais de l'agence gagnés. */
+    marge_mois?: { nombre: number; ventes: number; marge: number; sans_marge: number } | null
+    clients_total: number
+    has_reservations: boolean
   }
-  series?: {
-    reservations_7d?: Array<{ date: string; label: string; value: number }>
-    ca_30d?: Array<{ date: string; label: string; value: number }>
-    ca_12_mois?: Array<{ mois: string; label: string; value: number }>
-  }
-  charts?: {
-    repartition_par_type?: Array<{ type: string; label: string; value: number }>
-  }
-  lists?: {
-    last_reservations?: Array<{
-      id: number; created_at?: string; statut?: string; reference?: string
-      client?: { prenom?: string; nom?: string; email?: string }
-    }>
-    factures_follow?: Array<{
-      id: number; numero?: string; statut?: string; montant_total?: number; created_at?: string
-      reservation?: { id?: number; reference?: string; client?: { prenom?: string; nom?: string } }
-    }>
-    top_clients?: Array<{
-      id: number; nom?: string; prenom?: string; email?: string
-      nb_reservations?: number; ca_total?: number
-    }>
-  }
+  a_faire: { voyages?: { id: number; nom: string | null; date: string; prises: number; places: number | null }[]; departs: Depart[]; relances: Relance[]; visas_a_deposer: number; visas_decision: number }
+  series: { encaissements_12_mois: Array<{ mois: string; value: number }> }
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const fmt = (n: number) => n.toLocaleString('fr-FR')
-const moneyXOF = (n: unknown) => `${fmt(Number(n || 0))} XOF`
-const moneyShort = (n: number) => {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}k`
-  return String(n)
-}
-
 function greeting() {
   const h = new Date().getHours()
-  if (h < 12) return 'Bonjour'
-  if (h < 18) return 'Bon après-midi'
-  return 'Bonsoir'
+  return h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'
 }
 
-function initials(prenom?: string | null, nom?: string | null) {
-  const a = (prenom ?? '').trim()[0] ?? ''
-  const b = (nom ?? '').trim()[0] ?? ''
-  return (a + b).toUpperCase() || '??'
+function quand(iso: string) {
+  const d = new Date(iso + 'T00:00:00')
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const diff = Math.round((d.getTime() - today.getTime()) / 86_400_000)
+  if (diff === 0) return "Aujourd'hui"
+  if (diff === 1) return 'Demain'
+  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
-function safeDate(d?: string | null) {
-  if (!d) return '—'
-  return new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
+const TYPE_ICON: Record<string, React.ReactNode> = {
+  billet_avion: <Plane size={15} />, hotel: <Hotel size={15} />, voiture: <Car size={15} />,
 }
 
-const STATUT_RESERVATION: Record<string, { label: string; cls: string }> = {
-  confirmee:  { label: 'Confirmée',  cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
-  annulee:    { label: 'Annulée',    cls: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' },
-  brouillon:  { label: 'Brouillon',  cls: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' },
-  en_attente: { label: 'En attente', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
-}
+// ─── Blocs ───────────────────────────────────────────────────────────────────
 
-const STATUT_FACTURE: Record<string, { label: string; cls: string }> = {
-  emis:              { label: 'Émise',     cls: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' },
-  impayee:           { label: 'Impayée',   cls: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' },
-  partielle:         { label: 'Partielle', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
-  paye_partiellement:{ label: 'Partielle', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
-  payee:             { label: 'Payée',     cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
-  annule:            { label: 'Annulée',   cls: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' },
-}
-
-const TYPE_COLORS: Record<string, string> = {
-  billet_avion: '#38bdf8',
-  hotel:        '#34d399',
-  voiture:      '#fb923c',
-  evenement:    '#a78bfa',
-  forfait:      '#f472b6',
-  assurance:    '#facc15',
-  evisa:        '#2dd4bf',
-}
-
-function StatutBadge({ statut, map }: { statut?: string | null; map: typeof STATUT_RESERVATION }) {
-  const cfg = map[statut ?? ''] ?? { label: statut || '—', cls: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300' }
+function Kpi({ to, icon, label, value, sub, tone = 'default', loading }: {
+  to: string; icon: React.ReactNode; label: string; value: React.ReactNode; sub?: React.ReactNode
+  tone?: 'default' | 'alert'; loading?: boolean
+}) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${cfg.cls}`}>
-      {cfg.label}
-    </span>
-  )
-}
-
-// ─── Skeleton ────────────────────────────────────────────────────────────────
-
-function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-black/[0.06] dark:bg-white/[0.07] ${className}`} />
-}
-
-// ─── Chart tooltip ────────────────────────────────────────────────────────────
-
-function ChartTooltip({ active, payload, label, money }: TooltipProps<number, string> & { money?: boolean }) {
-  if (!active || !payload?.length) return null
-  return (
-    <div className="rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1c2535] shadow-xl px-3 py-2 text-sm">
-      <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">{label}</div>
-      <div className="font-semibold text-gray-900 dark:text-gray-100">
-        {money ? moneyXOF(payload[0].value) : payload[0].value}
+    <Link to={to}
+      className="group rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-panel p-4 shadow-sm hover:border-black/[0.12] dark:hover:border-white/[0.16] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-orange-fonce)]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm text-gray-600 dark:text-gray-300">{label}</span>
+        <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg',
+          tone === 'alert' ? 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.06] dark:text-[var(--ut-sky)]')}>
+          {icon}
+        </span>
       </div>
-    </div>
-  )
-}
-
-// ─── Sparkline (mini bar chart for KPI card) ─────────────────────────────────
-
-function Sparkline({ data, color }: { data: Array<{ value: number }>; color: string }) {
-  if (!data.length) return null
-  const max = Math.max(...data.map(d => d.value), 1)
-  return (
-    <div className="flex items-end gap-[2px] h-8">
-      {data.map((d, i) => (
-        <div
-          key={i}
-          className="flex-1 rounded-sm transition-all"
-          style={{
-            height: `${Math.max(10, (d.value / max) * 100)}%`,
-            background: color,
-            opacity: i === data.length - 1 ? 1 : 0.35 + (i / data.length) * 0.45,
-          }}
-        />
-      ))}
-    </div>
-  )
-}
-
-
-// ─── KPI Card ─────────────────────────────────────────────────────────────────
-
-type KpiCardProps = {
-  label: string
-  value: React.ReactNode
-  sub: string
-  icon: React.ReactNode
-  iconBg: string
-  accent: string
-  sparkData?: Array<{ value: number }>
-  sparkColor?: string
-  trend?: { value: number; positive: boolean; label?: string }
-  to?: string
-}
-
-function KpiCard({ label, value, sub, icon, iconBg, accent, sparkData, sparkColor, trend, to }: KpiCardProps) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm hover:shadow-md transition-shadow group">
-      <div className={`absolute top-0 left-0 right-0 h-[3px] ${accent}`} />
-
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest">{label}</div>
-            <div className="mt-2 text-[1.7rem] font-bold leading-none text-gray-900 dark:text-gray-50 truncate">
-              {value}
-            </div>
-            <div className="mt-2 flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-gray-400 dark:text-gray-500">{sub}</span>
-              {trend && (
-                <span className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  trend.positive
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                    : 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300'
-                }`}>
-                  {trend.positive ? <ArrowUpRight size={10} /> : <ArrowDownRight size={10} />}
-                  {trend.label ?? trend.value}
-                </span>
-              )}
-            </div>
-          </div>
-          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${iconBg}`}>
-            {icon}
-          </div>
-        </div>
-
-        {sparkData && sparkData.length > 0 && sparkColor && (
-          <div className="mt-4">
-            <Sparkline data={sparkData} color={sparkColor} />
-          </div>
-        )}
-      </div>
-
-      {to && (
-        <Link
-          to={to}
-          className="flex items-center justify-between px-5 py-1.5 border-t border-black/5 dark:border-white/[0.06] text-xs text-gray-400 dark:text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50/60 dark:hover:bg-white/[0.03] transition-all group/footer"
-        >
-          <span>Voir détails</span>
-          <ChevronRight size={13} className="group-hover/footer:translate-x-0.5 transition-transform" />
-        </Link>
-      )}
-    </div>
-  )
-}
-
-// ─── Quick Action button ──────────────────────────────────────────────────────
-
-function QuickAction({ to, icon, label, sub, color }: { to: string; icon: React.ReactNode; label: string; sub: string; color: string }) {
-  return (
-    <Link
-      to={to}
-      className="group flex items-center gap-3 rounded-xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] px-4 py-3 hover:shadow-md hover:border-black/10 dark:hover:border-white/15 transition-all"
-    >
-      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${color} transition-transform group-hover:scale-105`}>
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-tight">{label}</div>
-        <div className="text-xs text-gray-400 dark:text-gray-500 truncate">{sub}</div>
-      </div>
-      <ChevronRight size={14} className="ml-auto shrink-0 text-gray-300 dark:text-gray-600 group-hover:text-gray-500 dark:group-hover:text-gray-400 group-hover:translate-x-0.5 transition-all" />
+      {loading
+        ? <Skeleton className="h-7 w-32 mt-2" />
+        : <div className="mt-1.5 text-2xl font-bold tracking-tight text-gray-900 dark:text-white tabular-nums">{value}</div>}
+      {sub && <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{loading ? <Skeleton className="h-3 w-24" /> : sub}</div>}
     </Link>
   )
 }
 
-// ─── Hero banner ─────────────────────────────────────────────────────────────
-
-type HeroBannerProps = { caMonth: number; r7: number; clientsTotal: number; followCount: number; loading: boolean }
-
-function HeroBanner({ caMonth, r7, clientsTotal, followCount, loading }: HeroBannerProps) {
-  const now = new Date()
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
-  const dayOfMonth = now.getDate()
-  const monthLabel = now.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-
-  const stats = [
-    { label: 'Réservations (7j)', value: fmt(r7), color: 'text-sky-300' },
-    { label: 'Clients total', value: fmt(clientsTotal), color: 'text-violet-300' },
-    { label: 'Factures à suivre', value: fmt(followCount), color: followCount > 0 ? 'text-amber-300' : 'text-emerald-300' },
-    { label: `Jour ${dayOfMonth} / ${daysInMonth}`, value: `${Math.round((dayOfMonth / daysInMonth) * 100)}%`, color: 'text-gray-300' },
-  ]
-
+function Card({ title, sub, action, children }: { title: string; sub?: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-black/5 dark:border-white/[0.08] bg-gradient-to-br from-[#0f1929] via-[#111827] to-[#0c1320] shadow-lg p-4">
-      <div className="pointer-events-none absolute -top-20 -right-20 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-10 -left-10 h-48 w-48 rounded-full bg-violet-500/10 blur-3xl" />
-
-      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-        {/* CA principal */}
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <Sparkles size={14} className="text-sky-400" />
-            <span className="text-xs font-semibold text-sky-400 uppercase tracking-widest">Chiffre d'affaires</span>
-            <span className="text-xs text-gray-500 capitalize">· {monthLabel}</span>
-          </div>
-          {loading
-            ? <Skeleton className="h-10 w-52 bg-white/10" />
-            : <div className="text-2xl font-extrabold text-white leading-none tracking-tight">{moneyXOF(caMonth)}</div>
-          }
-          <div className="mt-2 text-xs text-gray-500">Factures payées ce mois</div>
+    <section className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-panel shadow-sm overflow-hidden flex flex-col">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-black/[0.05] dark:border-white/[0.06]">
+        <div>
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
+          {sub && <p className="text-xs text-gray-500 dark:text-gray-400">{sub}</p>}
         </div>
-
-        {/* Séparateur */}
-        <div className="hidden sm:block w-px self-stretch bg-white/[0.08]" />
-
-        {/* Mini stats */}
-        <div className="grid grid-cols-2 gap-x-8 gap-y-3 sm:gap-y-4">
-          {stats.map((s) => (
-            <div key={s.label}>
-              <div className={`text-lg font-bold leading-none ${loading ? 'opacity-0' : s.color}`}>{s.value}</div>
-              <div className="text-[11px] text-gray-500 mt-0.5">{s.label}</div>
-            </div>
-          ))}
-        </div>
+        {action}
       </div>
-    </div>
+      <div className="flex-1">{children}</div>
+    </section>
   )
 }
 
-// ─── Main ─────────────────────────────────────────────────────────────────────
+const Empty = ({ icon, text }: { icon: React.ReactNode; text: string }) => (
+  <div className="flex items-center justify-center gap-2 py-10 px-4 text-sm text-gray-500 dark:text-gray-400">{icon}{text}</div>
+)
+
+const ListSkeleton = () => (
+  <div className="p-4 space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
+)
+
+// ─── Équipe (responsables) ───────────────────────────────────────────────────
+
+type ChiffresMembre = { ventes: number; vendu: number; encaisse: number; clients: number }
+type EquipePayload = {
+  mois: string; du: string; au: string
+  membres: (Createur & ChiffresMembre & { actif: boolean })[]
+  /** Fiches d'avant le suivi des auteurs, imports, anciens membres */
+  sans_auteur: ChiffresMembre | null
+  total: ChiffresMembre
+}
+
+/** Colonnes sur ordinateur : membre, ventes, vendu, encaissé, clients ajoutés. Sur téléphone, une phrase sous le nom. */
+const GRILLE_EQUIPE = 'sm:grid sm:grid-cols-[minmax(0,1fr)_4.5rem_8rem_8rem_6.5rem] sm:items-center sm:gap-3'
+
+function moisPrecedent() {
+  const d = new Date()
+  d.setDate(1)
+  d.setMonth(d.getMonth() - 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+const nb = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`
+const enPhrase = (c: ChiffresMembre) =>
+  [nb(c.ventes, 'vente'), `${money(Math.round(c.vendu))} vendu`, `${money(Math.round(c.encaisse))} encaissé`,
+    `${nb(c.clients, 'client')} ajouté${c.clients > 1 ? 's' : ''}`].join(', ')
+
+function CellulesEquipe({ c, fort }: { c: ChiffresMembre; fort?: boolean }) {
+  const ton = (v: number) => cx('text-right text-sm tabular-nums',
+    v === 0 ? 'text-gray-400 dark:text-gray-500' : fort ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-800 dark:text-gray-100')
+  return (
+    <span className="hidden sm:contents">
+      <span className={ton(c.ventes)}>{c.ventes}</span>
+      <span className={ton(c.vendu)}>{money(Math.round(c.vendu))}</span>
+      <span className={ton(c.encaisse)}>{money(Math.round(c.encaisse))}</span>
+      <span className={ton(c.clients)}>{c.clients}</span>
+    </span>
+  )
+}
+
+/** Ce que chaque membre a vendu, encaissé et ajouté dans le mois. Caché pour une agence d'une seule personne. */
+function EquipeDuMois() {
+  const [dernier, setDernier] = useState(false)
+  const mois = dernier ? moisPrecedent() : undefined
+  const q = useQuery({
+    queryKey: ['dashboard-equipe', mois ?? 'courant'],
+    queryFn: async () => (await api.get<EquipePayload>('/dashboard/equipe', { params: { mois } })).data,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+  })
+  const e = q.data
+  if (!e || e.membres.length < 2) return null
+
+  const nomMois = new Date(e.du + 'T00:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  const sous = `${nomMois.charAt(0).toUpperCase()}${nomMois.slice(1)}, ${dernier ? 'mois entier' : "du 1er à aujourd'hui"}`
+  // Le journal du membre sur la même période
+  const journal = (id: number) => `/activites?membre=${id}&du=${e.du}&au=${e.au}`
+
+  const periode = (
+    <div role="group" aria-label="Période" className="inline-flex shrink-0 rounded-lg border border-black/[0.08] p-0.5 dark:border-white/[0.1]">
+      {[{ v: false, l: 'Ce mois-ci' }, { v: true, l: 'Mois dernier' }].map((o) => (
+        <button key={o.l} type="button" aria-pressed={dernier === o.v} onClick={() => setDernier(o.v)}
+          className={cx('min-h-9 rounded-md px-2.5 text-xs font-semibold sm:min-h-7',
+            dernier === o.v
+              ? 'bg-[#052468] text-white dark:bg-[var(--ut-sky)] dark:text-[#052468]'
+              : 'text-gray-600 hover:bg-black/[0.04] dark:text-gray-300 dark:hover:bg-white/[0.06]')}>
+          {o.l}
+        </button>
+      ))}
+    </div>
+  )
+
+  return (
+    <Card title="Équipe" sub={sous} action={periode}>
+      <div className={cx('transition-opacity', q.isPlaceholderData && 'opacity-60')} aria-busy={q.isPlaceholderData}>
+        <div className={cx('hidden border-b border-black/[0.05] px-4 py-2 text-xs font-medium text-gray-500 dark:border-white/[0.06] dark:text-gray-400', GRILLE_EQUIPE)}>
+          <span>Membre</span>
+          <span className="text-right" title="Réservations confirmées, visas et inscriptions enregistrés par le membre">Ventes</span>
+          <span className="text-right">Vendu</span>
+          <span className="text-right" title="Paiements reçus que le membre a enregistrés">Encaissé</span>
+          <span className="text-right">Clients ajoutés</span>
+        </div>
+        <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+          {e.membres.map((m) => (
+            <li key={m.id}>
+              <Link to={journal(m.id)} title={`Voir le journal de ${nomMembre(m) || 'ce membre'}`}
+                className={cx('block px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]', GRILLE_EQUIPE)}>
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Portrait membre={m} taille={28} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+                      {nomMembre(m) || 'Sans nom'}{!m.actif && <span className="font-normal text-gray-500 dark:text-gray-400">, désactivé</span>}
+                    </span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400 sm:hidden">{enPhrase(m)}</span>
+                  </span>
+                </span>
+                <CellulesEquipe c={m} />
+              </Link>
+            </li>
+          ))}
+          {e.sans_auteur && (
+            <li className={cx('block px-4 py-2.5', GRILLE_EQUIPE)} title="Enregistré avant le suivi des auteurs, par import, ou par un ancien membre">
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span aria-hidden className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/[0.04] text-gray-500 dark:bg-white/[0.06] dark:text-gray-400"><Users size={15} /></span>
+                <span className="min-w-0">
+                  <span className="block text-sm text-gray-600 dark:text-gray-300">Sans auteur connu</span>
+                  <span className="block text-xs text-gray-500 dark:text-gray-400 sm:hidden">{enPhrase(e.sans_auteur)}</span>
+                </span>
+              </span>
+              <CellulesEquipe c={e.sans_auteur} />
+            </li>
+          )}
+        </ul>
+        <div className={cx('block border-t border-black/[0.08] bg-black/[0.015] px-4 py-2.5 dark:border-white/[0.08] dark:bg-white/[0.02]', GRILLE_EQUIPE)}>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-gray-900 dark:text-white">Toute l'équipe</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400 sm:hidden">{enPhrase(e.total)}</span>
+          </span>
+          <CellulesEquipe c={e.total} fort />
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+// ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function Dashboard() {
+  const { user } = useAuth()
+  const { isAdmin } = useRole()
+  const navigate = useNavigate()
+  const superAdminSansAgence = user?.role === 'super_admin' && !getImpersonatedAgency()
+
+  // Super-admin sans agence sélectionnée → vue Plateforme
+  useEffect(() => {
+    if (superAdminSansAgence) navigate('/super-admin/dashboard', { replace: true })
+  }, [superAdminSansAgence, navigate])
+
   const q = useQuery({
-    queryKey: ['dashboard-v1'],
-    queryFn: async () => {
-      const { data } = await api.get<DashboardPayload>('/dashboard')
-      return data
-    },
+    queryKey: ['dashboard-v2'],
+    queryFn: async () => (await api.get<DashboardPayload>('/dashboard')).data,
     staleTime: 30_000,
+    enabled: !superAdminSansAgence,
   })
-
+  const rappels = useRappels(!superAdminSansAgence)
+  const nbRappels = rappels.data?.urgents ?? 0
   const d = q.data
-
-  const kpis = {
-    r7:              Number(d?.kpis?.reservations_7d ?? 0),
-    caMonth:         Number(d?.kpis?.ca_month ?? 0),
-    followCount:     Number(d?.kpis?.follow_count ?? 0),
-    clientsTotal:    Number(d?.kpis?.clients_total ?? 0),
-    newClientsMonth: Number(d?.kpis?.new_clients_month ?? 0),
-  }
-
-  const chartR7      = useMemo(() => d?.series?.reservations_7d ?? [], [d])
-  const chartCA      = useMemo(() => d?.series?.ca_30d ?? [], [d])
-  const chartCA12    = useMemo(() => d?.series?.ca_12_mois ?? [], [d])
-  const repartition  = useMemo(() => d?.charts?.repartition_par_type ?? [], [d])
-  const lastRes      = useMemo(() => d?.lists?.last_reservations ?? [], [d])
-  const followTop    = useMemo(() => d?.lists?.factures_follow ?? [], [d])
-  const topClients   = useMemo(() => d?.lists?.top_clients ?? [], [d])
-
-  const overdueCount = useMemo(() => {
-    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000
-    return followTop.filter(f => f.created_at && new Date(f.created_at).getTime() < cutoff).length
-  }, [followTop])
-
-  const caTotal = useMemo(() => chartCA.reduce((s, p) => s + (p.value || 0), 0), [chartCA])
-  const r7Total = useMemo(() => chartR7.reduce((s, p) => s + (p.value || 0), 0), [chartR7])
-
+  const k = d?.kpis
   const loading = q.isLoading
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const mm = k?.marge_mois
+
+  const evolution = useMemo(() => {
+    if (!k) return null
+    const prev = Number(k.encaisse_mois_precedent || 0)
+    if (prev <= 0) return null
+    return Math.round(((Number(k.encaisse_mois) - prev) / prev) * 100)
+  }, [k])
+
+  const serie = useMemo(() => (d?.series?.encaissements_12_mois ?? []).map((p) => ({
+    ...p,
+    label: new Date(p.mois + '-01T00:00:00').toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''),
+  })), [d])
+  const total12 = serie.reduce((s, p) => s + p.value, 0)
+
+  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const departs = d?.a_faire?.departs ?? []
+  const voyages = d?.a_faire?.voyages ?? []
+  const relances = d?.a_faire?.relances ?? []
+  const visasADeposer = d?.a_faire?.visas_a_deposer ?? 0
 
   return (
     <div className="space-y-5">
-
-      {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* En-tête */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-white">
-            {greeting()} 👋
+            {greeting()}{user?.prenom ? `, ${user.prenom}` : ''}
           </h1>
-          <p className="mt-0.5 text-sm text-gray-400 dark:text-gray-500 capitalize">{today}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 first-letter:uppercase">{today}</p>
         </div>
-
         <div className="flex items-center gap-2">
-          {q.isFetching && !loading && (
-            <span className="flex items-center gap-1.5 text-xs text-gray-400">
-              <RefreshCw size={12} className="animate-spin" /> Actualisation…
+          {q.isFetching && !loading && <RefreshCw size={14} className="animate-spin text-gray-500" aria-label="Actualisation" />}
+          <Button component={Link} to="/inscriptions?nouveau=1" variant="outlined" startIcon={<Compass size={18} />} sx={{ minHeight: 40, px: 2, display: { xs: 'none', sm: 'inline-flex' } }}>
+            Inscrire à un voyage
+          </Button>
+          <Button component={Link} to="/reservations?nouveau=1" variant="contained" color="secondary" startIcon={<Plus size={18} />} sx={{ minHeight: 40, px: 2 }}>
+            Nouvelle réservation
+          </Button>
+        </div>
+      </div>
+
+      {!loading && k && <OnboardingChecklist clientsTotal={k.clients_total} hasReservation={k.has_reservations} />}
+
+      {q.isError && <LoadError what="le tableau de bord" onRetry={() => q.refetch()} />}
+
+      {/* 4 chiffres */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <Kpi to="/paiements" icon={<Wallet size={16} />} label="Encaissé ce mois" loading={loading}
+          value={money(Math.round(k?.encaisse_mois ?? 0))}
+          sub={evolution === null ? 'Paiements reçus depuis le 1er' : (
+            <span title="Comparé au même nombre de jours du mois précédent"
+              className={cx('inline-flex items-center gap-0.5 font-medium', evolution >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-red-600 dark:text-red-400')}>
+              {evolution >= 0 ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}
+              {evolution >= 0 ? '+' : ''}{evolution} % vs mois dernier
             </span>
-          )}
-          <Link
-            to="/reservations"
-            className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/10 transition-colors shadow-sm"
-          >
-            Voir réservations
-          </Link>
-          <Link
-            to="/reservations"
-            className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-xl bg-[var(--ut-orange)] px-3 py-1.5 text-sm font-semibold text-white hover:brightness-95 transition shadow-sm"
-          >
-            <Plus size={15} /> Nouvelle réservation
-          </Link>
-        </div>
-      </div>
-
-      {/* ── Alert overdue ──────────────────────────────────────────────────── */}
-      {!loading && overdueCount > 0 && (
-        <div className="flex items-center gap-3 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-4 py-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400">
-            <AlertTriangle size={16} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-              {overdueCount} facture{overdueCount > 1 ? 's' : ''} impayée{overdueCount > 1 ? 's' : ''} depuis plus de 30 jours
-            </span>
-            <span className="ml-2 text-xs text-amber-700/70 dark:text-amber-400/70">Relancez vos clients.</span>
-          </div>
-          <Link
-            to="/factures?follow=1"
-            className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3 py-1.5 transition-colors"
-          >
-            Voir <ChevronRight size={13} />
-          </Link>
-        </div>
-      )}
-
-      {/* ── Hero revenue ring ───────────────────────────────────────────────── */}
-      <HeroBanner caMonth={kpis.caMonth} r7={kpis.r7} clientsTotal={kpis.clientsTotal} followCount={kpis.followCount} loading={loading} />
-
-      {/* ── KPI Cards ──────────────────────────────────────────────────────── */}
-      {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] p-4 space-y-3">
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="h-8 w-28" />
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-8 w-full rounded-lg" />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard
-            label="Réservations"
-            value={fmt(kpis.r7)}
-            sub="7 derniers jours"
-            icon={<CalendarCheck size={22} className="text-sky-600 dark:text-sky-400" />}
-            iconBg="bg-sky-100 dark:bg-sky-500/15"
-            accent="bg-gradient-to-r from-sky-400 to-sky-600"
-            sparkData={chartR7.slice(-7)}
-            sparkColor="#38bdf8"
-            trend={kpis.r7 > 0 ? { value: kpis.r7, positive: true, label: `+${kpis.r7}` } : undefined}
-            to="/reservations"
-          />
-          <KpiCard
-            label="CA du mois"
-            value={<span className="text-[1.35rem]">{moneyShort(kpis.caMonth)}</span>}
-            sub="Factures payées"
-            icon={<TrendingUp size={22} className="text-emerald-600 dark:text-emerald-400" />}
-            iconBg="bg-emerald-100 dark:bg-emerald-500/15"
-            accent="bg-gradient-to-r from-emerald-400 to-emerald-600"
-            sparkData={chartCA.slice(-14)}
-            sparkColor="#34d399"
-            to="/factures"
-          />
-          <KpiCard
-            label="À suivre"
-            value={fmt(kpis.followCount)}
-            sub="Impayées / partielles"
-            icon={<AlertCircle size={22} className="text-amber-600 dark:text-amber-400" />}
-            iconBg="bg-amber-100 dark:bg-amber-500/15"
-            accent={kpis.followCount > 0
-              ? 'bg-gradient-to-r from-amber-400 to-amber-600'
-              : 'bg-gradient-to-r from-gray-200 to-gray-300 dark:from-white/10 dark:to-white/5'}
-            trend={overdueCount > 0 ? { value: overdueCount, positive: false, label: `${overdueCount} en retard` } : undefined}
-            to="/factures"
-          />
-          <KpiCard
-            label="Clients"
-            value={fmt(kpis.clientsTotal)}
-            sub={`+${kpis.newClientsMonth} ce mois`}
-            icon={<Users size={22} className="text-violet-600 dark:text-violet-400" />}
-            iconBg="bg-violet-100 dark:bg-violet-500/15"
-            accent="bg-gradient-to-r from-violet-400 to-violet-600"
-            trend={kpis.newClientsMonth > 0 ? { value: kpis.newClientsMonth, positive: true, label: `+${kpis.newClientsMonth}` } : undefined}
-            to="/clients"
-          />
-        </div>
-      )}
-
-      {/* ── Quick Actions ───────────────────────────────────────────────────── */}
-      <div>
-        <div className="mb-3 text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest">Actions rapides</div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <QuickAction
-            to="/reservations"
-            icon={<CalendarCheck size={18} className="text-sky-600 dark:text-sky-400" />}
-            label="Réservation"
-            sub="Nouvelle réservation"
-            color="bg-sky-100 dark:bg-sky-500/15"
-          />
-          <QuickAction
-            to="/factures"
-            icon={<FileText size={18} className="text-emerald-600 dark:text-emerald-400" />}
-            label="Facture"
-            sub="Créer une facture"
-            color="bg-emerald-100 dark:bg-emerald-500/15"
-          />
-          <QuickAction
-            to="/avoirs"
-            icon={<PiggyBank size={18} className="text-amber-600 dark:text-amber-400" />}
-            label="Avoir"
-            sub="Dépôt client"
-            color="bg-amber-100 dark:bg-amber-500/15"
-          />
-          <QuickAction
-            to="/clients"
-            icon={<UserPlus size={18} className="text-violet-600 dark:text-violet-400" />}
-            label="Client"
-            sub="Ajouter un client"
-            color="bg-violet-100 dark:bg-violet-500/15"
-          />
-        </div>
-      </div>
-
-      {/* ── Charts ─────────────────────────────────────────────────────────── */}
-      <div className="grid lg:grid-cols-2 gap-4">
-
-        {/* Chart 1 — Réservations 7j */}
-        <div className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-          <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-sky-400" />
-                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Réservations</span>
-              </div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 ml-4">7 derniers jours</div>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold text-sky-600 dark:text-sky-400">{fmt(r7Total)}</div>
-              <div className="text-[10px] text-gray-400 uppercase tracking-wide">total semaine</div>
-            </div>
-          </div>
-
-          <div className="h-52 px-2 pb-4">
-            {loading ? (
-              <Skeleton className="h-full w-full" />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartR7} margin={{ top: 4, right: 12, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="gradSky" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.05} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.45 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.45 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <Tooltip content={(p: any) => <ChartTooltip {...p} />} />
-                  <Area type="monotone" dataKey="value" stroke="#38bdf8" strokeWidth={2.5} fill="url(#gradSky)"
-                    dot={{ r: 3.5, fill: '#38bdf8', strokeWidth: 0 }}
-                    activeDot={{ r: 5.5, fill: '#38bdf8', strokeWidth: 2.5, stroke: '#fff' }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        {/* Chart 2 — CA 30j */}
-        <div className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-          <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-emerald-400" />
-                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Chiffre d'affaires</span>
-              </div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 ml-4">30 derniers jours</div>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{moneyShort(caTotal)}</div>
-              <div className="text-[10px] text-gray-400 uppercase tracking-wide">XOF total</div>
-            </div>
-          </div>
-
-          <div className="h-52 px-2 pb-4">
-            {loading ? (
-              <Skeleton className="h-full w-full" />
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartCA} margin={{ top: 4, right: 12, left: -20, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="gradGreen" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#34d399" stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.05} />
-                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.45 }} axisLine={false} tickLine={false} interval={4} />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.45 }}
-                    axisLine={false} tickLine={false}
-                    tickFormatter={(v) => v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}M` : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)}
-                  />
-                  <Tooltip content={(p: any) => <ChartTooltip {...p} money />} />
-                  <Area type="monotone" dataKey="value" stroke="#34d399" strokeWidth={2.5} fill="url(#gradGreen)"
-                    dot={false}
-                    activeDot={{ r: 5.5, fill: '#34d399', strokeWidth: 2.5, stroke: '#fff' }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* ── CA 12 mois + Répartition par type ─────────────────────────────── */}
-      <div className="grid lg:grid-cols-[1.6fr_1fr] gap-4">
-
-        {/* CA mensuel 12 mois */}
-        <div className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-          <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-emerald-400" />
-                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">CA mensuel</span>
-              </div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 ml-4">12 derniers mois · factures payées</div>
-            </div>
-          </div>
-          <div className="h-52 px-2 pb-4">
-            {loading ? <Skeleton className="h-full w-full" /> : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartCA12} margin={{ top: 4, right: 12, left: -20, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.05} vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.45 }} axisLine={false} tickLine={false} />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: 'currentColor', opacity: 0.45 }}
-                    axisLine={false} tickLine={false}
-                    tickFormatter={(v) => v >= 1_000_000 ? `${(v/1_000_000).toFixed(1)}M` : v >= 1000 ? `${(v/1000).toFixed(0)}k` : String(v)}
-                  />
-                  <Tooltip content={(p: any) => <ChartTooltip {...p} money />} />
-                  <Bar dataKey="value" fill="#34d399" radius={[4, 4, 0, 0]} maxBarSize={32} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-
-        {/* Répartition par type */}
-        <div className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-          <div className="px-5 pt-5 pb-2">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-violet-400" />
-              <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">Réservations par type</span>
-            </div>
-            <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5 ml-4">12 derniers mois</div>
-          </div>
-          {loading ? (
-            <div className="h-52 px-5 pb-4"><Skeleton className="h-full w-full" /></div>
-          ) : repartition.length === 0 ? (
-            <div className="flex items-center justify-center h-52 text-sm text-gray-400">Aucune donnée</div>
-          ) : (
-            <div className="flex flex-col gap-0 px-5 pb-4 mt-2">
-              {/* Mini donut */}
-              <div className="flex justify-center">
-                <ResponsiveContainer width={120} height={120}>
-                  <PieChart>
-                    <Pie data={repartition} dataKey="value" cx="50%" cy="50%" innerRadius={32} outerRadius={52} strokeWidth={2} stroke="transparent">
-                      {repartition.map((entry) => (
-                        <Cell key={entry.type} fill={TYPE_COLORS[entry.type] ?? '#94a3b8'} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v: number, _: any, p: any) => [v, p.payload?.label]} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              {/* Légende */}
-              <div className="space-y-1.5 mt-1">
-                {repartition.map((item) => {
-                  const total = repartition.reduce((s, r) => s + r.value, 0)
-                  const pct = total > 0 ? Math.round((item.value / total) * 100) : 0
-                  return (
-                    <div key={item.type} className="flex items-center gap-2">
-                      <div className="h-2 w-2 rounded-full shrink-0" style={{ background: TYPE_COLORS[item.type] ?? '#94a3b8' }} />
-                      <span className="text-xs text-gray-600 dark:text-gray-400 flex-1 truncate">{item.label}</span>
-                      <span className="text-xs font-semibold text-gray-900 dark:text-gray-100">{item.value}</span>
-                      <span className="text-[10px] text-gray-400 w-8 text-right">{pct}%</span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Top clients ─────────────────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-black/5 dark:border-white/[0.06]">
-          <div>
-            <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">Top clients</div>
-            <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Par chiffre d'affaires total</div>
-          </div>
-          <Link to="/clients" className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
-            Voir tous <ChevronRight size={12} />
-          </Link>
-        </div>
-        {loading ? (
-          <div className="divide-y divide-black/5 dark:divide-white/[0.06]">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-3 px-5 py-3.5">
-                <Skeleton className="h-8 w-8 rounded-xl shrink-0" />
-                <div className="flex-1 space-y-2"><Skeleton className="h-3 w-32" /><Skeleton className="h-2 w-20" /></div>
-                <Skeleton className="h-4 w-24" />
-              </div>
-            ))}
-          </div>
-        ) : topClients.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 text-sm text-gray-400">Aucun client trouvé</div>
+          )} />
+        <Kpi to="/factures?etat=a_regler" icon={<Hourglass size={16} />} label="Reste à encaisser" loading={loading}
+          tone={(k?.reste_a_encaisser ?? 0) > 0 ? 'alert' : 'default'}
+          value={money(Math.round(k?.reste_a_encaisser ?? 0))}
+          sub={`${k?.factures_non_soldees ?? 0} facture${(k?.factures_non_soldees ?? 0) > 1 ? 's' : ''} non soldée${(k?.factures_non_soldees ?? 0) > 1 ? 's' : ''}${(k?.sans_facture?.nombre ?? 0) > 0 ? `, ${k?.sans_facture?.nombre} réservations sans facture` : ''}`} />
+        {/* Responsables : ce qui est vendu et gagné ; agents : le nombre de réservations */}
+        {isAdmin && k?.marge_mois !== null ? (
+          <Kpi to="/reservations" icon={<TrendingUp size={16} />} label="Vendu ce mois" loading={loading}
+            value={money(Math.round(mm?.ventes ?? 0))}
+            sub={mm ? <span title={mm.sans_marge > 0 ? `${mm.sans_marge} vente(s) sans prix d'achat distinct (hôtel, voiture, voyage) ne comptent pas dans la marge` : undefined}>
+              {mm.nombre > 0 && mm.sans_marge >= mm.nombre
+                ? 'Prix d’achat non saisis'
+                : <>Marge <strong className="font-semibold text-emerald-700 dark:text-emerald-300">{money(Math.round(mm.marge))}</strong></>}
+              {', '}{mm.nombre} vente{mm.nombre > 1 ? 's' : ''}
+            </span> : 'Marge du mois'} />
         ) : (
-          <div className="divide-y divide-black/5 dark:divide-white/[0.06]">
-            {topClients.map((c, idx) => {
-              const nom = [c.prenom, c.nom].filter(Boolean).join(' ') || c.email || `Client #${c.id}`
-              const ini = initials(c.prenom, c.nom)
-              const medal = ['🥇', '🥈', '🥉'][idx] ?? null
-              const maxCA = topClients[0]?.ca_total ?? 1
-              const pct = maxCA > 0 ? Math.round(((c.ca_total ?? 0) / maxCA) * 100) : 0
-              return (
-                <div key={c.id} className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50/80 dark:hover:bg-white/[0.025] transition-colors">
-                  <div className="h-8 w-8 shrink-0 rounded-xl bg-violet-50 dark:bg-violet-500/10 flex items-center justify-center text-[11px] font-bold text-violet-700 dark:text-violet-300 border border-violet-100 dark:border-violet-500/20">
-                    {ini}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      {medal && <span className="text-[13px] leading-none">{medal}</span>}
-                      <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{nom}</span>
-                    </div>
-                    <div className="mt-1 h-1 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden w-32">
-                      <div className="h-full rounded-full bg-violet-400" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-sm font-bold text-gray-900 dark:text-gray-100">{moneyShort(c.ca_total ?? 0)}</div>
-                    <div className="text-[10px] text-gray-400">{c.nb_reservations} rés.</div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+          <Kpi to="/reservations" icon={<CalendarCheck size={16} />} label="Réservations ce mois" loading={loading}
+            value={k?.reservations_mois ?? 0} sub={(k?.inscriptions_mois ?? 0) > 0 ? `Et ${k?.inscriptions_mois} inscription${(k?.inscriptions_mois ?? 0) > 1 ? 's' : ''} à un voyage` : 'Hors annulées'} />
         )}
+        <Kpi to="/visas" icon={<Stamp size={16} />} label="Visas en cours" loading={loading}
+          value={k?.visas_en_cours ?? 0}
+          sub={(d?.a_faire?.visas_decision ?? 0) > 0 ? `${d?.a_faire?.visas_decision} en attente de décision` : 'Dossiers non clôturés'} />
       </div>
 
-      {/* ── Lists ──────────────────────────────────────────────────────────── */}
-      <div className="grid lg:grid-cols-2 gap-4">
-
-        {/* Dernières réservations */}
-        <div className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-black/5 dark:border-white/[0.06]">
-            <div>
-              <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">Dernières réservations</div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{lastRes.length} récentes</div>
-            </div>
-            <Link to="/reservations" className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
-              Tout voir <ChevronRight size={12} />
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="divide-y divide-black/5 dark:divide-white/[0.06]">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 px-5 py-3.5">
-                  <Skeleton className="h-9 w-9 rounded-xl shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-3 w-32" />
-                    <Skeleton className="h-2.5 w-24" />
-                  </div>
-                  <Skeleton className="h-5 w-16 rounded-full" />
-                </div>
-              ))}
-            </div>
-          ) : lastRes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-14 text-center px-5">
-              <div className="h-12 w-12 rounded-2xl bg-gray-100 dark:bg-white/5 flex items-center justify-center mb-3">
-                <CalendarCheck size={20} className="text-gray-300 dark:text-gray-600" />
-              </div>
-              <div className="text-sm font-medium text-gray-400">Aucune réservation récente</div>
-            </div>
-          ) : (
-            <div className="divide-y divide-black/5 dark:divide-white/[0.06]">
-              {lastRes.map((r) => {
-                const nom = [r.client?.prenom, r.client?.nom].filter(Boolean).join(' ') || r.client?.email || '—'
-                const ini = initials(r.client?.prenom, r.client?.nom)
-                return (
-                  <div key={r.id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50/80 dark:hover:bg-white/[0.025] transition-colors">
-                    <div className="h-9 w-9 shrink-0 rounded-xl bg-sky-50 dark:bg-sky-500/10 flex items-center justify-center text-[11px] font-bold text-sky-700 dark:text-sky-300 border border-sky-100 dark:border-sky-500/20">
-                      {ini}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{nom}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-400">
-                        <Clock size={10} />
-                        <span>{safeDate(r.created_at)}</span>
-                        {r.reference && <>
-                          <span className="text-gray-200 dark:text-gray-700">·</span>
-                          <span className="font-mono text-gray-400 dark:text-gray-500">{r.reference}</span>
-                        </>}
-                      </div>
-                    </div>
-                    <StatutBadge statut={r.statut} map={STATUT_RESERVATION} />
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Factures à suivre */}
-        <div className="rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-black/5 dark:border-white/[0.06]">
-            <div>
-              <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">Factures à suivre</div>
-              <div className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Impayées · partielles</div>
-            </div>
-            <Link to="/factures" className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
-              Tout voir <ChevronRight size={12} />
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="divide-y divide-black/5 dark:divide-white/[0.06]">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 px-5 py-3.5">
-                  <Skeleton className="h-9 w-9 rounded-xl shrink-0" />
-                  <div className="flex-1 space-y-2">
-                    <Skeleton className="h-3 w-28" />
-                    <Skeleton className="h-2.5 w-20" />
-                  </div>
-                  <div className="text-right space-y-1.5">
-                    <Skeleton className="h-3 w-24" />
-                    <Skeleton className="h-2.5 w-14 ml-auto" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : followTop.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-14 text-center px-5">
-              <div className="h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center mb-3">
-                <TrendingUp size={20} className="text-emerald-500" />
-              </div>
-              <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">Tout est à jour 🎉</div>
-              <div className="text-xs text-gray-400 mt-1">Aucune facture impayée.</div>
-            </div>
-          ) : (
-            <div className="divide-y divide-black/5 dark:divide-white/[0.06]">
-              {followTop.map((f) => {
-                const client = f.reservation?.client
-                const nom = client ? [client.prenom, client.nom].filter(Boolean).join(' ') : null
-                const ini = client ? initials(client.prenom, client.nom) : '??'
-                const days = f.created_at ? Math.floor((Date.now() - new Date(f.created_at).getTime()) / 86400000) : null
-                const overdue = (days ?? 0) > 30
-                return (
-                  <div key={f.id} className={`flex items-center gap-3 px-5 py-3.5 hover:bg-gray-50/80 dark:hover:bg-white/[0.025] transition-colors ${overdue ? 'bg-red-50/30 dark:bg-red-500/[0.04]' : ''}`}>
-                    <div className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center text-[11px] font-bold border ${
-                      overdue
-                        ? 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border-red-100 dark:border-red-500/20'
-                        : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-100 dark:border-amber-500/20'
-                    }`}>
-                      {ini}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">
-                        {nom ?? (f.numero ?? `Facture #${f.id}`)}
-                      </div>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-400">
-                        {nom && <span className="font-mono text-gray-400 dark:text-gray-500 truncate max-w-[100px]">{f.numero ?? `#${f.id}`}</span>}
-                        {days !== null && (
-                          <span className={`flex items-center gap-0.5 ${overdue ? 'text-red-500 dark:text-red-400 font-bold' : 'text-gray-400'}`}>
-                            <Clock size={10} /> {days}j
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-sm font-bold text-gray-900 dark:text-gray-100">{moneyXOF(f.montant_total)}</div>
-                      <StatutBadge statut={f.statut} map={STATUT_FACTURE} />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── Error state ─────────────────────────────────────────────────────── */}
-      {q.isError && (
-        <div className="flex items-center gap-3 rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-          <AlertTriangle size={16} className="shrink-0" />
-          Impossible de charger le dashboard. Vérifiez l'endpoint <code className="mx-1 font-mono text-xs">/dashboard</code> côté API.
-        </div>
+      {/* Rappels avant les départs */}
+      {nbRappels > 0 && rappels.data && (
+        <Link to="/rappels"
+          className="flex items-center gap-3 rounded-2xl border border-[#F07A1C]/25 bg-[#F07A1C]/[0.06] px-4 py-3 text-sm text-gray-800 hover:bg-[#F07A1C]/10 dark:text-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-orange-fonce)]">
+          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]"><AlarmClock size={16} /></span>
+          <span className="min-w-0 flex-1">
+            <strong className="font-semibold">{nbRappels} rappel{nbRappels > 1 ? 's' : ''} avant les départs</strong>
+            <span className="hidden sm:inline"> : </span>
+            <span className="block text-gray-600 dark:text-gray-300 sm:inline">{resumeRappels(rappels.data.rappels)}</span>
+          </span>
+          <ChevronRight size={16} className="shrink-0 text-gray-500" />
+        </Link>
       )}
+
+      {/* À faire */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Prochains départs" sub={voyages.length > 0 ? 'Voyages : 14 jours, réservations : 7 jours' : '7 prochains jours'}
+          action={<Link to="/reservations" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline">Réservations</Link>}>
+          {visasADeposer > 0 && (
+            <Link to="/visas?statut=constitution&tri=depart"
+              className="flex items-center gap-2 px-4 py-2.5 text-sm bg-[#F07A1C]/[0.06] text-gray-800 dark:text-gray-100 border-b border-black/[0.05] dark:border-white/[0.06] hover:bg-[#F07A1C]/10">
+              <AlertTriangle size={15} className="text-[var(--ut-orange-texte)] shrink-0" />
+              <span className="flex-1"><strong>{visasADeposer} visa{visasADeposer > 1 ? 's' : ''}</strong> à déposer, départ dans moins de 3 semaines</span>
+              <ChevronRight size={14} className="text-gray-500" />
+            </Link>
+          )}
+          {voyages.length > 0 && (
+            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06] border-b border-black/[0.05] dark:border-white/[0.06]">
+              {voyages.map((x) => (
+                <li key={`v${x.id}`}>
+                  <Link to={`/departs/${x.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                    <span className="w-24 shrink-0 text-xs font-semibold text-gray-700 dark:text-gray-200 first-letter:uppercase">{quand(x.date)}</span>
+                    <span className="text-[var(--ut-orange-texte)] shrink-0"><Compass size={15} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{x.nom}</span>
+                      <span className="block text-xs text-gray-500 dark:text-gray-400">{x.places === null ? `${x.prises} inscrit${x.prises > 1 ? 's' : ''}` : `${x.prises} place${x.prises > 1 ? 's' : ''} prise${x.prises > 1 ? 's' : ''} sur ${x.places}`}</span>
+                    </span>
+                    <ChevronRight size={14} className="text-gray-300 dark:text-gray-600 shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {loading ? <ListSkeleton /> : departs.length === 0 ? (voyages.length > 0 ? null : (
+            <Empty icon={<CheckCircle2 size={16} className="text-emerald-500" />} text="Aucun départ dans les 7 prochains jours." />
+          )) : (
+            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+              {departs.map((x) => (
+                <li key={x.id}>
+                  <Link to={`/reservations/${x.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                    <span className="w-24 shrink-0 text-xs font-semibold text-gray-700 dark:text-gray-200 first-letter:uppercase">{quand(x.date)}</span>
+                    <span className="text-gray-500 shrink-0">{TYPE_ICON[x.type] ?? <CalendarCheck size={15} />}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{x.client || x.reference}</span>
+                      {x.trajet ? (
+                        <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 min-w-0">
+                          <span className="truncate">{x.trajet.de || '—'}</span>
+                          <ArrowRight size={11} className="shrink-0" aria-label="vers" />
+                          <span className="truncate">{x.trajet.vers || '—'}</span>
+                        </span>
+                      ) : x.detail && <span className="block text-xs text-gray-500 dark:text-gray-400 truncate">{x.detail}</span>}
+                    </span>
+                    <ChevronRight size={14} className="text-gray-300 dark:text-gray-600 shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card title="À relancer" sub="Factures non soldées, les plus anciennes d'abord"
+          action={<Link to="/factures?etat=a_relancer" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline">
+            Tout voir{k ? ` (${k.factures_non_soldees})` : ''}</Link>}>
+          {loading ? <ListSkeleton /> : relances.length === 0 ? (
+            <Empty icon={<CheckCircle2 size={16} className="text-emerald-500" />} text="Tout est encaissé." />
+          ) : (
+            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+              {relances.map((f) => (
+                <li key={f.id}>
+                  <Link to={`/factures?voir=${f.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{f.client || f.numero || `Facture #${f.id}`}</span>
+                      <span className="block text-xs text-gray-500 dark:text-gray-400 truncate">
+                        {f.numero}, <span className={cx(f.jours > 30 && 'font-semibold text-red-600 dark:text-red-400')}>il y a {f.jours} j</span>
+                      </span>
+                    </span>
+                    <span className="text-right shrink-0">
+                      <span className="block text-sm font-semibold tabular-nums text-red-600 dark:text-red-400">{money(f.reste)}</span>
+                      {f.reste < f.total && <span className="block text-xs text-gray-500 dark:text-gray-400 tabular-nums">sur {money(f.total)}</span>}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      {/* Ce que fait chaque membre : responsables seulement */}
+      {isAdmin && !superAdminSansAgence && <EquipeDuMois />}
+
+      {/* Un seul graphique */}
+      <Card title="Encaissements" sub={`12 derniers mois, ${money(total12)}`}>
+        {loading ? <div className="h-56 px-2 py-3"><Skeleton className="h-full w-full" /></div> : (
+          <BarresMois data={serie} format={(v) => money(v)} nom="Encaissé" />
+        )}
+      </Card>
     </div>
   )
 }

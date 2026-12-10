@@ -3,13 +3,32 @@ import { Outlet } from 'react-router-dom'
 import { Sidebar } from '../../ui/Sidebar'
 import { Topbar } from '../../ui/Topbar'
 import { SidebarContext } from '../../store/sidebar'
+import { useAgency } from '../../hooks/useAgency'
+import { ImpersonateBanner } from '../../ui/ImpersonateBanner'
+import { AppNotices } from '../../ui/AppNotices'
+import { CommandPalette } from '../../ui/CommandPalette'
+import { prechargerEnFond } from '../../lib/pages'
+import { useRole } from '../../hooks/useRole'
+
+// Pages du menu téléchargées en avance, dans l'ordre d'usage le plus courant
+const PAGES_COURANTES = ['/dashboard', '/clients', '/reservations', '/dossiers', '/visas', '/factures',
+  '/paiements', '/voyages', '/inscriptions', '/departs', '/cotations', '/avoirs', '/depenses', '/notifications', '/profile']
+const PAGES_PLATEFORME = ['/super-admin/dashboard', '/super-admin/agencies', '/super-admin/revenue', '/super-admin/activity']
 
 // Below this width, sidebar auto-collapses to give content more room
 // 1440 covers most laptops (1366×768, 1440×900) where the 260px sidebar would
 // otherwise eat too much horizontal space
-const AUTO_COLLAPSE_BREAKPOINT = 1440
+const AUTO_COLLAPSE_BREAKPOINT = 1280
 
 export const AppShell: React.FC = () => {
+  // Charge les infos de l'agence et applique la couleur primaire en CSS var globale
+  // (le hook gère lui-même l'application du --brand-primary sur :root).
+  useAgency()
+
+  // Pendant les temps morts, les pages du menu se téléchargent : le premier clic est immédiat
+  const { isSuperAdmin } = useRole()
+  useEffect(() => prechargerEnFond(isSuperAdmin ? [...PAGES_PLATEFORME, ...PAGES_COURANTES] : PAGES_COURANTES), [isSuperAdmin])
+
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   // User preference: null = no override (use auto), true/false = manual override
@@ -47,6 +66,8 @@ export const AppShell: React.FC = () => {
 
   return (
     <SidebarContext.Provider value={{ collapsed }}>
+      {/* Recherche globale (Ctrl+K) */}
+      <CommandPalette />
       <div className="flex h-screen overflow-hidden bg-gray-50 dark:bg-[#0B1220]">
 
         {/* ── Sidebar desktop ── */}
@@ -77,6 +98,12 @@ export const AppShell: React.FC = () => {
 
         {/* ── Colonne droite : topbar + contenu ── */}
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+          {/* Banner d'impersonation (visible uniquement pour super_admin "entré" dans une agence) */}
+          <ImpersonateBanner />
+
+          {/* Un seul bandeau à la fois : essai expiré > essai urgent > email > essai en cours */}
+          <AppNotices />
+
           <Topbar onOpenSidebar={() => setSidebarOpen(true)} />
 
           <main className="flex-1 overflow-y-auto">

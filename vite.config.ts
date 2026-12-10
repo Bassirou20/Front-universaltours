@@ -1,15 +1,22 @@
 
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // En production, l'adresse de l'API doit être donnée (variable Vercel) : jamais de repli sur localhost
+  if (mode === 'production' && !loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL && !process.env.VITE_API_BASE_URL) {
+    throw new Error("VITE_API_BASE_URL manque : indiquez l'adresse https de l'API (ex. https://api.exemple.com/api).")
+  }
+  return {
   plugins: [react()],
-  server: { port: 5173 },
+  // Port fixe : si 5173 est déjà pris (un autre projet), Vite s'arrête avec
+  // « Port 5173 is already in use » au lieu de passer en douce sur 5174.
+  server: { port: 5173, strictPort: true },
   optimizeDeps: {
     entries: ['index.html'],
     include: [
       'react','react-dom','react-router-dom',
-      '@tanstack/react-query','axios','lucide-react','clsx','recharts',
+      '@tanstack/react-query','axios','recharts',
       'react-hook-form','zod','@hookform/resolvers'
     ]
   },
@@ -27,4 +34,5 @@ export default defineConfig({
     // React.lazy() qui sont déjà en place sur toutes les routes. C'est moins
     // optimal pour le cache cross-deploy, mais c'est FIABLE.
   },
+}
 })

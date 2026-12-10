@@ -3,13 +3,21 @@
 @tailwind utilities;
 
 /* -----------------------------
-   Universal Tours Brand Tokens
+   Hironda Brand Tokens
 ------------------------------ */
 :root{
   --ut-navy: #052468;
   --ut-sky:  #3CC5F6;
   --ut-cyan: #04BBE8;
   --ut-orange:#F07A1C;
+  /* Orange lisible : boutons (texte blanc, contraste 4,9) et textes orange sur fond clair
+     (5,2 même sur les fonds orange pâle). L'orange vif reste pour le décor. */
+  --ut-orange-fonce: #B9540D;
+  --ut-orange-texte: #A84B0B;
+
+  /* Couleur de marque de l'agence courante — appliquée dynamiquement par useAgency().
+     Par défaut = navy Hironda. Override par JS quand l'utilisateur est connecté. */
+  --brand-primary: #052468;
 
   /* Neutres */
   --ut-bg: #F8FAFC;
@@ -20,6 +28,8 @@
 .dark{
   --ut-bg: #0B1220;
   --ut-text: #E5E7EB;
+  /* Sur fond sombre, l'orange vif est déjà lisible */
+  --ut-orange-texte: #F07A1C;
 }
 html, body, #root { height: 100%; }
 
@@ -41,6 +51,9 @@ body {
   @apply text-gray-200;
 }
 
+/* Styles communs dans la couche « components » : une classe ajoutée dessus
+   (hidden, px-2, text-xs, w-auto…) l'emporte, comme le code le demande. */
+@layer components {
 /* components */
 .card { 
   @apply rounded-2xl p-4 border border-black/5 dark:border-white/10;
@@ -48,9 +61,9 @@ body {
   box-shadow: 0 12px 30px rgba(5, 36, 104, 0.08);
 }
 
-/* Buttons */
+/* Boutons : mêmes proportions que les boutons Material (36px, coins de 10px, texte en demi-gras) */
 .btn {
-  @apply inline-flex items-center justify-center px-3 py-1.5 rounded-lg text-sm font-medium transition whitespace-nowrap;
+  @apply inline-flex items-center justify-center px-4 py-2 rounded-[10px] text-sm font-semibold transition whitespace-nowrap;
 }
 
 /* Primary = navy */
@@ -61,36 +74,103 @@ body {
 .btn-primary:hover { filter: brightness(0.97); }
 .btn-primary:active { filter: brightness(0.94); }
 
-/* Optional: Orange CTA button (si tu veux sur Login) */
+/* Bouton orange : orange foncé pour que le texte blanc se lise (contraste 4,9) */
 .btn-accent {
   @apply btn text-white;
-  background: var(--ut-orange);
+  background: var(--ut-orange-fonce);
 }
 .btn-accent:hover { filter: brightness(0.97); }
 .btn-accent:active { filter: brightness(0.94); }
 
-/* Ghost */
-.btn-ghost { @apply btn bg-transparent hover:bg-black/5 dark:hover:bg-white/10; }
+/* Ghost : bouton texte Material */
+.btn-ghost { @apply btn bg-transparent text-gray-700 dark:text-gray-200 hover:bg-[#052468]/[0.06] dark:hover:bg-white/10; }
 
-/* Inputs with brand focus */
+/* Bouton indisponible : visiblement éteint (sinon on croit pouvoir cliquer) */
+.btn:disabled, .btn-primary:disabled, .btn-accent:disabled, .btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* Champs : contour Material (trait marine au survol, trait épais à la saisie) */
 .input {
-  @apply w-full rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-panel;
-  @apply border border-black/10 dark:border-white/10;
-  @apply focus:outline-none focus:ring-2;
-  /* focus ring brand */
+  @apply w-full rounded-[10px] px-3.5 py-2 text-sm bg-white dark:bg-panel text-gray-900 dark:text-gray-100;
+  @apply border border-[#052468]/20 dark:border-white/[0.16];
+  @apply focus:outline-none placeholder:text-gray-500 dark:placeholder:text-gray-400;
+  min-height: 2.5rem;
   box-shadow: none;
+  transition: border-color .15s, box-shadow .15s;
 }
+textarea.input { min-height: 0; }
+.input:hover:not(:focus):not(:disabled) { border-color: rgba(5, 36, 104, 0.45); }
+.dark .input:hover:not(:focus):not(:disabled) { border-color: rgba(255, 255, 255, 0.32); }
+.input:disabled { @apply bg-gray-50 text-gray-500 dark:bg-white/[0.03]; cursor: not-allowed; }
+.input[aria-invalid="true"] { border-color: #b91c1c; }
+/* Thème sombre : icône de date, listes et barres de défilement natives en sombre */
+.dark .input { color-scheme: dark; }
 .input:focus{
-  border-color: color-mix(in srgb, var(--ut-sky) 55%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ut-sky) 35%, transparent);
+  border-color: var(--ut-navy);
+  box-shadow: inset 0 0 0 1px var(--ut-navy);
 }
+.dark .input:focus { border-color: var(--ut-sky); box-shadow: inset 0 0 0 1px var(--ut-sky); }
 
-/* labels */
-.label { @apply block text-xs mb-1 font-medium text-gray-600 dark:text-gray-400; }
+/* Listes déroulantes : même allure que les champs, flèche dessinée (la flèche native varie selon le navigateur) */
+select.input:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236b7280'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1.125rem;
+  cursor: pointer;
+}
+.dark select.input:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239ca3af'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
+}
+select.input:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* Libellés au-dessus des champs, comme dans les formulaires Material à contour */
+.label { @apply block text-[13px] mb-1.5 font-semibold text-[#1f2a44] dark:text-gray-200; }
+
+/* Fenêtres : barre de titre teintée, contenu aéré */
+.ut-dialog-titre { @apply flex items-center gap-3 border-b border-[#052468]/[0.08] bg-[#F3F6FB] dark:border-white/[0.08] dark:bg-[#151f35]; padding: 12px 14px 12px 24px !important; }
+.ut-dialog-titre h2 { @apply text-[1.07rem] font-bold text-[var(--ut-navy)] dark:text-white; }
+.ut-dialog-titre + .ut-dialog-contenu, .ut-dialog-contenu { padding: 20px 24px 24px; }
+/* Pied des formulaires : Annuler et Enregistrer à droite ; collé en bas des fenêtres */
+.ut-pied-form { @apply mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-[#052468]/[0.08] pt-4 dark:border-white/[0.08]; }
+.ut-dialog-contenu .ut-pied-form {
+  position: sticky; bottom: 0; z-index: 2;
+  margin: 24px -24px -24px; padding: 14px 24px;
+  background: #fff;
+}
+.dark .ut-dialog-contenu .ut-pied-form { background: #0f172a; }
+@media (max-width: 639px) {
+  .ut-dialog-titre { padding-left: 16px !important; }
+  .ut-dialog-titre + .ut-dialog-contenu, .ut-dialog-contenu { padding: 16px; }
+  .ut-dialog-contenu .ut-pied-form { margin: 20px -16px -16px; padding: 12px 16px; }
+}
 
 /* nav */
 .navlink { @apply flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/10 transition; }
 .nav-active { @apply bg-white/10 text-white font-semibold; }
+}
+
+/* ─── Téléphone ───────────────────────────────────────────────────────
+   La base à 14px convient aux ordinateurs ; sur téléphone on revient à 16px
+   pour lire sans effort. Dans les champs, 16px au moins : sinon l'iPhone
+   zoome à chaque saisie. Boutons et champs à la taille du doigt (44px). */
+@media (max-width: 639px) {
+  html { font-size: 16px; }
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .input,
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),
+  select,
+  textarea { font-size: 16px !important; }
+  .btn, .btn-primary, .btn-accent, .btn-ghost, .input, select.input { min-height: 44px; }
+}
+
 
 /* ─────────────────────────────────────────────────────────────────────
    Animations landing page (en CSS pur pour bypass Tailwind config issue)
@@ -112,6 +192,16 @@ body {
 .animate-float-slow     { animation: ut-float-slow     9s ease-in-out infinite }
 .animate-gradient-pan   { animation: ut-gradient-pan   18s ease-in-out infinite }
 .animate-count-up       { animation: ut-count-up       1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards }
+
+/* Notifications passagères (ui/Toasts) : entrée, sortie, et barre qui se vide.
+   La fin de l'animation de la barre déclenche la sortie ; le survol la met en pause. */
+@keyframes ut-toast-entree { from { opacity: 0; transform: translateY(-16px) scale(0.96) } to { opacity: 1; transform: none } }
+@keyframes ut-toast-sortie { to { opacity: 0; transform: translateY(-12px) scale(0.96) } }
+@keyframes ut-toast-barre  { from { transform: scaleX(1) } to { transform: scaleX(0) } }
+.ut-toast                 { animation: ut-toast-entree 0.24s cubic-bezier(0.22, 1, 0.36, 1) both }
+.ut-toast[data-sortie]    { animation: ut-toast-sortie 0.18s ease-in forwards }
+.ut-toast-barre           { transform-origin: left; animation: ut-toast-barre var(--ut-toast-duree, 4500ms) linear forwards }
+.ut-toast:hover .ut-toast-barre { animation-play-state: paused }
 
 /* Respecte la préférence utilisateur "Réduire les animations" (a11y + perfs).
    Désactive toutes les animations infinies/coûteuses tout en gardant la lisibilité. */
@@ -136,10 +226,12 @@ body {
     opacity: 1 !important;
     transform: none !important;
   }
+  /* La barre des notifications sert de minuteur : elle garde sa durée (sinon elles disparaîtraient aussitôt) */
+  .ut-toast-barre { animation-duration: var(--ut-toast-duree, 4500ms) !important; }
 }
 
 /* =========================
-   Universal Tours Sidebar (PRO)
+   Hironda Sidebar (PRO)
    ========================= */
 
 .ut-sidebar{

@@ -1,7 +1,9 @@
-import React, { useEffect, useRef } from 'react'
+// Notifications passagères (« toasts ») : animation en CSS, sans bibliothèque.
+// La barre se vide en CSS (aucun rendu React pendant le décompte) ; quand elle arrive au bout,
+// la notification sort. Le survol met le décompte en pause.
+import React, { useCallback, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, XCircle, Info, AlertTriangle, X } from 'lucide-react'
+import { CheckCircle2, XCircle, Info, AlertTriangle, X } from './icons'
 
 type Tone = 'success' | 'error' | 'info' | 'warning'
 
@@ -65,39 +67,17 @@ const CONFIG: Record<Tone, {
   },
 }
 
-const ToastItem = React.forwardRef<HTMLDivElement, { toast: Toast; onRemove: (id: number) => void }>(
-  function ToastItem({ toast, onRemove }, _ref) {
+function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: number) => void }) {
   const tone     = toast.tone ?? 'info'
   const duration = toast.duration ?? 4500
   const cfg      = CONFIG[tone]
-
-  const [progress, setProgress] = React.useState(100)
-  const rafRef   = useRef<number>(0)
-  const startRef = useRef<number>(Date.now())
-
-  useEffect(() => {
-    const tick = () => {
-      const elapsed = Date.now() - startRef.current
-      const pct = Math.max(0, 100 - (elapsed / duration) * 100)
-      setProgress(pct)
-      if (pct > 0) {
-        rafRef.current = requestAnimationFrame(tick)
-      } else {
-        onRemove(toast.id)
-      }
-    }
-    rafRef.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [])
+  const [sortie, setSortie] = useState(false)
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: -16, scale: 0.96 }}
-      animate={{ opacity: 1,  y: 0,   scale: 1    }}
-      exit={{    opacity: 0,  y: -12, scale: 0.96, transition: { duration: 0.18 } }}
-      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-      className="w-[340px] overflow-hidden rounded-2xl border border-white/10 bg-[#1c2333] shadow-2xl"
+    <div
+      className="ut-toast w-[340px] overflow-hidden rounded-2xl border border-white/10 bg-[#1c2333] shadow-2xl"
+      data-sortie={sortie || undefined}
+      onAnimationEnd={(e) => { if (e.target === e.currentTarget && sortie) onRemove(toast.id) }}
     >
       {/* Body */}
       <div className="flex items-start gap-3 px-4 pt-4 pb-3">
@@ -108,7 +88,7 @@ const ToastItem = React.forwardRef<HTMLDivElement, { toast: Toast; onRemove: (id
 
         {/* Texte */}
         <div className="min-w-0 flex-1">
-          <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${cfg.badgeBg}`}>
+          <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[12px] font-bold ${cfg.badgeBg}`}>
             {cfg.badge}
           </span>
           <p className="text-sm font-semibold leading-snug text-white">
@@ -122,45 +102,45 @@ const ToastItem = React.forwardRef<HTMLDivElement, { toast: Toast; onRemove: (id
         </div>
 
         {/* Fermer */}
-        <button
-          onClick={() => onRemove(toast.id)}
+        <button aria-label="Fermer la notification"
+          onClick={() => setSortie(true)}
           className="shrink-0 rounded-lg p-1 text-slate-500 transition-colors hover:bg-white/10 hover:text-slate-300"
         >
           <X size={15} />
         </button>
       </div>
 
-      {/* Barre de progression */}
+      {/* Barre de progression : son animation fait office de minuteur */}
       <div className={`mx-4 mb-3 h-1 rounded-full ${cfg.barBg}`}>
         <div
-          className={`h-full rounded-full ${cfg.bar} transition-none`}
-          style={{ width: `${progress}%` }}
+          className={`ut-toast-barre h-full rounded-full ${cfg.bar}`}
+          style={{ '--ut-toast-duree': `${duration}ms` } as React.CSSProperties}
+          onAnimationEnd={(e) => { e.stopPropagation(); setSortie(true) }}
         />
       </div>
-    </motion.div>
+    </div>
   )
-})
+}
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [items, setItems] = React.useState<Toast[]>([])
+  const [items, setItems] = useState<Toast[]>([])
 
-  const push = (t: Omit<Toast, 'id'>) => {
+  // Fonctions stables : afficher une notification ne refait pas le rendu des écrans qui s'en servent
+  const push = useCallback((t: Omit<Toast, 'id'>) => {
     const id = nextId++
     setItems((s) => [...s, { id, ...t }])
-  }
-
-  const remove = (id: number) => setItems((s) => s.filter((x) => x.id !== id))
+  }, [])
+  const remove = useCallback((id: number) => setItems((s) => s.filter((x) => x.id !== id)), [])
+  const valeur = useMemo(() => ({ push }), [push])
 
   return (
-    <ToastCtx.Provider value={{ push }}>
+    <ToastCtx.Provider value={valeur}>
       {children}
       {createPortal(
         <div className="fixed right-5 top-5 z-[9999] flex flex-col gap-2">
-          <AnimatePresence mode="popLayout">
-            {items.map((t) => (
-              <ToastItem key={t.id} toast={t} onRemove={remove} />
-            ))}
-          </AnimatePresence>
+          {items.map((t) => (
+            <ToastItem key={t.id} toast={t} onRemove={remove} />
+          ))}
         </div>,
         document.body
       )}

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { MoreVertical } from 'lucide-react'
+import { MoreVertical } from './icons'
 import { createPortal } from 'react-dom'
 
 type ActionItem = {
@@ -69,7 +69,7 @@ function BottomSheet({
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-[80]">
+      <div className="fixed inset-0 z-[1402]">
         <div className="absolute inset-0 bg-black/40" onClick={onClose} />
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto max-w-lg rounded-t-3xl bg-white dark:bg-panel shadow-soft border border-black/10 dark:border-white/10 overflow-hidden animate-[sheetUp_180ms_ease-out]">
@@ -138,7 +138,7 @@ function computeDropdownPos(btn: HTMLElement, menuHeight = 220): DropdownPos {
 export function ActionsMenu({
   items,
   label = 'Actions',
-  buttonClassName = 'btn px-2 bg-gray-200 dark:bg-white/10',
+  buttonClassName = 'btn px-2 text-gray-500 hover:text-gray-900 hover:bg-black/5 dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-white/10',
 }: {
   items: ActionItem[]
   label?: string
@@ -152,8 +152,11 @@ export function ActionsMenu({
   const btnRef = useRef<HTMLButtonElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
 
+  // Clic à l'extérieur du menu déroulant. Sur téléphone, le menu du bas a son
+  // propre fond qui le ferme : cet écouteur le fermerait au moindre appui,
+  // avant que le choix touché ne reçoive son clic.
   useEffect(() => {
-    if (!open) return
+    if (!open || isMobile) return
     const onDown = (e: MouseEvent | TouchEvent) => {
       const t = e.target as Node
       if (btnRef.current?.contains(t)) return
@@ -166,7 +169,7 @@ export function ActionsMenu({
       document.removeEventListener('mousedown', onDown)
       document.removeEventListener('touchstart', onDown)
     }
-  }, [open])
+  }, [open, isMobile])
 
   useEffect(() => {
     if (!open) return
@@ -236,11 +239,11 @@ export function ActionsMenu({
 
       {open && pos ? (
         <Portal>
-          <div className="fixed inset-0 z-[75]" />
+          <div className="fixed inset-0 z-[1400]" />
 
           <div
             ref={menuRef}
-            className="fixed z-[76] w-48 rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-panel shadow-soft overflow-hidden"
+            className="fixed z-[1401] w-max min-w-48 max-w-[18rem] rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-panel shadow-soft overflow-hidden"
             style={{
               top: pos.top,
               left: pos.left,

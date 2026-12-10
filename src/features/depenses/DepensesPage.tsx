@@ -1,560 +1,240 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Receipt, Search, Plus, Eye, Pencil, Trash2, X,
-  TrendingDown, CheckCircle2, Clock, Loader2,
-} from 'lucide-react'
-import { DatePickerInput } from '../../ui/DatePickerInput'
+// src/features/depenses/DepensesPage.tsx
+// Dépenses de l'agence : achats des réservations (automatiques), achats ailleurs, frais de fonctionnement.
+import React, { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useMutation, useQuery, keepPreviousData } from '@tanstack/react-query'
+import { Plus, Pencil, Trash2, Info, ExternalLink, TrendingDown, ReceiptText, Truck, Hash, Wallet, StickyNote } from '../../ui/icons'
+import { Champ, ChampListe, ChampMontant, ErreurFormulaire, GrilleChamps, Pastilles, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
-import { cx, useDebouncedValue } from '../../lib/helpers'
+import { cx, money, normalizeList, normalizePaged } from '../../lib/helpers'
+import { useToast } from '../../ui/Toasts'
 import { Modal } from '../../ui/Modal'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
-import { Pagination } from '../../ui/Pagination'
-import { useToast } from '../../ui/Toasts'
 import { ActionsMenu } from '../../ui/ActionsMenu'
-import DepenseDetails, { CAT_CONFIG, type DepenseModel, type DepenseCategorie } from './DepenseDetails'
-import DepensesForm, { type DepenseInput } from './DepensesForm'
-import type { LaravelPage } from '../../types/models'
+import { BarreListe, BoutonListe, CarteListe, ChampChoix, DateFiltre, EnteteListe, Etat, OngletsListe, PiedListe, VideListe, type Onglet } from '../../ui/Liste'
+import { Tableau, type Colonne } from '../../ui/Tableau'
+import { LoadError } from '../../ui/LoadError'
+import { useUrlNumber, useUrlState } from '../../hooks/useUrlState'
+import { errorMessage } from '../visas/visaShared'
+import { Recherche, useRecherche } from '../voyages/VoyagesPage'
+import { auj, pluriel } from '../voyages/voyageShared'
+import { jour, useRafraichirArgent } from '../factures/factureShared'
+import { CATEGORIES, CATEGORIES_SAISIE, MODES_DEPENSE, categorieDe, estAutomatique, modeDepense, type Depense, type DepenseCategorie } from './depenseShared'
+import { LigneCreateur } from '../../ui/Createur'
 
-function safeDate(d?: string | null) {
-  if (!d) return '—'
-  const dt = new Date(d)
-  if (Number.isNaN(dt.getTime())) return d
-  return dt.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })
-}
+const PER_PAGE = 20
 
-function SkeletonRow() {
+/** Saisir ou corriger une dépense. Le prix d'achat d'une réservation ne se règle que côté paiement. */
+function DepenseForm({ depense, onDone, onCancel }: { depense: Depense | null; onDone: () => void; onCancel: () => void }) {
+  const toast = useToast()
+  const rafraichir = useRafraichirArgent()
+  const auto = estAutomatique(depense)
+  const [categorie, setCategorie] = useState<DepenseCategorie>(depense?.categorie ?? 'bureau')
+  const [libelle, setLibelle] = useState(depense?.libelle ?? '')
+  const [montant, setMontant] = useState<number | null>(depense ? Number(depense.montant) : null)
+  const [date, setDate] = useState((depense?.date_depense ?? auj()).slice(0, 10))
+  const [fournisseur, setFournisseur] = useState(depense?.fournisseur_nom ?? '')
+  const [reference, setReference] = useState(depense?.reference ?? '')
+  const [statut, setStatut] = useState<Depense['statut']>(depense?.statut ?? 'paye')
+  const [mode, setMode] = useState(depense?.mode_paiement ?? '')
+  const [notes, setNotes] = useState(depense?.notes ?? '')
+  const [essai, setEssai] = useState(false)
+  const [erreur, setErreur] = useState('')
+
+  const fournisseurs = useQuery({
+    queryKey: ['fournisseurs', 'noms'],
+    queryFn: async () => normalizeList((await api.get('/fournisseurs', { params: { per_page: 200 } })).data).map((f: any) => String(f.nom ?? '')).filter(Boolean),
+    staleTime: 60_000,
+    enabled: !auto,
+  })
+
+  const externe = categorie === 'billet_externe' || categorie === 'hotel_externe'
+  const e: Record<string, string> = {}
+  if (!auto) {
+    if (!libelle.trim()) e.libelle = 'Indiquez ce qui a été payé.'
+    if (montant === null || montant < 0) e.montant = 'Indiquez le montant.'
+    if (externe && !fournisseur.trim()) e.fournisseur = 'Indiquez chez qui il a été acheté.'
+    if (categorie === 'billet_externe' && !reference.trim()) e.reference = 'Indiquez le numéro du billet ou de la facture.'
+    if (categorie === 'salaires' && !notes.trim()) e.notes = "Indiquez l'employé et le mois."
+  }
+  if (!date) e.date = 'Date requise.'
+
+  const m = useMutation({
+    mutationFn: async () => {
+      const corps = auto
+        ? { statut, mode_paiement: mode || null, date_depense: date, notes: notes.trim() || null }
+        : { categorie, libelle: libelle.trim(), montant, date_depense: date, fournisseur_nom: fournisseur.trim() || null, reference: reference.trim() || null, statut, mode_paiement: mode || null, notes: notes.trim() || null }
+      return depense ? api.put(`/depenses/${depense.id}`, corps) : api.post('/depenses', corps)
+    },
+    onSuccess: () => { rafraichir(); toast.push({ title: depense ? 'Dépense enregistrée' : 'Dépense ajoutée', tone: 'success' }); onDone() },
+    onError: (x) => setErreur(errorMessage(x, "La dépense n'a pas pu être enregistrée.")),
+  })
+
   return (
-    <div className="grid grid-cols-[2fr_1fr_1fr_1fr_36px] items-center gap-4 px-5 py-4 border-b border-black/[0.04] dark:border-white/[0.05] border-l-[3px] border-l-transparent">
-      <div className="flex items-center gap-3">
-        <div className="h-10 w-10 rounded-xl bg-black/[0.06] dark:bg-white/[0.06] animate-pulse shrink-0" />
-        <div className="space-y-2 flex-1">
-          <div className="h-3.5 w-32 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] animate-pulse" />
-          <div className="h-2.5 w-20 rounded-lg bg-black/[0.04] dark:bg-white/[0.04] animate-pulse" />
-        </div>
+    <form noValidate onSubmit={(ev) => { ev.preventDefault(); setEssai(true); if (Object.keys(e).length || m.isPending) return; setErreur(''); m.mutate() }}>
+      <div className="space-y-4">
+        {auto ? (
+          <div className="rounded-xl bg-[#052468]/[0.04] dark:bg-white/[0.05] px-3 py-2.5 text-sm">
+            <p className="font-semibold text-gray-900 dark:text-gray-100">{depense!.libelle} : {money(depense!.montant)}</p>
+            <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300 flex gap-1.5"><Info size={13} className="shrink-0 mt-0.5" />
+              <span>Prix d'achat de la réservation{depense!.reservation ? <> <Link to={`/reservations/${depense!.reservation.id}`} className="font-semibold hover:underline">{depense!.reservation.reference}</Link></> : ''} : le montant se corrige sur la réservation. Ici, notez seulement le règlement au fournisseur.</span>
+            </p>
+          </div>
+        ) : (
+          <>
+            <Pastilles label="Catégorie" options={CATEGORIES_SAISIE.map((c) => ({ value: c, label: CATEGORIES[c].label }))} value={categorie} onChange={setCategorie} />
+            <GrilleChamps>
+              <Champ className="sm:col-span-2" label="Ce qui a été payé" requis Icone={ReceiptText} maxLength={190} autoFocus={!depense}
+                placeholder={categorie === 'salaires' ? 'ex : Salaire de novembre' : categorie === 'billet_externe' ? 'ex : Billet Dakar - Paris' : 'ex : Loyer du bureau'}
+                value={libelle} onChange={setLibelle} erreur={essai && e.libelle} />
+              <ChampMontant label="Montant" requis value={montant} onChange={setMontant} erreur={essai && e.montant} />
+              <Champ label="Date" type="date" value={date} onChange={setDate} erreur={essai && e.date} />
+              <Champ label="Fournisseur" requis={externe} Icone={Truck} maxLength={190} placeholder={externe ? 'ex : Agence partenaire' : 'Facultatif'}
+                suggestions={fournisseurs.data ?? []} value={fournisseur} onChange={setFournisseur} erreur={essai && e.fournisseur} />
+              <Champ label="Référence" requis={categorie === 'billet_externe'} Icone={Hash} maxLength={190} placeholder="N° de billet, de facture…"
+                value={reference} onChange={setReference} erreur={essai && e.reference} />
+            </GrilleChamps>
+          </>
+        )}
+        <GrilleChamps>
+          <Pastilles label="Règlement" options={[{ value: 'paye', label: 'Payée' }, { value: 'en_attente', label: 'À régler' }]} value={statut} onChange={setStatut} />
+          <ChampListe label="Payée en" Icone={Wallet} vide="Non précisé" options={MODES_DEPENSE} value={mode} onChange={setMode} />
+          {auto && <Champ label="Date" type="date" value={date} onChange={setDate} />}
+          <Champ className="sm:col-span-2" label={categorie === 'salaires' && !auto ? 'Employé et mois' : 'Note'} requis={categorie === 'salaires' && !auto}
+            Icone={StickyNote} lignes={2} value={notes} onChange={setNotes} erreur={essai && e.notes} />
+        </GrilleChamps>
+        <ErreurFormulaire>{erreur}</ErreurFormulaire>
       </div>
-      <div className="hidden sm:grid place-items-center">
-        <div className="h-3.5 w-20 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] animate-pulse" />
-      </div>
-      <div className="hidden sm:grid place-items-center">
-        <div className="h-3.5 w-24 rounded-lg bg-black/[0.06] dark:bg-white/[0.06] animate-pulse" />
-      </div>
-      <div className="hidden sm:grid place-items-center">
-        <div className="h-5 w-16 rounded-full bg-black/[0.06] dark:bg-white/[0.06] animate-pulse" />
-      </div>
-      <div className="h-7 w-7 rounded-lg bg-black/[0.04] dark:bg-white/[0.04] animate-pulse" />
-    </div>
+      <PiedFormulaire onAnnuler={onCancel} enCours={m.isPending} />
+    </form>
   )
 }
-
-function KpiMini({ label, value, icon, color }: { label: string; value: string; icon: React.ReactNode; color: string }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-black/[0.05] dark:border-white/[0.07] bg-white dark:bg-[#151d2e] px-4 py-3 shadow-sm">
-      <div className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', color)}>
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <div className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide">{label}</div>
-        <div className="text-sm font-bold text-gray-900 dark:text-gray-100 truncate">{value}</div>
-      </div>
-    </div>
-  )
-}
-
-const CAT_KEYS = Object.keys(CAT_CONFIG) as DepenseCategorie[]
 
 export default function DepensesPage() {
-  const qc = useQueryClient()
   const toast = useToast()
+  const rafraichir = useRafraichirArgent()
+  const [page, setPage] = useUrlNumber('page', 1)
+  const [parPage, setParPage] = useUrlNumber('par', PER_PAGE)
+  const r = useRecherche(setPage)
+  const [categorie, setCategorie] = useUrlState('categorie', '')
+  const [statut, setStatut] = useUrlState('statut', '')
+  const [du, setDu] = useUrlState('du', '')
+  const [au, setAu] = useUrlState('au', '')
+  const [form, setForm] = useState<{ depense: Depense | null } | null>(null)
+  const [supprimer, setSupprimer] = useState<Depense | null>(null)
 
-  const [page, setPage] = useState(1)
-  const perPage = 10
-
-  const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 300)
-  const [fCat, setFCat] = useState<DepenseCategorie | ''>('')
-  const [fStatut, setFStatut] = useState<'paye' | 'en_attente' | ''>('')
-  const [fFrom, setFFrom] = useState('')
-  const [fTo, setFTo] = useState('')
-
-  const [formOpen, setFormOpen] = useState(false)
-  const [detailsOpen, setDetailsOpen] = useState(false)
-  const [editing, setEditing] = useState<DepenseModel | null>(null)
-  const [viewing, setViewing] = useState<DepenseModel | null>(null)
-  const [confirmId, setConfirmId] = useState<number | null>(null)
-  const [confirmName, setConfirmName] = useState<string | undefined>(undefined)
-
-  const qDepenses = useQuery({
-    queryKey: ['depenses-all'],
-    queryFn: async () => {
-      const { data } = await api.get('/depenses', { params: { page: 1, per_page: 200 } })
-      if (Array.isArray(data)) return data as DepenseModel[]
-      return (data as LaravelPage<DepenseModel>)?.data ?? []
-    },
-    staleTime: 20_000,
+  const filtres = { q: r.search || undefined, categorie: categorie || undefined, statut: statut || undefined, date_from: du || undefined, date_to: au || undefined }
+  const q = useQuery({
+    queryKey: ['depenses', { page, parPage, ...filtres }],
+    queryFn: async () => (await api.get('/depenses', { params: { ...filtres, page, per_page: parPage } })).data,
+    placeholderData: keepPreviousData,
   })
+  const p = useMemo(() => normalizePaged(q.data), [q.data])
+  const rows = (p.items ?? []) as Depense[]
+  const t = (q.data?.totaux ?? { nombre: 0, total: 0, a_regler: 0 }) as { nombre: number; total: number; a_regler: number }
+  const parCategorie = (q.data?.categories ?? {}) as Record<string, number>
+  const actif = !!(r.search || categorie || statut || du || au)
 
-  const depenses = useMemo(() => qDepenses.data ?? [], [qDepenses.data])
-
-  const filtered = useMemo(() => {
-    let list = [...depenses]
-    const s = debouncedSearch.trim().toLowerCase()
-    if (s) {
-      list = list.filter((d) => {
-        return (
-          (d.libelle ?? '').toLowerCase().includes(s) ||
-          (d.fournisseur_nom ?? '').toLowerCase().includes(s) ||
-          (d.reference ?? '').toLowerCase().includes(s) ||
-          String(d.id).includes(s)
-        )
-      })
-    }
-    if (fCat) list = list.filter((d) => d.categorie === fCat)
-    if (fStatut) list = list.filter((d) => d.statut === fStatut)
-    if (fFrom) list = list.filter((d) => (d.date_depense || '') >= fFrom)
-    if (fTo) list = list.filter((d) => (d.date_depense || '') <= fTo)
-    list.sort((a, b) => +new Date(b.date_depense) - +new Date(a.date_depense))
-    return list
-  }, [depenses, debouncedSearch, fCat, fStatut, fFrom, fTo])
-
-  const total = filtered.length
-  const lastPage = Math.max(1, Math.ceil(total / perPage))
-
-  useEffect(() => {
-    setPage((p) => Math.min(p, lastPage))
-  }, [lastPage])
-
-  const pageItems = useMemo(() => {
-    const start = (page - 1) * perPage
-    return filtered.slice(start, start + perPage)
-  }, [filtered, page, perPage])
-
-  const kpis = useMemo(() => ({
-    total: filtered.reduce((s, d) => s + Number(d.montant || 0), 0),
-    payees: filtered.filter((d) => d.statut === 'paye').length,
-    enAttente: filtered.filter((d) => d.statut === 'en_attente').length,
-  }), [filtered])
-
-  const hasFilters = !!(search || fCat || fStatut || fFrom || fTo)
-
-  const clearFilters = () => {
-    setSearch('')
-    setFCat('')
-    setFStatut('')
-    setFFrom('')
-    setFTo('')
-    setPage(1)
-  }
-
-  const mCreate = useMutation({
-    mutationFn: (vals: DepenseInput) => api.post('/depenses', vals),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['depenses-all'] })
-      setFormOpen(false)
-      setEditing(null)
-      toast.push({ title: 'Dépense enregistrée', tone: 'success' })
-    },
-    onError: (e: { response?: { data?: { message?: string } } }) => {
-      toast.push({
-        title: `Erreur: ${e?.response?.data?.message ?? 'Impossible de créer la dépense'}`,
-        tone: 'error',
-      })
-    },
-  })
-
-  const mUpdate = useMutation({
-    mutationFn: ({ id, vals }: { id: number; vals: DepenseInput }) => api.put(`/depenses/${id}`, vals),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['depenses-all'] })
-      setFormOpen(false)
-      setEditing(null)
-      toast.push({ title: 'Dépense mise à jour', tone: 'success' })
-    },
-    onError: (e: { response?: { data?: { message?: string } } }) => {
-      toast.push({
-        title: `Erreur: ${e?.response?.data?.message ?? 'Impossible de modifier la dépense'}`,
-        tone: 'error',
-      })
-    },
-  })
-
-  const mDelete = useMutation({
+  const mSupprimer = useMutation({
     mutationFn: (id: number) => api.delete(`/depenses/${id}`),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ['depenses-all'] })
-      setConfirmId(null)
-      toast.push({ title: 'Dépense supprimée', tone: 'success' })
-    },
-    onError: (e: { response?: { data?: { message?: string } } }) => {
-      toast.push({
-        title: `Erreur: ${e?.response?.data?.message ?? 'Suppression impossible'}`,
-        tone: 'error',
-      })
-    },
+    onSuccess: () => { rafraichir(); toast.push({ title: 'Dépense supprimée', tone: 'success' }) },
+    onError: (x) => toast.push({ title: errorMessage(x, 'Suppression impossible.'), tone: 'error' }),
   })
 
-  const openCreate = () => {
-    setEditing(null)
-    setFormOpen(true)
-  }
+  const nbFiltres = (categorie ? 1 : 0) + (du ? 1 : 0) + (au ? 1 : 0)
+  const vierge = !q.isLoading && !actif && rows.length === 0
+  const onglets: Onglet[] = ([['', 'Toutes'], ['en_attente', 'À régler'], ['paye', 'Payées']] as const)
+    .map(([v, l]) => ({ cle: v || 'toutes', label: l, actif: statut === v, onClick: () => { setStatut(v); setPage(1) } }))
+  const categoriesVues = (Object.keys(CATEGORIES) as DepenseCategorie[]).filter((c) => parCategorie[c] || categorie === c)
 
-  const openEdit = (d: DepenseModel) => {
-    setEditing(d)
-    setDetailsOpen(false)
-    setViewing(null)
-    setFormOpen(true)
-  }
-
-  const openDetails = (d: DepenseModel) => {
-    setViewing(d)
-    setDetailsOpen(true)
-  }
+  const colonnes: Colonne<Depense>[] = [
+    {
+      cle: 'depense', titre: 'Dépense', align: 'left', mobile: 'titre',
+      rendu: (d) => {
+        const c = categorieDe(d.categorie)
+        const lien = d.reservation ? { to: `/reservations/${d.reservation.id}`, l: d.reservation.reference ?? 'Réservation' } : d.depart?.voyage ? { to: `/departs/${d.depart.id}`, l: d.depart.voyage.nom ?? 'Départ' } : null
+        return (
+          <span className="flex min-w-0 items-center gap-3">
+            <span className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full', c.teinte)} title={c.label}><c.Icone size={16} /></span>
+            <span className="min-w-0">
+              <span className="block max-w-[20rem] truncate font-semibold text-gray-900 dark:text-gray-100" title={d.libelle}>{d.libelle}</span>
+              <span className="block max-w-[20rem] truncate text-xs text-gray-500 dark:text-gray-400">
+                {c.label}{lien && <>, <Link to={lien.to} className="inline-flex items-center gap-0.5 hover:underline">{lien.l}<ExternalLink size={11} /></Link></>}
+              </span>
+            </span>
+          </span>
+        )
+      },
+    },
+    { cle: 'date', titre: 'Date', rendu: (d) => <span className="whitespace-nowrap">{jour(d.date_depense)}</span> },
+    { cle: 'fournisseur', titre: 'Fournisseur', rendu: (d) => d.fournisseur_nom ? <span className="inline-block max-w-[12rem] truncate align-middle">{d.fournisseur_nom}</span> : <span className="text-gray-500">—</span> },
+    {
+      cle: 'montant', titre: 'Montant', mobile: 'droite',
+      rendu: (d) => (
+        <>
+          <span className="block whitespace-nowrap font-semibold tabular-nums text-gray-900 dark:text-gray-100">{money(d.montant)}</span>
+          {d.statut === 'en_attente'
+            ? <Etat ton="ambre" className="mt-1 text-xs">À régler</Etat>
+            : <span className="block text-xs text-gray-500 dark:text-gray-400">{modeDepense(d.mode_paiement) || 'Payée'}</span>}
+        </>
+      ),
+    },
+  ]
+  const actionsLigne = (d: Depense) => (
+    <ActionsMenu label={`Actions pour ${d.libelle}`} items={[
+      { label: estAutomatique(d) ? 'Noter le règlement' : 'Modifier', icon: <Pencil size={15} />, onClick: () => setForm({ depense: d }) },
+      ...(!estAutomatique(d) ? [{ label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setSupprimer(d), disabled: mSupprimer.isPending }] : []),
+    ]} />
+  )
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-100 dark:bg-[var(--ut-orange)]/15 text-[var(--ut-orange)]">
-            <Receipt size={16} />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100 leading-tight">Dépenses</h2>
-            <p className="text-xs text-gray-400 dark:text-gray-500 leading-tight">
-              {total} dépense{total > 1 ? 's' : ''}
-            </p>
-          </div>
-        </div>
+      <EnteteListe Icone={TrendingDown} titre="Dépenses" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: 'Dépenses' }]}
+        resume={q.isLoading ? 'Chargement' : <>
+          {pluriel(t.nombre, 'dépense')}, <strong className="font-semibold text-gray-800 dark:text-gray-100">{money(t.total)}</strong>
+          {t.a_regler > 0 && <>, <span className="font-semibold text-[var(--ut-orange-texte)]">{money(t.a_regler)} à régler</span></>}
+        </>} />
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg bg-[var(--ut-orange)] px-3 py-1.5 text-sm font-semibold text-white hover:brightness-95 transition shadow-sm shrink-0"
-        >
-          <Plus size={15} /> Nouvelle dépense
-        </button>
-      </div>
-
-      {!qDepenses.isLoading && depenses.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <KpiMini
-            label="Total dépenses"
-            value={`${kpis.total.toLocaleString('fr-FR')} XOF`}
-            icon={<TrendingDown size={16} className="text-[var(--ut-orange)]" />}
-            color="bg-orange-100 dark:bg-[var(--ut-orange)]/15"
-          />
-          <KpiMini
-            label="Payées"
-            value={`${kpis.payees} dépense${kpis.payees > 1 ? 's' : ''}`}
-            icon={<CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" />}
-            color="bg-emerald-100 dark:bg-emerald-500/15"
-          />
-          <KpiMini
-            label="En attente"
-            value={`${kpis.enAttente} dépense${kpis.enAttente > 1 ? 's' : ''}`}
-            icon={<Clock size={16} className="text-amber-600 dark:text-amber-400" />}
-            color="bg-amber-100 dark:bg-amber-500/15"
-          />
-        </div>
+      {q.isError ? <LoadError what="les dépenses" onRetry={() => q.refetch()} /> : (
+        <CarteListe titre="Liste des dépenses" n={q.isLoading ? undefined : p.total ?? 0}
+          actions={<BoutonListe principal Icone={Plus} onClick={() => setForm({ depense: null })}>Nouvelle dépense</BoutonListe>}>
+          {vierge ? (
+            <VideListe Icone={TrendingDown} titre="Aucune dépense pour le moment." texte="Le prix d'achat des billets et assurances s'ajoute tout seul. Notez ici le loyer, les salaires et les autres frais."
+              actions={<BoutonListe principal Icone={Plus} onClick={() => setForm({ depense: null })}>Nouvelle dépense</BoutonListe>} />
+          ) : <>
+            <OngletsListe label="Règlement" onglets={onglets} />
+            <BarreListe nbFiltres={nbFiltres} onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
+              recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Libellé, fournisseur ou référence" />}
+              filtres={<>
+                <ChampChoix label="Catégorie" value={categorie} onChange={(x) => { setCategorie(x.target.value); setPage(1) }}>
+                  <option value="">Toutes les catégories</option>
+                  {categoriesVues.map((c) => <option key={c} value={c}>{CATEGORIES[c].label} ({parCategorie[c] ?? 0})</option>)}
+                </ChampChoix>
+                <DateFiltre label="Du" value={du} max={au || undefined} onChange={(v) => { setDu(v); setPage(1) }} />
+                <DateFiltre label="Au" value={au} min={du || undefined} onChange={(v) => { setAu(v); setPage(1) }} />
+              </>} />
+            {!q.isLoading && rows.length === 0 ? (
+              <VideListe Icone={TrendingDown} titre="Aucune dépense ne correspond." texte="Essayez un autre mot, ou retirez des filtres."
+                actions={<BoutonListe onClick={() => { r.effacer(); setCategorie(''); setStatut(''); setDu(''); setAu(''); setPage(1) }}>Effacer les filtres</BoutonListe>} />
+            ) : (
+              <Tableau label="Dépenses" colonnes={colonnes} lignes={rows} cleLigne={(d) => d.id} chargement={q.isLoading} attente={q.isFetching && q.isPlaceholderData}
+                onLigne={(d) => setForm({ depense: d })} actions={actionsLigne} />
+            )}
+            <PiedListe page={p.page} lastPage={p.lastPage} total={p.total ?? 0} perPage={parPage} onPage={setPage} onParPage={(n) => { setParPage(n); setPage(1) }} />
+          </>}
+        </CarteListe>
       )}
 
-      <div className="rounded-2xl border border-black/[0.05] dark:border-white/[0.07] bg-white dark:bg-[#151d2e] p-4 space-y-3 shadow-sm">
-        <div className="relative">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            className="w-full rounded-xl border border-black/10 dark:border-white/10 bg-gray-50 dark:bg-white/[0.04] pl-9 pr-9 py-1.5 text-sm placeholder-gray-400 dark:placeholder-gray-600 focus:outline-none focus:border-[var(--ut-orange)] focus:ring-2 focus:ring-[var(--ut-orange)]/20 transition-all"
-            placeholder="Rechercher (libellé, fournisseur, référence)"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-          />
-          {search ? (
-            <button
-              onClick={() => { setSearch(''); setPage(1) }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-            >
-              <X size={14} />
-            </button>
-          ) : qDepenses.isFetching && !qDepenses.isLoading ? (
-            <Loader2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-gray-400 pointer-events-none" />
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => { setFCat(''); setPage(1) }}
-            className={cx(
-              'px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all',
-              fCat === ''
-                ? '!bg-gray-900 !border-gray-900 !text-white dark:!bg-white dark:!border-white dark:!text-gray-900'
-                : 'border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-black/20',
-            )}
-          >
-            Toutes
-          </button>
-          {CAT_KEYS.map((key) => {
-            const conf = CAT_CONFIG[key]
-            const CatIcon = conf.icon
-            const isActive = fCat === key
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => { setFCat(isActive ? '' : key); setPage(1) }}
-                className={cx(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all',
-                  isActive
-                    ? cx(conf.badge, 'border-transparent')
-                    : 'border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-black/20 dark:hover:border-white/20',
-                )}
-              >
-                <CatIcon size={12} />
-                {conf.label}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {[
-            { value: '' as const, label: 'Tous statuts' },
-            { value: 'paye' as const, label: 'Payées', cls: 'data-[active=true]:bg-emerald-500 data-[active=true]:border-emerald-500 data-[active=true]:text-white' },
-            { value: 'en_attente' as const, label: 'En attente', cls: 'data-[active=true]:bg-amber-500 data-[active=true]:border-amber-500 data-[active=true]:text-white' },
-          ].map((pill) => (
-            <button
-              key={pill.value}
-              type="button"
-              data-active={fStatut === pill.value ? 'true' : 'false'}
-              onClick={() => { setFStatut(pill.value); setPage(1) }}
-              className={cx(
-                'px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all',
-                'border-black/10 dark:border-white/10 text-gray-600 dark:text-gray-400 hover:border-black/20',
-                fStatut === pill.value && pill.value === ''
-                  ? '!bg-gray-900 !border-gray-900 !text-white dark:!bg-white dark:!border-white dark:!text-gray-900'
-                  : '',
-                pill.value === 'paye' && fStatut === 'paye'
-                  ? '!bg-emerald-500 !border-emerald-500 !text-white'
-                  : '',
-                pill.value === 'en_attente' && fStatut === 'en_attente'
-                  ? '!bg-amber-500 !border-amber-500 !text-white'
-                  : '',
-              )}
-            >
-              {pill.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <DatePickerInput
-            label="Date de début"
-            value={fFrom}
-            onChange={(v) => { setFFrom(v); setPage(1) }}
-            placeholder="Toutes les dates"
-          />
-          <DatePickerInput
-            label="Date de fin"
-            value={fTo}
-            onChange={(v) => { setFTo(v); setPage(1) }}
-            placeholder="Toutes les dates"
-          />
-        </div>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 transition-colors"
-          >
-            <X size={13} /> Effacer filtres
-          </button>
-        )}
-      </div>
-
-      <div className="rounded-xl border border-black/[0.05] dark:border-white/[0.07] bg-white dark:bg-[#151d2e] shadow-sm overflow-hidden">
-        <div className="hidden sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_72px] md:grid-cols-[minmax(0,2fr)_100px_minmax(0,1fr)_minmax(0,1fr)_72px] items-center gap-3 px-4 py-2 border-b border-black/[0.04] dark:border-white/[0.05] bg-gray-50/80 dark:bg-white/[0.02] border-l-[3px] border-l-transparent">
-          <span className="text-[10px] font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-wider">Dépense</span>
-          <span className="hidden md:inline text-[10px] font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-wider text-center">Date</span>
-          <span className="hidden md:inline text-[10px] font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-wider text-center">Montant</span>
-          <span className="text-[10px] font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-wider text-center">Statut</span>
-          <span className="text-[10px] font-semibold text-gray-400 dark:text-gray-600 uppercase tracking-wider text-center">Actions</span>
-        </div>
-
-        {qDepenses.isLoading ? (
-          <div>
-            {Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
-          </div>
-        ) : pageItems.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center px-5">
-            <div className="h-14 w-14 rounded-2xl bg-gray-100 dark:bg-white/[0.05] flex items-center justify-center mb-4">
-              <Receipt size={22} className="text-gray-300 dark:text-gray-600" />
-            </div>
-            <div className="text-base font-semibold text-gray-500 dark:text-gray-400">Aucune dépense trouvée</div>
-            <div className="text-sm text-gray-400 dark:text-gray-600 mt-1 mb-4">
-              {hasFilters ? 'Essayez de modifier vos filtres' : 'Commencez par enregistrer une dépense'}
-            </div>
-            {hasFilters ? (
-              <button
-                onClick={clearFilters}
-                className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/10 px-3 py-1.5 text-sm font-medium hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
-              >
-                <X size={14} /> Effacer les filtres
-              </button>
-            ) : (
-              <button
-                onClick={openCreate}
-                className="inline-flex whitespace-nowrap items-center gap-2 rounded-xl bg-[var(--ut-orange)] px-3 py-1.5 text-sm font-semibold text-white hover:brightness-95 transition"
-              >
-                <Plus size={15} /> Nouvelle dépense
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="divide-y divide-black/[0.04] dark:divide-white/[0.04]">
-            {pageItems.map((d) => {
-              const cat = CAT_CONFIG[d.categorie] ?? CAT_CONFIG.autre
-              const CatIcon = cat.icon
-              const statutBadge = d.statut === 'paye'
-                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
-                : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300'
-              const statutDot = d.statut === 'paye' ? 'bg-emerald-400' : 'bg-amber-400'
-              const statutLabel = d.statut === 'paye' ? 'Payé' : 'En attente'
-
-              const actions = [
-                { label: 'Voir', icon: <Eye size={15} />, onClick: () => openDetails(d) },
-                { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => openEdit(d) },
-                { label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => { setConfirmId(d.id); setConfirmName(d.libelle) } },
-              ]
-
-              return (
-                <div
-                  key={d.id}
-                  className={cx(
-                    'group flex flex-col sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_72px] md:grid-cols-[minmax(0,2fr)_100px_minmax(0,1fr)_minmax(0,1fr)_72px] sm:items-center gap-1 sm:gap-3 px-3 sm:px-4 py-2.5 sm:py-2',
-                    'hover:bg-gray-50/80 dark:hover:bg-white/[0.025] transition-colors cursor-pointer',
-                    'border-l-[3px]', cat.accent,
-                  )}
-                  onClick={() => openDetails(d)}
-                >
-                  {/* Cell 1 : Avatar + libellé (+ actions inline mobile) */}
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={cx('h-7 w-7 shrink-0 rounded-full flex items-center justify-center', cat.iconBg)}>
-                      <CatIcon size={14} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate" title={d.libelle}>
-                        {d.libelle}
-                      </div>
-                      <div className="text-[11px] text-gray-400 dark:text-gray-500 truncate">
-                        {d.fournisseur_nom ? d.fournisseur_nom : d.reference ? `Réf: ${d.reference}` : cat.label}
-                      </div>
-                    </div>
-                    {/* Actions sur mobile */}
-                    <div onClick={(e) => e.stopPropagation()} className="flex sm:hidden shrink-0 -mr-1">
-                      <ActionsMenu items={actions} />
-                    </div>
-                  </div>
-
-                  {/* Cell 2 : Date (md+) */}
-                  <div className="hidden md:flex items-center justify-center text-sm text-gray-600 dark:text-gray-300 tabular-nums">
-                    {safeDate(d.date_depense)}
-                  </div>
-
-                  {/* Cell 3 : Montant (md+) */}
-                  <div className="hidden md:flex items-center justify-center gap-1">
-                    <span className="text-sm font-bold text-gray-900 dark:text-gray-100 tabular-nums">
-                      {Number(d.montant || 0).toLocaleString('fr-FR')}
-                    </span>
-                    <span className="text-[10px] font-normal text-gray-400">XOF</span>
-                  </div>
-
-                  {/* Cell 4 : Statut (sm+) */}
-                  <div className="hidden sm:flex items-center justify-center">
-                    <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap', statutBadge)}>
-                      <span className={cx('h-1 w-1 rounded-full shrink-0', statutDot)} />
-                      {statutLabel}
-                    </span>
-                  </div>
-
-                  {/* Mobile summary (xs only) */}
-                  <div className="flex sm:hidden flex-wrap items-center justify-between gap-2 pl-9">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold', statutBadge)}>
-                        <span className={cx('h-1 w-1 rounded-full', statutDot)} />
-                        {statutLabel}
-                      </span>
-                      <span className="text-[10px] text-gray-400 tabular-nums">{safeDate(d.date_depense)}</span>
-                    </div>
-                    <span className="text-sm font-bold text-gray-900 dark:text-gray-100 tabular-nums shrink-0">
-                      {Number(d.montant || 0).toLocaleString('fr-FR')} <span className="text-[10px] font-normal text-gray-400">XOF</span>
-                    </span>
-                  </div>
-
-                  {/* Cell 5 : Actions (sm+) */}
-                  <div onClick={(e) => e.stopPropagation()} className="hidden sm:flex justify-center">
-                    <ActionsMenu items={actions} />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      <Pagination page={page} lastPage={lastPage} total={total} perPage={perPage} onPage={setPage} />
-
-      <Modal
-        open={formOpen}
-        onClose={() => { setFormOpen(false); setEditing(null) }}
-        title={editing ? 'Modifier la dépense' : 'Nouvelle dépense'}
-        widthClass="max-w-2xl"
-      >
-        <DepensesForm
-          defaultValues={
-            editing
-              ? {
-                  date_depense: editing.date_depense,
-                  categorie: editing.categorie,
-                  libelle: editing.libelle,
-                  fournisseur_nom: editing.fournisseur_nom ?? undefined,
-                  reference: editing.reference ?? undefined,
-                  montant: Number(editing.montant || 0),
-                  mode_paiement: editing.mode_paiement ?? undefined,
-                  statut: editing.statut,
-                  reservation_id: editing.reservation_id ?? undefined,
-                  notes: editing.notes ?? undefined,
-                }
-              : undefined
-          }
-          submitting={mCreate.isPending || mUpdate.isPending}
-          onCancel={() => { setFormOpen(false); setEditing(null) }}
-          onSubmit={(vals) => {
-            if (editing) mUpdate.mutate({ id: editing.id, vals })
-            else mCreate.mutate(vals)
-          }}
-        />
+      <Modal open={!!form} onClose={() => setForm(null)} title={form?.depense ? (estAutomatique(form.depense) ? "Règlement de l'achat" : 'Modifier la dépense') : 'Nouvelle dépense'} widthClass="max-w-xl">
+        {form?.depense?.createur && <div className="mb-4"><LigneCreateur createur={form.depense.createur} le={form.depense.created_at} verbe="Ajoutée" /></div>}
+        {form && <DepenseForm key={form.depense?.id ?? 'nouvelle'} depense={form.depense} onDone={() => setForm(null)} onCancel={() => setForm(null)} />}
       </Modal>
-
-      <Modal
-        open={detailsOpen}
-        onClose={() => { setDetailsOpen(false); setViewing(null) }}
-        title="Détails de la dépense"
-        widthClass="max-w-2xl"
-      >
-        {viewing && (
-          <DepenseDetails
-            depense={viewing}
-            onEdit={() => openEdit(viewing)}
-          />
-        )}
-      </Modal>
-
       <ConfirmDialog
-        open={confirmId !== null}
-        title="Supprimer la dépense ?"
-        message="Cette action est définitive et irréversible."
-        itemName={confirmName}
-        onCancel={() => { setConfirmId(null); setConfirmName(undefined) }}
-        onConfirm={() => { if (confirmId != null) mDelete.mutate(confirmId); setConfirmName(undefined) }}
+        open={!!supprimer}
+        title="Supprimer cette dépense ?"
+        message={supprimer ? `${supprimer.libelle} : ${money(supprimer.montant)}.` : ''}
+        onCancel={() => setSupprimer(null)}
+        onConfirm={() => { const id = supprimer?.id; setSupprimer(null); if (id) mSupprimer.mutate(id) }}
       />
     </div>
   )
