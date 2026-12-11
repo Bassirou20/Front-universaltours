@@ -33,7 +33,7 @@ import photoOumrah from '../../assets/accueil/oumrah.webp' // photo-169359061456
 // ─── Couleurs (charte Hironda) ───────────────────────────────────────────────
 // Texte #1a1916, texte courant #555450, petit texte #6f6e69 (lisible sur blanc).
 // Orange vif #F07A1C pour le décor ; boutons à l'orange foncé (#BF570F à #A84B0B),
-// assez sombre pour un texte blanc lisible. Marine #052468, ciel #3CC5F6.
+// assez sombre pour un texte blanc lisible. Marine #052468, bleu du logo #265EF2.
 const ORANGE_TEXTE = 'text-[#A84B0B]'
 
 const sxOrange: SxProps<Theme> = {
@@ -242,7 +242,7 @@ function ToastMobile({ icon, ton, titre, sous, delay }: { icon: ReactNode; ton: 
       className="flex items-center gap-2.5 bg-white border border-black/[0.08] rounded-xl px-3 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.10)] opacity-0 animate-fade-in-up"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${ton === 'vert' ? 'bg-emerald-100 text-emerald-700' : 'bg-sky-100 text-sky-700'}`}>{icon}</span>
+      <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${ton === 'vert' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}`}>{icon}</span>
       <span className="leading-tight min-w-0">
         <span className="block text-[12.5px] font-semibold text-[#1a1916]">{titre}</span>
         <span className="block text-[12px] text-[#6f6e69] mt-px truncate">{sous}</span>
@@ -436,7 +436,7 @@ export default function HomePage() {
           {/* En haut à gauche : un dossier client */}
           <FloatCard className="hidden lg:block absolute top-[160px] left-[2%] xl:left-[8%]" floatDelay="0.8s" delay={600}>
             <div className="flex items-center gap-2.5 bg-gradient-to-br from-[#e6f7fe] to-[#fff1e6] rounded-2xl pl-3 pr-4 py-2.5 border border-white">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#3CC5F6] to-[#052468] flex items-center justify-center text-white font-bold text-sm">FD</div>
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#265EF2] to-[#052468] flex items-center justify-center text-white font-bold text-sm">FD</div>
               <div className="leading-tight">
                 <div className="text-[12.5px] font-bold text-[#1a1916]">Fatou Diop</div>
                 <div className="mt-1 text-[11px] text-[#555450] flex items-center gap-1.5">
@@ -454,7 +454,7 @@ export default function HomePage() {
               <div className="flex items-center -space-x-2 mb-2">
                 {[
                   { bg: 'bg-[#052468]', t: 'AD' },
-                  { bg: 'bg-sky-600', t: 'FN' },
+                  { bg: 'bg-blue-600', t: 'FN' },
                   { bg: 'bg-[#B9540D]', t: 'MS' },
                   { bg: 'bg-emerald-600', t: 'AS' },
                 ].map((a) => (
@@ -473,7 +473,7 @@ export default function HomePage() {
           <FloatCard className="hidden lg:block absolute top-[340px] left-[2%] xl:left-[5%]" floatDelay="0.4s" delay={900}>
             <div className="bg-white rounded-2xl p-4 border border-black/[0.06] w-[230px]">
               <div className="flex items-center gap-1.5 mb-2">
-                <CalendarCheck size={13} className="text-sky-600" />
+                <CalendarCheck size={13} className="text-blue-600" />
                 <span className="text-[11.5px] font-semibold text-[#1a1916]">Ventes du mois</span>
               </div>
               <div className="flex items-baseline gap-1.5 mb-2.5">
@@ -485,7 +485,7 @@ export default function HomePage() {
                   <path d="M 10 55 A 50 50 0 0 1 110 55" fill="none" stroke="#f1f5f9" strokeWidth="10" strokeLinecap="round" />
                   <path d="M 10 55 A 50 50 0 0 1 73 11" fill="none" stroke="#F07A1C" strokeWidth="10" strokeLinecap="round" />
                   <path d="M 73 11 A 50 50 0 0 1 95 22" fill="none" stroke="#fbbf24" strokeWidth="10" strokeLinecap="round" />
-                  <path d="M 95 22 A 50 50 0 0 1 110 55" fill="none" stroke="#3CC5F6" strokeWidth="10" strokeLinecap="round" />
+                  <path d="M 95 22 A 50 50 0 0 1 110 55" fill="none" stroke="#265EF2" strokeWidth="10" strokeLinecap="round" />
                   <text x="60" y="47" textAnchor="middle" className="font-bold fill-[#1a1916]" style={{ fontSize: '15px' }}>21</text>
                   <text x="60" y="57" textAnchor="middle" className="fill-[#6f6e69]" style={{ fontSize: '7px' }}>billets d'avion</text>
                 </svg>
@@ -493,7 +493,7 @@ export default function HomePage() {
               <div className="flex items-center justify-center gap-3 mt-1 text-[9.5px] text-[#555450]">
                 <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#F07A1C]" />Avion</span>
                 <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" />Hôtel</span>
-                <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sky-400" />Voyage</span>
+                <span className="inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#265EF2]" />Voyage</span>
               </div>
             </div>
           </FloatCard>
@@ -501,7 +501,7 @@ export default function HomePage() {
           {/* Au milieu à droite : une relance WhatsApp */}
           <FloatCard className="hidden lg:block absolute top-[400px] right-[2%] xl:right-[5%]" lente floatDelay="0.6s" delay={1050}>
             <div className="flex items-center gap-3 bg-white rounded-2xl px-4 py-3 border border-black/[0.06]">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 to-sky-600 flex items-center justify-center text-white font-bold text-sm">AS</div>
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-bold text-sm">AS</div>
               <div className="leading-tight">
                 <div className="text-[12.5px] font-bold text-[#1a1916]">Aminata Sarr</div>
                 <div className="text-[11px] text-[#6f6e69]">Reste 150 000 XOF</div>
@@ -510,7 +510,7 @@ export default function HomePage() {
                 <div className="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center">
                   <svg viewBox="0 0 24 24" width="13" height="13" className="fill-emerald-700"><path d={WHATSAPP_PATH} /></svg>
                 </div>
-                <div className="w-7 h-7 rounded-full bg-sky-100 flex items-center justify-center"><Phone size={12} className="text-sky-700" /></div>
+                <div className="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center"><Phone size={12} className="text-blue-700" /></div>
               </div>
             </div>
           </FloatCard>
@@ -779,7 +779,7 @@ export default function HomePage() {
         <div className="absolute inset-0 -z-10 animate-gradient-pan" aria-hidden="true"
           style={{ backgroundImage: 'linear-gradient(135deg, #052468 0%, #0b3aa3 35%, #1a3a8c 60%, #052468 100%)', backgroundSize: '200% 200%' }} />
         <div className="absolute top-1/4 left-[10%] w-64 h-64 rounded-full bg-[#F07A1C]/20 blur-3xl animate-float-slow -z-10" aria-hidden="true" />
-        <div className="absolute bottom-1/4 right-[10%] w-72 h-72 rounded-full bg-[#3CC5F6]/15 blur-3xl animate-float -z-10" style={{ animationDelay: '3s' }} aria-hidden="true" />
+        <div className="absolute bottom-1/4 right-[10%] w-72 h-72 rounded-full bg-[#265EF2]/15 blur-3xl animate-float -z-10" style={{ animationDelay: '3s' }} aria-hidden="true" />
 
         <div className="max-w-[1120px] mx-auto relative">
           <h2 className="text-[30px] sm:text-[44px] font-light tracking-[-0.025em] leading-[1.1] text-white max-w-[660px] mx-auto mb-4">

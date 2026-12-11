@@ -182,7 +182,7 @@ export default function UsersPage() {
         <span className="flex min-w-0 items-center gap-3">
           {m.photo_url
             ? <img src={m.photo_url} alt="" aria-hidden className="h-9 w-9 shrink-0 rounded-full object-cover" loading="lazy" />
-            : <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-xs font-bold text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]">{initiales(m)}</span>}
+            : <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-xs font-bold text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">{initiales(m)}</span>}
           <span className="min-w-0">
             <span className="block max-w-[20rem] truncate font-semibold text-gray-900 dark:text-gray-100">{fullName(m) || m.email}{soi(m) && <span className="font-normal text-gray-500 dark:text-gray-400"> (vous)</span>}</span>
             <span className="block max-w-[20rem] truncate text-xs text-gray-500 dark:text-gray-400">{m.email}</span>

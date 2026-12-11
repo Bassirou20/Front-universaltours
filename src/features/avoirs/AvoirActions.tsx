@@ -122,7 +122,7 @@ export function AvoirDetailModal({ id, isAdmin, onClose, onEdit, onDelete, onUse
             <LigneInfo label="Solde après l’opération"><span className="tabular-nums">{money(a.solde_apres)}</span></LigneInfo>
             {a.facture && (
               <LigneInfo label="Facture réglée">
-                <button type="button" className="inline-flex min-h-9 items-center gap-1 font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)] sm:min-h-0"
+                <button type="button" className="inline-flex min-h-9 items-center gap-1 font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)] sm:min-h-0"
                   onClick={() => { onClose(); navigate(`/factures?voir=${a.facture!.id}`) }}>
                   {a.facture.numero || `#${a.facture.id}`} <ExternalLink size={14} />
                 </button>

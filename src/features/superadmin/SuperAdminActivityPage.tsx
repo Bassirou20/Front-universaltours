@@ -25,7 +25,7 @@ type Log = {
 
 const ACTIONS: { value: string; label: string; tone: string }[] = [
   { value: 'created', label: 'Création', tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
-  { value: 'updated', label: 'Modification', tone: 'bg-[#3CC5F6]/15 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]' },
+  { value: 'updated', label: 'Modification', tone: 'bg-[#265EF2]/15 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]' },
   { value: 'deleted', label: 'Suppression', tone: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
   { value: 'login', label: 'Connexion', tone: 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-gray-200' },
   { value: 'logout', label: 'Déconnexion', tone: 'bg-gray-100 text-gray-600 dark:bg-white/[0.06] dark:text-gray-300' },

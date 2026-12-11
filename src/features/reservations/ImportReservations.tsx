@@ -78,7 +78,7 @@ export function ImportReservations({ onClose }: { onClose: () => void }) {
               <CheckCircle2 size={30} />
             </span>
             <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{pluriel(res.nouvelles, 'vente')} {res.nouvelles > 1 ? 'importées' : 'importée'}</p>
-            {(res.visas ?? 0) > 0 && <p className="text-sm text-gray-600 dark:text-gray-300">Dont {pluriel(res.visas ?? 0, 'visa')}, {(res.visas ?? 0) > 1 ? 'rangés' : 'rangé'} dans <Link to="/visas" onClick={onClose} className="font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)]">Demandes de visa</Link>.</p>}
+            {(res.visas ?? 0) > 0 && <p className="text-sm text-gray-600 dark:text-gray-300">Dont {pluriel(res.visas ?? 0, 'visa')}, {(res.visas ?? 0) > 1 ? 'rangés' : 'rangé'} dans <Link to="/visas" onClick={onClose} className="font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">Demandes de visa</Link>.</p>}
             <p className="text-sm text-gray-600 dark:text-gray-300">{res.connues > 0 ? `${pluriel(res.connues, 'vente')} déjà dans l'application, laissées telles quelles. ` : ''}{res.a_verifier.length > 0 ? `${pluriel(res.a_verifier.length, 'ligne')} à saisir à la main.` : ''}</p>
           </div>
           {res.nouvelles > 0 && (
@@ -156,7 +156,7 @@ export function ImportReservations({ onClose }: { onClose: () => void }) {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{l.client}{l.voyageur ? ` pour ${l.voyageur}` : ''}</p>
                       <p className="text-gray-500 dark:text-gray-400">{[l.date ? dateFr(l.date) : 'date ?', l.libelle, l.pnr].filter(Boolean).join(', ')}</p>
-                      {l.type === 'evisa' && l.etat === 'nouvelle' && <p className="font-medium text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">Ira dans Demandes de visa</p>}
+                      {l.type === 'evisa' && l.etat === 'nouvelle' && <p className="font-medium text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">Ira dans Demandes de visa</p>}
                       {l.indication && <p className="text-gray-500 dark:text-gray-400">Paiement noté : {l.indication}</p>}
                     </div>
                     <div className="shrink-0 space-y-1 text-right">

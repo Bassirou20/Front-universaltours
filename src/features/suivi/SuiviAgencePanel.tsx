@@ -243,7 +243,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
                 <ul className="mb-3 divide-y divide-[#052468]/[0.07] rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]">
                   {s.documents.map((d) => (
                     <li key={d.id} className="flex items-center gap-3 py-1.5 pl-3 pr-1.5">
-                      <FileText size={18} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" />
+                      <FileText size={18} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">{d.label || CATEGORIES.find((c) => c.value === d.categorie)?.label || 'Document'}</span>
                         <span className="block truncate text-[0.8rem] text-gray-500 dark:text-gray-400">{d.original_name}</span>

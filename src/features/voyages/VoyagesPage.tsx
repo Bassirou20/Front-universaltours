@@ -67,11 +67,11 @@ export default function VoyagesPage() {
           actions={<BoutonListe principal Icone={Plus} onClick={() => setForm(true)}>Nouveau voyage</BoutonListe>}>
           {vierge ? (
             <div className="py-6 text-center">
-              <span aria-hidden className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]"><Compass size={22} /></span>
+              <span aria-hidden className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]"><Compass size={22} /></span>
               <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Aucun voyage pour le moment.</p>
               <ol className="mx-auto mt-5 grid max-w-2xl gap-3 text-left sm:grid-cols-3">
                 {[['1', 'Créez le voyage', 'Son nom, ses tarifs et ce qui est inclus.'], ['2', 'Ajoutez les dates', 'Avec le nombre de places, une fois ou chaque semaine.'], ['3', 'Inscrivez vos clients', 'La place, la facture et le reste à payer se suivent seuls.']].map(([n, t, d]) => (
-                  <li key={n} className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] p-3"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-sky)] dark:text-[#052468] text-xs font-bold">{n}</span><span className="mt-2 block text-sm font-semibold text-gray-900 dark:text-gray-100">{t}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{d}</span></li>
+                  <li key={n} className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] p-3"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468] text-xs font-bold">{n}</span><span className="mt-2 block text-sm font-semibold text-gray-900 dark:text-gray-100">{t}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{d}</span></li>
                 ))}
               </ol>
               <div className="mt-5"><BoutonListe principal Icone={Plus} onClick={() => setForm(true)}>Créer le premier voyage</BoutonListe></div>
@@ -87,7 +87,7 @@ export default function VoyagesPage() {
               <div className={cx('grid gap-3 sm:grid-cols-2 xl:grid-cols-3 transition-opacity', q.isFetching && q.isPlaceholderData && 'opacity-60')}>
                 {rows.map((v) => (
                   <button key={v.id} type="button" onClick={() => navigate(`/voyages/${v.id}`)}
-                    className={cx('flex flex-col gap-3 rounded-xl border border-black/[0.08] bg-white p-4 text-left transition-colors hover:border-[#3CC5F6]/70 hover:bg-[#052468]/[0.015] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-sky)] dark:border-white/10 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]', !v.actif && 'opacity-60')}>
+                    className={cx('flex flex-col gap-3 rounded-xl border border-black/[0.08] bg-white p-4 text-left transition-colors hover:border-[#265EF2]/70 hover:bg-[#052468]/[0.015] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)] dark:border-white/10 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]', !v.actif && 'opacity-60')}>
                     <div className="flex items-start gap-3">
                       {v.affiche_id && <AfficheImage id={v.affiche_id} alt="" className="w-14 h-[70px] shrink-0 object-cover rounded-lg border border-black/[0.06] dark:border-white/[0.1]" />}
                       <div className="min-w-0 flex-1">

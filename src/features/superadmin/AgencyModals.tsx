@@ -92,7 +92,7 @@ export function ExtendModal({ agency, onClose }: { agency: Agency | null; onClos
 
             <LignesInfos>
               <LigneInfo label="Échéance actuelle">{echeanceActuelle ? echeanceActuelle.toLocaleDateString('fr-FR') : 'Aucune'}</LigneInfo>
-              <LigneInfo label="Nouvelle échéance" className="!text-[var(--ut-navy)] dark:!text-[var(--ut-sky)]">{nouvelleEcheance?.toLocaleDateString('fr-FR')}</LigneInfo>
+              <LigneInfo label="Nouvelle échéance" className="!text-[var(--ut-navy)] dark:!text-[var(--ut-bleu)]">{nouvelleEcheance?.toLocaleDateString('fr-FR')}</LigneInfo>
             </LignesInfos>
 
             <Champ label="Note" Icone={StickyNote} maxLength={500} placeholder="Ex. virement du 12/11, réf. 4521" value={note} onChange={setNote} aide="Facultatif." />
@@ -209,7 +209,7 @@ export function SecretModal({ secret, onClose }: { secret: Secret | null; onClos
               <div className="flex items-center justify-between gap-3 px-4 py-1.5 text-sm">
                 <dt className="inline-flex shrink-0 items-center gap-1.5 text-gray-500 dark:text-gray-400"><KeyRound size={16} /> Mot de passe</dt>
                 <dd className="flex items-center gap-1">
-                  <code className="select-all font-mono text-base font-bold text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">{secret.password}</code>
+                  <code className="select-all font-mono text-base font-bold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">{secret.password}</code>
                   <IconButton onClick={() => copier('mdp')} aria-label="Copier le mot de passe" sx={{ mr: -1 }}>
                     {copie === 'mdp' ? <CheckCircle2 size={20} className="text-emerald-600" /> : <Copy size={20} />}
                   </IconButton>

@@ -171,14 +171,14 @@ export const rangee = 'flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-w
 export const titreCarte = 'text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white'
 export const chip = (active: boolean) => cx(
   'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-9 sm:min-h-0',
-  active ? 'bg-[var(--ut-navy)] text-white border-transparent dark:bg-[var(--ut-sky)] dark:text-[#052468]'
+  active ? 'bg-[var(--ut-navy)] text-white border-transparent dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
     : 'border-black/[0.08] dark:border-white/[0.12] text-gray-600 dark:text-gray-300 hover:bg-black/[0.03] dark:hover:bg-white/[0.05]')
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap'
 const VERT = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
 const AMBRE = 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200'
 const ROUGE = 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300'
 const GRIS = 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300'
-const CIEL = 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]'
+const MARINE_DOUX = 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]'
 
 export function SkeletonListe({ rows = 6 }: { rows?: number }) {
   return (
@@ -194,7 +194,7 @@ export function SkeletonListe({ rows = 6 }: { rows?: number }) {
 }
 
 export function Categorie({ nom }: { nom: string }) {
-  return <span className={cx(pill, CIEL)}>{nom}</span>
+  return <span className={cx(pill, MARINE_DOUX)}>{nom}</span>
 }
 
 export function InscriptionBadge({ statut }: { statut: InscriptionStatut }) {
@@ -221,7 +221,7 @@ export function DepartBadge({ d }: { d: Pick<Depart, 'statut' | 'passe' | 'resta
   const [t, l] = d.statut === 'annule' ? [ROUGE, 'Annulé'] : d.passe ? [GRIS, 'Passé'] : d.statut === 'ferme' ? [GRIS, 'Fermé']
     : d.restantes === 0 ? [ROUGE, 'Complet']
       : d.restantes !== null && d.places && d.restantes <= Math.max(2, d.places * 0.1) ? [AMBRE, 'Presque complet']
-        : d.prive ? [CIEL, 'Date privée'] : [VERT, 'Ouvert']
+        : d.prive ? [MARINE_DOUX, 'Date privée'] : [VERT, 'Ouvert']
   return <span className={cx(pill, t)}>{l}</span>
 }
 

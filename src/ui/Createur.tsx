@@ -22,7 +22,7 @@ export function Portrait({ membre, taille = 20 }: { membre: Createur; taille?: n
   const style = { width: taille, height: taille, fontSize: Math.max(9, Math.round(taille * 0.42)) }
   return membre.photo_url
     ? <img src={membre.photo_url} alt="" aria-hidden className="shrink-0 rounded-full object-cover" style={style} loading="lazy" />
-    : <span aria-hidden style={style} className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.08] font-bold text-[var(--ut-navy)] dark:bg-white/[0.1] dark:text-[var(--ut-sky)]">{initialesDe(membre)}</span>
+    : <span aria-hidden style={style} className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.08] font-bold text-[var(--ut-navy)] dark:bg-white/[0.1] dark:text-[var(--ut-bleu)]">{initialesDe(membre)}</span>
 }
 
 /** Sur une fiche : « Créé par Moussa Ndiaye le 8 déc. ». Rien quand on ne le sait pas. */

@@ -107,7 +107,7 @@ export default function SuperAdminAnnouncementsPage() {
                 {body.trim() ? body.trim().slice(0, 280) + (body.trim().length > 280 ? '…' : '') : 'Le message apparaîtra ici.'}
               </p>
               {url.trim() && (
-                <span className="mt-1.5 inline-flex items-center gap-1 text-[0.8rem] font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">
+                <span className="mt-1.5 inline-flex items-center gap-1 text-[0.8rem] font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">
                   {ctaLabel.trim() || 'Ouvrir'} <ExternalLink size={14} />
                 </span>
               )}

@@ -97,7 +97,7 @@ export default function FournisseursPage() {
       cle: 'nom', titre: 'Fournisseur', align: 'left', mobile: 'titre',
       rendu: (f) => (
         <span className="flex min-w-0 items-center gap-3">
-          <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]"><Truck size={16} /></span>
+          <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]"><Truck size={16} /></span>
           <span className="min-w-0">
             <span className="block font-semibold text-gray-900 dark:text-gray-100">{f.nom}</span>
             {f.description && <span className="block max-w-[18rem] truncate text-xs text-gray-500 dark:text-gray-400">{f.description}</span>}

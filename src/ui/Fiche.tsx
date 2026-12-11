@@ -12,7 +12,7 @@ import { cx } from '../lib/helpers'
 /* ─── En-tête ───────────────────────────────────────────────────────── */
 
 /** Bouton « Plus d'actions » d'un en-tête de fiche, accordé aux boutons à contour Material. */
-export const menuFiche = 'inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#052468]/25 text-[var(--ut-navy)] hover:bg-[#052468]/[0.04] dark:border-white/20 dark:text-[var(--ut-sky)] dark:hover:bg-white/[0.05]'
+export const menuFiche = 'inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-[#052468]/25 text-[var(--ut-navy)] hover:bg-[#052468]/[0.04] dark:border-white/20 dark:text-[var(--ut-bleu)] dark:hover:bg-white/[0.05]'
 
 /** Avatar (initiales ou icône), nom, une ligne de contexte, et les boutons à droite. */
 export function EnteteFiche({ initiales, Icone, titre, sousTitre, actions, niveau = 3 }: {
@@ -45,7 +45,7 @@ export function EnteteFiche({ initiales, Icone, titre, sousTitre, actions, nivea
 /* ─── Chiffres clés ─────────────────────────────────────────────────── */
 
 const TONS = {
-  neutre: { valeur: 'text-gray-900 dark:text-gray-100', icone: 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]' },
+  neutre: { valeur: 'text-gray-900 dark:text-gray-100', icone: 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]' },
   alerte: { valeur: 'text-[var(--ut-orange-texte)] dark:text-[#fdba74]', icone: 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)] dark:text-[#fdba74]' },
   ok: { valeur: 'text-emerald-700 dark:text-emerald-300', icone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
 } as const
@@ -90,7 +90,7 @@ export function SectionFiche({ titre, Icone, actions, children, sansMarge, class
   return (
     <section className={cx('min-w-0 overflow-hidden rounded-xl border border-[#052468]/[0.1] bg-white dark:border-white/[0.1] dark:bg-transparent', className)} aria-label={titre}>
       <header className="flex min-h-[48px] items-center gap-2 border-b border-[#052468]/[0.08] bg-[#F3F6FB] px-4 py-2 dark:border-white/[0.08] dark:bg-[#151f35]">
-        {Icone && <Icone size={18} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" />}
+        {Icone && <Icone size={18} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />}
         <h3 className="min-w-0 flex-1 truncate text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white">{titre}</h3>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </header>
@@ -124,7 +124,7 @@ export function Info({ Icone, label, valeur, copier, note, alerte, className }: 
     <div className={cx('relative min-w-0', Icone && 'pl-12', className)}>
       <dt className="text-[0.8rem] font-medium text-gray-500 dark:text-gray-400">
         {Icone && (
-          <span aria-hidden className="absolute left-0 top-0.5 inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-sky)]">
+          <span aria-hidden className="absolute left-0 top-0.5 inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]">
             <Icone size={18} />
           </span>
         )}

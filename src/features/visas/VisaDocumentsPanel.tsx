@@ -136,7 +136,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
             <ul className="divide-y divide-[#052468]/[0.07] overflow-hidden rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]">
               {g.items.map((doc) => (
                 <li key={doc.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-                  <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-sky)]"><FileText size={18} /></span>
+                  <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]"><FileText size={18} /></span>
                   <div className="min-w-0 flex-1 basis-40">
                     <div className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{doc.label || DOC_TYPE_LABEL[doc.type]}</div>
                     <div className="truncate text-xs text-gray-500 dark:text-gray-400">

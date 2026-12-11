@@ -11,7 +11,7 @@ type Tone = 'navy' | 'green' | 'red' | 'amber' | 'orange'
 export type NotifGroupe = 'reservations' | 'paiements' | 'visas' | 'voyages' | 'compte' | 'plateforme'
 
 export const TONE_CLASS: Record<Tone, string> = {
-  navy: 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-sky)]',
+  navy: 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]',
   green: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   red: 'bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-300',
   amber: 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',

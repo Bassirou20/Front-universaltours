@@ -35,10 +35,10 @@ export default function ApercuInscription({ nomAgence }: { nomAgence: string }) 
   return (
     <div aria-hidden="true"
       className="relative hidden w-[45%] flex-col justify-center overflow-hidden bg-[#052468] px-12 py-10 text-white lg:flex"
-      style={{ background: 'radial-gradient(ellipse 900px 600px at 85% 0%, rgba(60,197,246,0.16), transparent 60%), #052468' }}>
+      style={{ background: 'radial-gradient(ellipse 900px 600px at 85% 0%, rgba(125,156,247,0.16), transparent 60%), #052468' }}>
 
       {/* Trajet d'avion en pointillés, seul décor du panneau */}
-      <svg className="pointer-events-none absolute -right-10 top-10 h-48 w-[110%] text-[#3CC5F6]/25" viewBox="0 0 600 200" fill="none" preserveAspectRatio="none">
+      <svg className="pointer-events-none absolute -right-10 top-10 h-48 w-[110%] text-[#7D9CF7]/25" viewBox="0 0 600 200" fill="none" preserveAspectRatio="none">
         <path d="M0 170 C 180 20, 420 20, 600 120" stroke="currentColor" strokeWidth="2" strokeDasharray="6 10" />
       </svg>
 
@@ -53,7 +53,7 @@ export default function ApercuInscription({ nomAgence }: { nomAgence: string }) 
         <ol className="mt-9 space-y-4">
           {ETAPES.map(([titre, texte], i) => (
             <li key={titre} className="flex items-start gap-3.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#3CC5F6]/50 text-[13px] font-bold text-[#3CC5F6]">{i + 1}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#7D9CF7]/50 text-[13px] font-bold text-[#7D9CF7]">{i + 1}</span>
               <span>
                 <span className="block text-sm font-semibold">{titre}</span>
                 <span className="block text-[13px] text-white/70">{texte}</span>

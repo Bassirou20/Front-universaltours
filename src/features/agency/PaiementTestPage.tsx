@@ -65,13 +65,13 @@ export default function PaiementTestPage() {
 
   return (
     <div className="mx-auto max-w-lg space-y-5">
-      <Link to="/agency/abonnement" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)]">
+      <Link to="/agency/abonnement" className="inline-flex items-center gap-1 text-sm font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">
         <ArrowLeft size={16} /> Abonnement
       </Link>
 
       <div>
         <h1 className="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-gray-100">
-          <CreditCard size={20} className="text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" />
+          <CreditCard size={20} className="text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />
           Paiement de test
         </h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">

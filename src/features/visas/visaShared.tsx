@@ -107,7 +107,7 @@ export const STATUT_LABEL = Object.fromEntries(STATUTS.map((s) => [s.value, s.la
 
 export const STATUT_TONE: Record<VisaStatut, string> = {
   constitution: 'bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-200',
-  depose: 'bg-[#3CC5F6]/15 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]',
+  depose: 'bg-[#265EF2]/15 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]',
   en_traitement: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
   decide: 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]',
   restitue: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
@@ -141,7 +141,7 @@ export const CHECKLIST: DocType[] = ['passeport', 'photo_identite', 'justificati
 export const DOC_STATUT_LABEL: Record<DocStatut, string> = { en_attente: 'En attente', recu: 'Reçu', valide: 'Validé', rejete: 'Rejeté' }
 export const DOC_STATUT_TONE: Record<DocStatut, string> = {
   en_attente: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
-  recu: 'bg-[#3CC5F6]/15 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]',
+  recu: 'bg-[#265EF2]/15 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]',
   valide: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   rejete: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
 }

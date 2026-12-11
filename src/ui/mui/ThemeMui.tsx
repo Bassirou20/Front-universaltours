@@ -6,8 +6,12 @@ import { alpha, createTheme, StyledEngineProvider, ThemeProvider } from '@mui/ma
 import { frFR } from '@mui/material/locale'
 
 export const MARINE = '#052468'
-export const CIEL = '#3CC5F6'
+// Bleu de l'oiseau du logo ; sa version claire sert de couleur principale en thème sombre
+export const BLEU = '#265EF2'
+export const BLEU_CLAIR = '#7D9CF7'
 export const ORANGE_FONCE = '#B9540D'
+// Titres en Raleway, texte en Open Sans (polices de l'ancienne appli Sonatel Academy)
+const TITRES = 'Raleway, "Open Sans", ui-sans-serif, system-ui, sans-serif'
 
 function useSombre() {
   const [sombre, setSombre] = useState(() => document.documentElement.classList.contains('dark'))
@@ -30,12 +34,12 @@ export function creerTheme(sombre: boolean) {
     breakpoints: { values: { xs: 0, sm: 640, md: 768, lg: 1024, xl: 1280 } },
     palette: {
       mode: sombre ? 'dark' : 'light',
-      primary: { main: sombre ? CIEL : MARINE, contrastText: sombre ? MARINE : '#fff' },
+      primary: { main: sombre ? BLEU_CLAIR : MARINE, contrastText: sombre ? MARINE : '#fff' },
       secondary: { main: ORANGE_FONCE, contrastText: '#fff' },
       success: { main: sombre ? '#34d399' : '#047857' },
       warning: { main: sombre ? '#fbbf24' : '#b45309' },
       error: { main: sombre ? '#f87171' : '#b91c1c' },
-      info: { main: sombre ? CIEL : '#0369a1' },
+      info: { main: sombre ? BLEU_CLAIR : BLEU },
       background: { default: sombre ? '#0B1220' : '#F8FAFC', paper: sombre ? '#0f172a' : '#ffffff' },
       text: { primary: sombre ? '#E5E7EB' : '#0F172A', secondary: sombre ? '#9ca3af' : '#4b5563' },
       divider: trait,
@@ -44,7 +48,8 @@ export function creerTheme(sombre: boolean) {
     typography: {
       // La racine vaut 14px sur ordinateur et 16px sur téléphone (index.css) : MUI suit.
       htmlFontSize: 14,
-      fontFamily: '"Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
+      fontFamily: '"Open Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
+      ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((v) => [v, { fontFamily: TITRES }])),
       // Texte courant à 14px comme le reste de l'application (MUI en met 16 par défaut)
       body1: { fontSize: '1rem' },
       body2: { fontSize: '0.93rem' },
@@ -70,7 +75,8 @@ export function creerTheme(sombre: boolean) {
       MuiTabs: {
         styleOverrides: {
           root: { minHeight: 46 },
-          indicator: { height: 3, borderRadius: '3px 3px 0 0' },
+          // Onglet actif au bleu du logo (version claire en thème sombre)
+          indicator: { height: 3, borderRadius: '3px 3px 0 0', backgroundColor: sombre ? BLEU_CLAIR : BLEU },
         },
       },
       MuiTab: {
@@ -78,7 +84,7 @@ export function creerTheme(sombre: boolean) {
           root: {
             minHeight: 46, minWidth: 0, padding: '10px 14px', fontWeight: 600, textTransform: 'none',
             color: sombre ? '#9ca3af' : '#4b5563',
-            '&.Mui-selected': { color: sombre ? '#fff' : MARINE },
+            '&.Mui-selected': { color: sombre ? '#fff' : BLEU },
           },
         },
       },
@@ -108,7 +114,7 @@ export function creerTheme(sombre: boolean) {
       },
       MuiTableSortLabel: {
         styleOverrides: {
-          root: { '&.Mui-active': { color: sombre ? CIEL : MARINE }, '&.Mui-active .MuiTableSortLabel-icon': { color: sombre ? CIEL : MARINE } },
+          root: { '&.Mui-active': { color: sombre ? BLEU_CLAIR : MARINE }, '&.Mui-active .MuiTableSortLabel-icon': { color: sombre ? BLEU_CLAIR : MARINE } },
         },
       },
       MuiTablePagination: {

@@ -37,7 +37,7 @@ export function CadreAuth({ children, retour = true }: { children: React.ReactNo
 
 /** En-tête de la carte : pastille d'icône, titre, phrase d'explication. */
 const TONS = {
-  marine: 'bg-[#052468] text-white dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)]',
+  marine: 'bg-[#052468] text-white dark:bg-[#7D9CF7]/15 dark:text-[var(--ut-bleu)]',
   vert: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
   rouge: 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300',
 }

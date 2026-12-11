@@ -21,17 +21,17 @@ export const NotificationLigne = React.memo(function NotificationLigne({ n, ouve
   return (
     <li data-notif={n.id}
       className={cx('group relative flex items-start gap-2.5 pl-3 pr-1.5 py-2.5 border-l-[3px] transition-colors',
-        ouverte ? 'border-l-[var(--ut-navy)] dark:border-l-[var(--ut-sky)] bg-[#3CC5F6]/[0.10]'
-          : cochee ? 'border-l-transparent bg-[#3CC5F6]/[0.07]'
+        ouverte ? 'border-l-[var(--ut-navy)] dark:border-l-[var(--ut-bleu)] bg-[#265EF2]/[0.10]'
+          : cochee ? 'border-l-transparent bg-[#265EF2]/[0.07]'
             : cx('border-l-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]', !lu && 'bg-[#F07A1C]/[0.05]'))}>
       <button type="button" role="checkbox" aria-checked={cochee} aria-label={`Sélectionner : ${n.title}`} title="Sélectionner" onClick={onCocher}
-        className="relative shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-sky)]">
+        className="relative shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)]">
         <span className={cx('block', cochee ? 'invisible' : 'group-hover:opacity-40')}><NotifIcon type={n.type} /></span>
-        <span className={cx('absolute inset-0 items-center justify-center rounded-xl', cochee ? 'flex bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-sky)] dark:text-[#052468]' : 'hidden sm:group-hover:flex text-gray-700 dark:text-gray-100')}>
+        <span className={cx('absolute inset-0 items-center justify-center rounded-xl', cochee ? 'flex bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]' : 'hidden sm:group-hover:flex text-gray-700 dark:text-gray-100')}>
           <Check size={18} />
         </span>
       </button>
-      <button type="button" onClick={onOuvrir} aria-current={ouverte || undefined} className="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-sky)] rounded">
+      <button type="button" onClick={onOuvrir} aria-current={ouverte || undefined} className="min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)] rounded">
         <span className="flex items-baseline gap-2">
           {!lu && <span className="self-center h-2 w-2 shrink-0 rounded-full bg-[var(--ut-orange)]" role="img" aria-label="Non lue" />}
           <span className={cx('min-w-0 flex-1 truncate text-sm', lu ? 'text-gray-700 dark:text-gray-300' : 'font-semibold text-gray-900 dark:text-gray-100')}>{n.title}</span>

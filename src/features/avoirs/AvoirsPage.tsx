@@ -249,7 +249,7 @@ export default function AvoirsPage() {
         <ChiffresListe chiffres={[
           { label: 'Reçu d\'avance', valeur: money(s.total_depots), ton: 'text-emerald-700 dark:text-emerald-300' },
           { label: 'Utilisé ou rendu', valeur: money(s.total_utilisations) },
-          { label: 'Reste à utiliser', valeur: money(s.solde_global), ton: 'text-[var(--ut-navy)] dark:text-[var(--ut-sky)]' },
+          { label: 'Reste à utiliser', valeur: money(s.solde_global), ton: 'text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]' },
         ]} />
       )}
 

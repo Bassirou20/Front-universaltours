@@ -138,7 +138,7 @@ export default function TriPage() {
                           <div className="min-w-0 flex-1 basis-56">
                             <div className="text-sm text-gray-900 dark:text-gray-100"><span className="font-medium">{l.voyageur && norm(l.voyageur) !== norm(g.client.nom) ? l.voyageur : l.type}</span>{l.detail ? <span className="text-gray-500 dark:text-gray-400">, {l.detail}</span> : null}</div>
                             <div className="text-xs text-gray-500 dark:text-gray-400"><Link to={l.kind === 'visa' ? `/visas/${l.id}` : `/reservations/${l.id}`} className="hover:underline">{l.reference}</Link>, {jour(l.date)}</div>
-                            {l.indication && <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--ut-navy)] dark:text-[var(--ut-sky)]"><LogoExcel size={14} /> Fichier : {l.indication}</div>}
+                            {l.indication && <div className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]"><LogoExcel size={14} /> Fichier : {l.indication}</div>}
                           </div>
                           <div className="text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100 whitespace-nowrap">{money(l.montant)}</div>
                           {isAdmin && (

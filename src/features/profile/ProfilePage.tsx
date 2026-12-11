@@ -73,7 +73,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2.5">
-        <span className="w-9 h-9 rounded-xl bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)] flex items-center justify-center"><UserIcon size={18} /></span>
+        <span className="w-9 h-9 rounded-xl bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#7D9CF7]/15 dark:text-[var(--ut-bleu)] flex items-center justify-center"><UserIcon size={18} /></span>
         <div>
           <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Mon profil</h1>
           <p className="text-xs text-gray-500 dark:text-gray-400">Votre photo, vos informations, votre mot de passe et vos appareils connectés.</p>

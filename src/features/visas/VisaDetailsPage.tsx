@@ -71,7 +71,7 @@ function Etapes({ d, busy, onChange }: { d: DemandeVisa; busy: boolean; onChange
       </Stepper>
       {current >= 0 && (
         <p className="mt-3 text-center text-[0.8rem] text-gray-600 dark:text-gray-300 sm:hidden" aria-hidden="true">
-          Étape {current + 1} sur {ETAPES.length} : <span className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">{ETAPES[current].label}</span>
+          Étape {current + 1} sur {ETAPES.length} : <span className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">{ETAPES[current].label}</span>
           {currentDate ? `, le ${formatDateShort(currentDate)}` : ''}
           <span className="block text-gray-500 dark:text-gray-400">Touchez une étape pour faire avancer le dossier.</span>
         </p>
@@ -322,7 +322,7 @@ export default function VisaDetailsPage() {
           <section aria-label="Demandeurs">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white">
-                <Users size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" /> Demandeurs ({d.demandeurs.length})
+                <Users size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" /> Demandeurs ({d.demandeurs.length})
               </h2>
               <span className="text-[0.8rem] text-gray-500 dark:text-gray-400">{decisionsSummary(d.demandeurs)}</span>
             </div>

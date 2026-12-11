@@ -148,7 +148,7 @@ export default function AgencySettingsPage() {
     <form className="space-y-4 pb-2" onSubmit={(e) => { e.preventDefault(); if (modifie && couleurValide && tauxValide) mEnregistrer.mutate(form) }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="w-9 h-9 rounded-xl bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)] flex items-center justify-center"><Settings size={18} /></span>
+          <span className="w-9 h-9 rounded-xl bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#7D9CF7]/15 dark:text-[var(--ut-bleu)] flex items-center justify-center"><Settings size={18} /></span>
           <div>
             <h1 className="text-lg font-bold text-gray-900 dark:text-gray-100">Paramètres de l'agence</h1>
             <p className="text-xs text-gray-500 dark:text-gray-400">Ce que vos clients voient sur les factures, devis et reçus.</p>
@@ -156,7 +156,7 @@ export default function AgencySettingsPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className={cx(pastille, teinteEtat)}>{etat}</span>
-          <Link to="/agency/abonnement" className={cx(pastille, 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)] hover:underline')}>Formule {nomFormule(agency.plan)}</Link>
+          <Link to="/agency/abonnement" className={cx(pastille, 'bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)] hover:underline')}>Formule {nomFormule(agency.plan)}</Link>
         </div>
       </div>
 
@@ -191,7 +191,7 @@ export default function AgencySettingsPage() {
               {COULEURS.map(([c, nom]) => (
                 <label key={c} className="relative cursor-pointer" title={nom}>
                   <input type="radio" name="couleur" className="peer sr-only" checked={couleur === c} onChange={() => maj('primary_color', c)} aria-label={nom} />
-                  <span className="block h-9 w-9 rounded-full border border-black/10 ring-offset-2 ring-offset-white peer-checked:ring-2 peer-checked:ring-[var(--ut-navy)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--ut-sky)] dark:ring-offset-[#0d1321] dark:peer-checked:ring-[var(--ut-sky)]" style={{ backgroundColor: c }} />
+                  <span className="block h-9 w-9 rounded-full border border-black/10 ring-offset-2 ring-offset-white peer-checked:ring-2 peer-checked:ring-[var(--ut-navy)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--ut-bleu)] dark:ring-offset-[#0d1321] dark:peer-checked:ring-[var(--ut-bleu)]" style={{ backgroundColor: c }} />
                   {couleur === c && <Check size={16} className="pointer-events-none absolute inset-0 m-auto text-white" />}
                 </label>
               ))}

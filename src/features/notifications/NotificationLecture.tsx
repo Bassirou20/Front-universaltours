@@ -38,7 +38,7 @@ type Contexte = {
 const ROLE: Record<string, string> = { owner: 'propriétaire', admin: 'administrateur', agent: 'agent', super_admin: 'équipe Hironda' }
 const TONE_TEXT: Record<string, string> = {
   green: '!text-emerald-700 dark:!text-emerald-300', red: '!text-red-700 dark:!text-red-400',
-  amber: '!text-amber-700 dark:!text-amber-300', navy: '!text-[var(--ut-navy)] dark:!text-[var(--ut-sky)]',
+  amber: '!text-amber-700 dark:!text-amber-300', navy: '!text-[var(--ut-navy)] dark:!text-[var(--ut-bleu)]',
 }
 const SEVERITE: Record<string, AlertColor> = { green: 'success', red: 'error', amber: 'warning', navy: 'info' }
 const titreBloc = 'mb-2 text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white'

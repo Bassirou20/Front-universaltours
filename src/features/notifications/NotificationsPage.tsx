@@ -174,9 +174,9 @@ export default function NotificationsPage() {
   const nombre = (d: NotifDossier) => (d === 'reception' || d === 'archives' ? 0 : compteurs?.[d] ?? 0)
 
   const lien = (actif: boolean) => cx('w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-left transition-colors',
-    actif ? 'bg-[var(--ut-navy)] text-white font-semibold dark:bg-[var(--ut-sky)] dark:text-[#052468]' : 'text-gray-700 dark:text-gray-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]')
+    actif ? 'bg-[var(--ut-navy)] text-white font-semibold dark:bg-[var(--ut-bleu)] dark:text-[#052468]' : 'text-gray-700 dark:text-gray-300 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]')
   const chip = (actif: boolean) => cx('shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-9 sm:min-h-0',
-    actif ? 'bg-[var(--ut-navy)] text-white border-transparent dark:bg-[var(--ut-sky)] dark:text-[#052468]'
+    actif ? 'bg-[var(--ut-navy)] text-white border-transparent dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
       : 'border-black/[0.08] dark:border-white/[0.12] text-gray-600 dark:text-gray-300 hover:bg-black/[0.03] dark:hover:bg-white/[0.05]')
   const outil = 'h-8 w-8 shrink-0 inline-flex items-center justify-center rounded-lg text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] disabled:opacity-30'
   const carte = 'rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-[#0d1321] shadow-soft'
@@ -266,7 +266,7 @@ export default function NotificationsPage() {
             <div className="flex items-center gap-0.5 min-h-[32px]">
               <button type="button" role="checkbox" aria-checked={toutCoche ? true : coches.length ? 'mixed' : false} aria-label="Tout sélectionner sur cette page" title="Tout sélectionner" disabled={!rows.length}
                 onClick={() => setCoches(toutCoche ? [] : rows.map((n) => n.id))} className={outil}>
-                {toutCoche ? <CheckSquare size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" /> : <Square size={18} />}
+                {toutCoche ? <CheckSquare size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" /> : <Square size={18} />}
               </button>
               {coches.length > 0 ? (
                 <>

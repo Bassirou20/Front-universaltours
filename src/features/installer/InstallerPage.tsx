@@ -120,7 +120,7 @@ export default function InstallerPage() {
               return (
                 <button key={id} id={`onglet-${id}`} type="button" role="tab" aria-selected={actif} aria-controls="panneau-etapes" tabIndex={actif ? 0 : -1}
                   onClick={() => setChoisi(id)}
-                  className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[13px] font-semibold sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#3CC5F6] ${actif ? 'bg-white text-[#052468] shadow-[0_1px_3px_rgba(5,36,104,0.15)]' : 'text-gray-600 hover:text-[#052468]'}`}>
+                  className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[13px] font-semibold sm:min-h-[44px] sm:flex-row sm:gap-1.5 sm:text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#265EF2] ${actif ? 'bg-white text-[#052468] shadow-[0_1px_3px_rgba(5,36,104,0.15)]' : 'text-gray-600 hover:text-[#052468]'}`}>
                   <Icone size={18} /> {nom}
                 </button>
               )

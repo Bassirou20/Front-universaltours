@@ -255,7 +255,7 @@ export default function DepartDetailsPage() {
                 <li className="flex justify-between gap-3 py-2 text-sm font-bold"><span>Total</span><span className="tabular-nums">{money(d.bilan.couts)}</span></li>
               </ul>
             )}
-            {d.depenses.length > 0 && <Link to="/depenses" className="mt-1 inline-block text-[0.8rem] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)]">Gérer dans Dépenses</Link>}
+            {d.depenses.length > 0 && <Link to="/depenses" className="mt-1 inline-block text-[0.8rem] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">Gérer dans Dépenses</Link>}
           </SectionFiche>
         )}
       </div>

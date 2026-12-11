@@ -70,7 +70,7 @@ function Propositions({ onOuvrir }: { onOuvrir: (id: number) => void }) {
   if (q.isLoading) return <SkeletonListe rows={3} />
   const groupes = q.data?.groupes ?? []
   const lienCree = regrouper.data && (
-    <button type="button" className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline" onClick={() => onOuvrir(regrouper.data!.id)}>
+    <button type="button" className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline" onClick={() => onOuvrir(regrouper.data!.id)}>
       Ouvrir le dossier {nomDossier(regrouper.data)}
     </button>
   )
@@ -150,7 +150,7 @@ export default function DossiersPage() {
       cle: 'contenu', titre: 'Contenu',
       rendu: (d) => (
         <span className="inline-flex max-w-[22rem] items-center gap-1.5 align-middle">
-          <span className="flex shrink-0 -space-x-1" aria-hidden="true">{Object.keys(d.contenu).slice(0, 4).map((k) => <span key={k} className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:border-panel dark:bg-white/[0.08] dark:text-[var(--ut-sky)]"><IconeElement sousType={k} size={12} /></span>)}</span>
+          <span className="flex shrink-0 -space-x-1" aria-hidden="true">{Object.keys(d.contenu).slice(0, 4).map((k) => <span key={k} className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:border-panel dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]"><IconeElement sousType={k} size={12} /></span>)}</span>
           <span className="truncate">{Object.keys(d.contenu).length ? contenuTexte(d.contenu) : 'Vide'}</span>
         </span>
       ),

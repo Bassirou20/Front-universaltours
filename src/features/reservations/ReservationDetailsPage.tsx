@@ -77,7 +77,7 @@ function Prestation({ r }: { r: any }) {
                   <p className="truncate text-lg font-bold text-[var(--ut-navy)] dark:text-white">{v?.ville_depart || 'À préciser'}</p>
                   <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">{v?.date_depart ? dateFr(v.date_depart) : 'Date à préciser'}</p>
                 </div>
-                <ArrowRight size={20} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" />
+                <ArrowRight size={20} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />
                 <div className="min-w-0 flex-1 text-center">
                   <p className="truncate text-lg font-bold text-[var(--ut-navy)] dark:text-white">{v?.ville_arrivee || 'À préciser'}</p>
                   <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">{v?.date_arrivee ? dateFr(v.date_arrivee) : 'Date à préciser'}</p>
@@ -168,7 +168,7 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
           <ul className="space-y-1">
             {factures.map((f) => (
               <li key={f.id} className="flex items-center justify-between gap-2 text-sm">
-                <Link to={`/factures?voir=${f.id}`} className="min-w-0 truncate font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)]">
+                <Link to={`/factures?voir=${f.id}`} className="min-w-0 truncate font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">
                   {f.numero}{f.nature === 'penalite' ? ' (pénalité)' : ''}{f.statut === 'brouillon' ? ', brouillon' : ''}
                 </Link>
                 <Button size="small" onClick={() => pdf(f)} startIcon={<FileDown size={16} />} aria-label={`Ouvrir la facture ${f.numero}`} sx={{ flexShrink: 0 }}>PDF</Button>

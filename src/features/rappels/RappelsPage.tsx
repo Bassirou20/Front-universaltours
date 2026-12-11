@@ -56,13 +56,13 @@ function Section({ id, Icone, titre, sous, items, rendu, vide = 'Rien à signale
     <section id={id} className={cx(panneau, 'scroll-mt-20 overflow-hidden')} aria-labelledby={`titre-${id}`}>
       <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3 dark:border-white/[0.08] sm:px-5">
         <span aria-hidden className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
-          items.length > 0 ? 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]')}>
+          items.length > 0 ? 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]')}>
           <Icone size={18} />
         </span>
         <div className="min-w-0 flex-1">
           <h2 id={`titre-${id}`} className="text-[0.98rem] font-bold text-gray-900 dark:text-gray-100">
             {titre}
-            {items.length > 0 && <span className="ml-1.5 font-semibold tabular-nums text-[#0369a1] dark:text-[var(--ut-sky)]">({items.length})</span>}
+            {items.length > 0 && <span className="ml-1.5 font-semibold tabular-nums text-[#265EF2] dark:text-[var(--ut-bleu)]">({items.length})</span>}
           </h2>
           <p className="text-xs text-gray-500 dark:text-gray-400">{sous}</p>
         </div>

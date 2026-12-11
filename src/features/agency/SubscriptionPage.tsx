@@ -278,7 +278,7 @@ function DevisEntrepriseModal({ open, onClose, agence, formuleActuelle }: {
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Vous préférez écrire directement ?{' '}
             <a href={agencyWhatsAppUrl(`Bonjour, je gère l'agence "${agence}" sur Hironda et je souhaite un devis pour la formule Entreprise.`)}
-              target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] underline underline-offset-2">
+              target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] underline underline-offset-2">
               WhatsApp
             </a>
           </p>

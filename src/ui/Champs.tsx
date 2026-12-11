@@ -41,7 +41,7 @@ function Libelle({ htmlFor, id, requis, actions, children }: { htmlFor?: string;
 
 /** Petit lien d'action posé à droite d'un libellé (« Tout », « La moitié »). */
 export function ActionLibelle({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" onClick={onClick} className="text-[0.8rem] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)]">{children}</button>
+  return <button type="button" onClick={onClick} className="text-[0.8rem] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">{children}</button>
 }
 
 const icone = (Icone: IconComponent | undefined, haut?: boolean) => Icone ? (
@@ -220,8 +220,8 @@ export function Pastilles<V extends string>({ label, options, value, onChange, r
           return (
             <label key={o.value} className={cx(
               'inline-flex min-h-[36px] cursor-pointer select-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors',
-              'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ut-sky)]',
-              on ? 'border-transparent bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-sky)] dark:text-[#052468]'
+              'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ut-bleu)]',
+              on ? 'border-transparent bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
                 : 'border-[#052468]/20 text-gray-700 hover:bg-[#052468]/[0.05] dark:border-white/[0.16] dark:text-gray-200 dark:hover:bg-white/[0.06]',
               o.disabled && 'pointer-events-none opacity-50')}>
               <input type="radio" name={nom} className="sr-only" checked={on} disabled={o.disabled} onChange={() => onChange(o.value)} />
@@ -255,13 +255,13 @@ export function CartesChoix<V extends string>({ label, options, value, onChange,
           return (
             <label key={o.value} className={cx(
               'relative flex cursor-pointer gap-3 rounded-xl border p-3 pr-9 transition-colors',
-              'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ut-sky)]',
-              on ? 'border-[var(--ut-navy)] bg-[#052468]/[0.04] shadow-[inset_0_0_0_1px_var(--ut-navy)] dark:border-[var(--ut-sky)] dark:bg-white/[0.05] dark:shadow-[inset_0_0_0_1px_var(--ut-sky)]'
+              'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ut-bleu)]',
+              on ? 'border-[var(--ut-navy)] bg-[#052468]/[0.04] shadow-[inset_0_0_0_1px_var(--ut-navy)] dark:border-[var(--ut-bleu)] dark:bg-white/[0.05] dark:shadow-[inset_0_0_0_1px_var(--ut-bleu)]'
                 : 'border-[#052468]/20 hover:border-[#052468]/40 dark:border-white/[0.16] dark:hover:border-white/30',
               o.disabled && 'pointer-events-none opacity-50')}>
               <input type="radio" name={nom} className="sr-only" checked={on} disabled={o.disabled} onChange={() => onChange(o.value)} />
               {o.Icone && (
-                <span aria-hidden className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', on ? 'bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-sky)] dark:text-[#052468]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-sky)]')}>
+                <span aria-hidden className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', on ? 'bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]')}>
                   <o.Icone size={18} />
                 </span>
               )}
@@ -269,7 +269,7 @@ export function CartesChoix<V extends string>({ label, options, value, onChange,
                 <span className="block text-[0.93rem] font-semibold text-gray-900 dark:text-gray-100">{o.label}</span>
                 {o.aide && <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">{o.aide}</span>}
               </span>
-              {on && <Check size={18} className="absolute right-3 top-3 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" />}
+              {on && <Check size={18} className="absolute right-3 top-3 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />}
             </label>
           )
         })}
@@ -431,8 +431,8 @@ export function ZoneFichier({ accept, onFichier, enCours, titre, aide, Icone = F
       <input ref={ref} type="file" accept={accept} className="hidden" aria-label={label}
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFichier(f) }} />
       <button type="button" disabled={enCours} onClick={() => ref.current?.click()}
-        className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-[#052468]/20 bg-[#F8FAFD] px-4 py-8 text-gray-600 transition-colors hover:border-[var(--ut-navy)] hover:bg-[#052468]/[0.03] dark:border-white/[0.16] dark:bg-white/[0.02] dark:text-gray-300 dark:hover:border-[var(--ut-sky)]">
-        <span aria-hidden className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]">
+        className="flex w-full flex-col items-center gap-2 rounded-xl border-2 border-dashed border-[#052468]/20 bg-[#F8FAFD] px-4 py-8 text-gray-600 transition-colors hover:border-[var(--ut-navy)] hover:bg-[#052468]/[0.03] dark:border-white/[0.16] dark:bg-white/[0.02] dark:text-gray-300 dark:hover:border-[var(--ut-bleu)]">
+        <span aria-hidden className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">
           {enCours ? <CircularProgress size={22} color="inherit" /> : <Icone size={24} />}
         </span>
         <span className="text-[0.93rem] font-semibold text-gray-900 dark:text-gray-100">{titre}</span>

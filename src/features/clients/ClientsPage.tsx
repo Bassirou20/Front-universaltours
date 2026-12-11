@@ -137,7 +137,7 @@ export default function ClientsPage() {
       cle: 'client', titre: 'Client', align: 'left', mobile: 'titre', tri: 'alpha', sens: 'asc',
       rendu: (c) => (
         <span className="flex items-center gap-2.5">
-          <span aria-hidden className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-xs font-bold text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]">{initiales(c)}</span>
+          <span aria-hidden className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-xs font-bold text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">{initiales(c)}</span>
           <span className="min-w-0">
             <span className="block truncate font-semibold text-gray-900 dark:text-gray-100">{fullName(c) || `Client #${c.id}`}</span>
             {c.email && <span className="hidden truncate text-xs text-gray-500 dark:text-gray-400 md:block">{c.email}</span>}

@@ -134,7 +134,7 @@ export default function SuperAdminRevenuePage() {
                         <span className="font-semibold tabular-nums text-gray-900 dark:text-gray-100">{money(p.mrr)}</span>
                       </div>
                       <div className="mt-1 h-1.5 rounded-full bg-black/[0.05] dark:bg-white/[0.08] overflow-hidden">
-                        <div className="h-full rounded-full bg-[#3CC5F6]" style={{ width: `${Math.round((p.mrr / mrrMax) * 100)}%` }} />
+                        <div className="h-full rounded-full bg-[#265EF2]" style={{ width: `${Math.round((p.mrr / mrrMax) * 100)}%` }} />
                       </div>
                     </li>
                   ))}

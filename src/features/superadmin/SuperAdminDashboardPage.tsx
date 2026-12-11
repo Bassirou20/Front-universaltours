@@ -113,7 +113,7 @@ export default function SuperAdminDashboardPage() {
       <Card
         title="À traiter"
         sub={loading ? undefined : aTraiter > 0 ? 'Agences qui demandent une action du support' : 'Rien à signaler'}
-        action={<Link to="/super-admin/agencies?tri=echeance" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline inline-flex items-center gap-0.5">Toutes les agences <ChevronRight size={14} /></Link>}
+        action={<Link to="/super-admin/agencies?tri=echeance" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline inline-flex items-center gap-0.5">Toutes les agences <ChevronRight size={14} /></Link>}
       >
         {loading ? (
           <div className="grid md:grid-cols-3 gap-4 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 w-full" />)}</div>
@@ -155,7 +155,7 @@ export default function SuperAdminDashboardPage() {
                         })}
                       </ul>
                       {grp.total > grp.agences.length && (
-                        <Link to={`/super-admin/agencies?alerte=${g.key}`} className="mx-4 mb-3 mt-auto text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline">
+                        <Link to={`/super-admin/agencies?alerte=${g.key}`} className="mx-4 mb-3 mt-auto text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline">
                           Voir les {grp.total}
                         </Link>
                       )}
@@ -179,7 +179,7 @@ export default function SuperAdminDashboardPage() {
 
         {/* Dernières agences */}
         <Card className="lg:col-span-2" title="Dernières agences inscrites"
-          action={<Link to="/super-admin/agencies" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline">Voir tout</Link>}>
+          action={<Link to="/super-admin/agencies" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline">Voir tout</Link>}>
           {loading ? (
             <div className="p-4 space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
           ) : !d?.recentes.length ? (

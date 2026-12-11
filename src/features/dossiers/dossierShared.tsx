@@ -99,7 +99,7 @@ export function EtatElement({ e }: { e: ElementDossier }) {
 export function ElementLigne({ e, lien = true, apres }: { e: ElementDossier; lien?: boolean; apres?: React.ReactNode }) {
   const corps = (
     <>
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.06] dark:text-[var(--ut-sky)]">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.06] dark:text-[var(--ut-bleu)]">
         <IconeElement sousType={e.sous_type} />
       </span>
       <span className="min-w-0 flex-1">
@@ -165,12 +165,12 @@ export function DossierBloc({ type, id, clientId, dossier, className }: {
       {dossier ? (
         <>
           <span className="text-gray-600 dark:text-gray-300">Dossier</span>
-          <Link to={`/dossiers/${dossier.id}`} className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline min-h-9 sm:min-h-0 inline-flex items-center">{dossier.titre || dossier.reference}</Link>
+          <Link to={`/dossiers/${dossier.id}`} className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline min-h-9 sm:min-h-0 inline-flex items-center">{dossier.titre || dossier.reference}</Link>
           <button type="button" className="inline-flex items-center gap-0.5 text-xs text-gray-500 hover:text-red-600 dark:text-gray-400 min-h-9 sm:min-h-0" disabled={retirer.isPending}
             onClick={() => retirer.mutate()} aria-label="Retirer du dossier"><X size={13} /> Retirer</button>
         </>
       ) : (
-        <button type="button" className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline min-h-9 sm:min-h-0 inline-flex items-center gap-1" onClick={() => setChoisir(true)}>
+        <button type="button" className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline min-h-9 sm:min-h-0 inline-flex items-center gap-1" onClick={() => setChoisir(true)}>
           <Plus size={14} /> Ranger dans un dossier
         </button>
       )}
@@ -212,7 +212,7 @@ function ChoisirDossier({ type, id, clientId, onDone }: { type: TypeElement; id:
                     className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#052468]/[0.04] disabled:opacity-50 dark:hover:bg-white/[0.04]">
                     <span className="min-w-0"><span className="block truncate font-semibold text-gray-900 dark:text-gray-100">{nomDossier(d)}</span>
                       <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{d.reference}{Object.keys(d.contenu).length > 0 && `, ${contenuTexte(d.contenu)}`}{d.totaux.premier_depart && `, départ ${dateFr(d.totaux.premier_depart)}`}</span></span>
-                    <span className="shrink-0 text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">Choisir</span>
+                    <span className="shrink-0 text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">Choisir</span>
                   </button>
                 </li>
               ))}

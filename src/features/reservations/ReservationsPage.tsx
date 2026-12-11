@@ -181,7 +181,7 @@ export default function ReservationsPage() {
           <span className="flex items-center gap-2.5">
             <span className={cx('inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full', t.teinte)}><t.Icone size={15} /></span>
             <span className="min-w-0">
-              <span className="block whitespace-nowrap font-semibold tabular-nums text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">{x.reference ?? '—'}</span>
+              <span className="block whitespace-nowrap font-semibold tabular-nums text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">{x.reference ?? '—'}</span>
               <span className="block text-xs text-gray-500 dark:text-gray-400">{t.label}</span>
             </span>
           </span>

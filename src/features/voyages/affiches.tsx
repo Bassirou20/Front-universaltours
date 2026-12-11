@@ -75,7 +75,7 @@ export function AjouterAffiche({ onFichiers, pending, className, children }: { o
         onDragOver={(e) => { e.preventDefault(); setSurvol(true) }} onDragLeave={() => setSurvol(false)}
         onDrop={(e) => { e.preventDefault(); setSurvol(false); const f = [...e.dataTransfer.files]; if (f.length && !pending) onFichiers(f) }}
         className={cx('flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-xs font-semibold transition-colors disabled:opacity-60',
-          survol ? 'border-[var(--ut-orange)] bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'border-[#052468]/25 text-[var(--ut-navy)] hover:bg-[#052468]/[0.04] dark:border-white/20 dark:text-[var(--ut-sky)] dark:hover:bg-white/[0.05]', className)}>
+          survol ? 'border-[var(--ut-orange)] bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'border-[#052468]/25 text-[var(--ut-navy)] hover:bg-[#052468]/[0.04] dark:border-white/20 dark:text-[var(--ut-bleu)] dark:hover:bg-white/[0.05]', className)}>
         {pending ? <CircularProgress size={20} color="inherit" /> : <ImagePlus size={20} />}{children ?? (pending ? 'Envoi…' : 'Ajouter')}
       </button>
     </>
@@ -106,7 +106,7 @@ export function AffichesSection({ voyage }: { voyage: Voyage }) {
       <ul className="grid grid-cols-3 gap-2">
         {affiches.map((x) => (
           <li key={x.id}>
-            <button type="button" onClick={() => setOuverte(x.id)} className="block w-full text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-sky)]" aria-label={`Voir l'affiche ${x.nom}`}>
+            <button type="button" onClick={() => setOuverte(x.id)} className="block w-full text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)]" aria-label={`Voir l'affiche ${x.nom}`}>
               <AfficheImage id={x.id} alt="" className="w-full aspect-[4/5] object-cover rounded-xl border border-black/[0.06] dark:border-white/[0.1]" />
               <span className="mt-1 block truncate text-[0.8rem] text-gray-600 dark:text-gray-300">{pour(x)}</span>
             </button>

@@ -28,8 +28,8 @@ export type Depense = {
 }
 
 export const CATEGORIES: Record<DepenseCategorie, { label: string; Icone: IconComponent; teinte: string }> = {
-  achat_billet: { label: 'Achat de billets', Icone: Plane, teinte: 'bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)]' },
-  achat_assurance: { label: "Achat d'assurances", Icone: ShieldCheck, teinte: 'bg-[#3CC5F6]/15 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]' },
+  achat_billet: { label: 'Achat de billets', Icone: Plane, teinte: 'bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#7D9CF7]/15 dark:text-[var(--ut-bleu)]' },
+  achat_assurance: { label: "Achat d'assurances", Icone: ShieldCheck, teinte: 'bg-[#265EF2]/15 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]' },
   billet_externe: { label: 'Billet acheté ailleurs', Icone: Plane, teinte: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200' },
   hotel_externe: { label: 'Hôtel acheté ailleurs', Icone: Building2, teinte: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
   transport: { label: 'Transport', Icone: Car, teinte: 'bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300' },

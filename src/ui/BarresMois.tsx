@@ -39,7 +39,7 @@ export function BarresMois({ data, format, nom, hauteur = 'h-56' }: { data: Poin
                     tabIndex={0}
                     aria-label={`${moisLong(d.mois)} : ${format(d.value)}`}
                     onMouseEnter={() => setActif(i)} onMouseLeave={() => setActif(null)} onFocus={() => setActif(i)} onBlur={() => setActif(null)}
-                    className={`block w-full max-w-[36px] rounded-t-[4px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-navy)] dark:focus-visible:ring-[var(--ut-sky)] transition-opacity ${dernier ? 'bg-[#F07A1C]' : 'bg-[#3CC5F6]'} ${actif !== null && actif !== i ? 'opacity-60' : ''}`}
+                    className={`block w-full max-w-[36px] rounded-t-[4px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-navy)] dark:focus-visible:ring-[var(--ut-bleu)] transition-opacity ${dernier ? 'bg-[#F07A1C]' : 'bg-[#265EF2]'} ${actif !== null && actif !== i ? 'opacity-60' : ''}`}
                     style={{ height: `${h}%` }}
                   />
                   {actif === i && (

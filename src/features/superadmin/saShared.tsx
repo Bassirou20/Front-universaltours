@@ -65,7 +65,7 @@ export const STATUS_LABEL: Record<string, string> = {
 
 const STATUS_TONE: Record<string, string> = {
   active: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  trial: 'bg-[#3CC5F6]/15 text-[var(--ut-navy)] dark:text-[var(--ut-sky)]',
+  trial: 'bg-[#265EF2]/15 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]',
   past_due: 'bg-[#F07A1C]/10 text-[#b45309] dark:text-[#fdba74]',
   suspended: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   canceled: 'bg-gray-100 text-gray-600 dark:bg-white/[0.06] dark:text-gray-300',
@@ -135,7 +135,7 @@ export function AgencyLogo({ agency, size = 40 }: { agency: { name: string; ref_
     >
       {agency.logo_url
         ? <img src={agency.logo_url} alt="" className="w-full h-full object-contain" />
-        : <span className="font-bold text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" style={{ fontSize: Math.max(10, size / 3.4) }}>{agency.ref_prefix}</span>}
+        : <span className="font-bold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" style={{ fontSize: Math.max(10, size / 3.4) }}>{agency.ref_prefix}</span>}
     </span>
   )
 }
@@ -151,7 +151,7 @@ export function Kpi({ to, icon, label, value, sub, tone = 'default', loading }: 
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-gray-600 dark:text-gray-300">{label}</span>
         <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg',
-          tone === 'alert' ? 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.06] dark:text-[var(--ut-sky)]')}>
+          tone === 'alert' ? 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.06] dark:text-[var(--ut-bleu)]')}>
           {icon}
         </span>
       </div>

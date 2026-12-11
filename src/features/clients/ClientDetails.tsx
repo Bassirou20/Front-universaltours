@@ -283,7 +283,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
         <TuileFiche Icone={CheckCircle2} label="Déjà encaissé" chargement={qResume.isLoading} valeur={money(r?.finances.encaisse ?? 0)}
           sous={r && r.finances.du > 0 ? `sur ${money(r.finances.du)}` : undefined} />
         <TuileFiche Icone={PiggyBank} label="Avoir disponible" chargement={qResume.isLoading} valeur={money(r?.solde_avoir ?? 0)}
-          sous={<Link to={`/avoirs?client_id=${client.id}`} onClick={onClose} className="font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)]">Voir les avoirs</Link>} />
+          sous={<Link to={`/avoirs?client_id=${client.id}`} onClick={onClose} className="font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">Voir les avoirs</Link>} />
         <TuileFiche Icone={Plane} label="Prochain départ" chargement={qResume.isLoading}
           valeur={r?.prochain_depart ? dateFr(r.prochain_depart.date, { day: 'numeric', month: 'short' }) : '—'}
           sous={r?.prochain_depart

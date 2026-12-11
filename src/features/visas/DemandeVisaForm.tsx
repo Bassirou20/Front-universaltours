@@ -196,7 +196,7 @@ export function DemandeVisaForm({ defaultValues: dv, submitting, onCancel, onSub
           <ChampMontant label="Frais de service par personne" value={fraisService || null} onChange={(n) => setFraisService(n ?? 0)} zeroVide />
           <div className="rounded-[10px] bg-[#F3F6FB] px-4 py-2 dark:bg-[#151f35]">
             <div className="text-xs text-gray-600 dark:text-gray-400">Total pour {nb} {nb > 1 ? 'personnes' : 'personne'}</div>
-            <div className="text-lg font-bold tabular-nums text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">{money(total)}</div>
+            <div className="text-lg font-bold tabular-nums text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">{money(total)}</div>
             {tva > 0 && <div className="text-xs text-gray-600 dark:text-gray-400">Dont TVA {tauxTexte(taux!)} des frais de service : {money(tva)}</div>}
           </div>
         </div>

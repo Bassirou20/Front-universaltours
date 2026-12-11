@@ -154,13 +154,13 @@ function Fiches<T>({ colonnes, lignes, cleLigne, onLigne, actions, chargement, a
         const intertitre = nouveauGroupe(lignes, i, groupe)
         return (
         <React.Fragment key={cleLigne(l)}>
-        {intertitre && <li role="presentation" className="px-1 pb-1 pt-4 text-xs font-bold text-[var(--ut-navy)] first:pt-1 dark:text-[var(--ut-sky)]">{intertitre}</li>}
+        {intertitre && <li role="presentation" className="px-1 pb-1 pt-4 text-xs font-bold text-[var(--ut-navy)] first:pt-1 dark:text-[var(--ut-bleu)]">{intertitre}</li>}
         <li
           tabIndex={onLigne ? 0 : undefined}
           role={onLigne ? 'button' : undefined}
           onClick={onLigne ? (e) => { if (clicPropre(e)) onLigne(l) } : undefined}
           onKeyDown={onLigne ? (e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onLigne(l) } : undefined}
-          className={cx('rounded-lg px-1 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ut-sky)]', onLigne && 'cursor-pointer active:bg-black/[0.02] dark:active:bg-white/[0.03]', attenuee?.(l) && 'opacity-60')}>
+          className={cx('rounded-lg px-1 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--ut-bleu)]', onLigne && 'cursor-pointer active:bg-black/[0.02] dark:active:bg-white/[0.03]', attenuee?.(l) && 'opacity-60')}>
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">{titre.rendu(l)}</div>
             {droite && <div className="shrink-0 text-right">{droite.rendu(l)}</div>}

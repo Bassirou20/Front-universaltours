@@ -99,7 +99,7 @@ export default function FacturesPage() {
       cle: 'numero', titre: 'Numéro', align: 'left', mobile: 'cache',
       rendu: (f) => (
         <>
-          <span className="block whitespace-nowrap font-semibold tabular-nums text-[var(--ut-navy)] dark:text-[var(--ut-sky)]">{f.numero}</span>
+          <span className="block whitespace-nowrap font-semibold tabular-nums text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">{f.numero}</span>
           <span className="block text-xs text-gray-500 dark:text-gray-400 first-letter:uppercase">{f.nature === 'penalite' ? 'Pénalité' : f.dossier.type || 'Facture'}</span>
         </>
       ),

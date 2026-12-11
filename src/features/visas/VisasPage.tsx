@@ -45,7 +45,7 @@ function Depart({ d, compact }: { d: Row; compact?: boolean }) {
   const urgent = ouvert && j >= 0 && j <= 21 && d.statut === 'constitution'
   const label = j === 0 ? "aujourd'hui" : j === 1 ? 'demain' : j > 0 ? `dans ${j} jours` : `il y a ${-j} jours`
   const delaiTexte = ouvert && (
-    <span className={cx('text-xs', urgent ? 'font-semibold text-[var(--ut-orange-texte)]' : j >= 0 && j <= 7 ? 'font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)]' : 'text-gray-500 dark:text-gray-400')}>
+    <span className={cx('text-xs', urgent ? 'font-semibold text-[var(--ut-orange-texte)]' : j >= 0 && j <= 7 ? 'font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]' : 'text-gray-500 dark:text-gray-400')}>
       {urgent && <AlertTriangle size={11} className="inline -mt-0.5 mr-0.5" />}{label}
     </span>
   )
@@ -105,7 +105,7 @@ function Pieces({ d }: { d: Row }) {
         {pct >= 100 && <CheckCircle2 size={12} className="text-emerald-600 dark:text-emerald-400" />}
       </div>
       <div className="h-1.5 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden">
-        <div className={cx('h-full rounded-full', pct >= 100 ? 'bg-emerald-500' : 'bg-[var(--ut-sky)]')} style={{ width: `${pct}%` }} />
+        <div className={cx('h-full rounded-full', pct >= 100 ? 'bg-emerald-500' : 'bg-[var(--ut-bleu)]')} style={{ width: `${pct}%` }} />
       </div>
     </div>
   )

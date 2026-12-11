@@ -199,7 +199,7 @@ export default function DossierDetailsPage() {
                 <div className="rounded-xl border border-[#052468]/[0.12] p-3 dark:border-white/[0.12]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <button type="button" onClick={() => setFacture({ id: d.facture!.id })} className="inline-flex items-center gap-2 text-sm font-semibold text-gray-900 hover:underline dark:text-gray-100">
-                      <ReceiptText size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" /> Facture du dossier {d.facture.numero}
+                      <ReceiptText size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" /> Facture du dossier {d.facture.numero}
                     </button>
                     <EtatPoint etat={d.facture.etat} />
                   </div>

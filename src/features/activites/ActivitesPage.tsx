@@ -66,9 +66,9 @@ const ACTIONS: Record<string, { Icone: typeof Plus; ton: TonEtat }> = {
 }
 const TEINTES: Record<TonEtat, string> = {
   vert: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-  ciel: 'bg-[#3CC5F6]/10 text-sky-700 dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)]',
+  ciel: 'bg-[#265EF2]/10 text-[#265EF2] dark:bg-[#7D9CF7]/15 dark:text-[var(--ut-bleu)]',
   rouge: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
-  marine: 'bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#3CC5F6]/15 dark:text-[var(--ut-sky)]',
+  marine: 'bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#7D9CF7]/15 dark:text-[var(--ut-bleu)]',
   gris: 'bg-black/[0.05] text-gray-600 dark:bg-white/[0.06] dark:text-gray-300',
   orange: 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]',
   ambre: 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
@@ -169,7 +169,7 @@ function Ligne({ log }: { log: ActivityLog }) {
           {connexion && log.ip_address && <span className="tabular-nums">, adresse {log.ip_address}</span>}
           {nb > 0 && (
             <button type="button" aria-expanded={ouvert} onClick={() => setOuvert((v) => !v)}
-              className="inline-flex items-center gap-0.5 rounded font-medium text-[var(--ut-navy)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-sky)] dark:text-[var(--ut-sky)]">
+              className="inline-flex items-center gap-0.5 rounded font-medium text-[var(--ut-navy)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)] dark:text-[var(--ut-bleu)]">
               <ChevronDown size={14} className={cx('transition-transform', ouvert && 'rotate-180')} />
               {ouvert ? 'Masquer le détail' : nb > 1 ? `Voir les ${nb} changements` : 'Voir le changement'}
             </button>
@@ -249,7 +249,7 @@ export default function ActivitesPage() {
             <div className={cx('space-y-1 transition-opacity', q.isFetching && q.isPlaceholderData && 'opacity-60')}>
               {jours.map((j) => (
                 <section key={j.cle} aria-label={libelleJour(j.cle)}>
-                  <h2 className="rounded-lg bg-[#052468]/[0.03] px-3 py-2 text-[0.8rem] font-bold text-[var(--ut-navy)] dark:bg-[#3CC5F6]/[0.06] dark:text-[var(--ut-sky)]">{libelleJour(j.cle)}</h2>
+                  <h2 className="rounded-lg bg-[#052468]/[0.03] px-3 py-2 text-[0.8rem] font-bold text-[var(--ut-navy)] dark:bg-[#7D9CF7]/[0.06] dark:text-[var(--ut-bleu)]">{libelleJour(j.cle)}</h2>
                   <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                     {j.items.map((l) => <Ligne key={l.id} log={l} />)}
                   </ul>

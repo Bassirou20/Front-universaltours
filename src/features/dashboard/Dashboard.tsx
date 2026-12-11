@@ -80,7 +80,7 @@ function Kpi({ to, icon, label, value, sub, tone = 'default', loading }: {
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm text-gray-600 dark:text-gray-300">{label}</span>
         <span className={cx('flex h-8 w-8 items-center justify-center rounded-lg',
-          tone === 'alert' ? 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.06] dark:text-[var(--ut-sky)]')}>
+          tone === 'alert' ? 'bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.06] dark:text-[var(--ut-bleu)]')}>
           {icon}
         </span>
       </div>
@@ -178,7 +178,7 @@ function EquipeDuMois() {
         <button key={o.l} type="button" aria-pressed={dernier === o.v} onClick={() => setDernier(o.v)}
           className={cx('min-h-9 rounded-md px-2.5 text-xs font-semibold sm:min-h-7',
             dernier === o.v
-              ? 'bg-[#052468] text-white dark:bg-[var(--ut-sky)] dark:text-[#052468]'
+              ? 'bg-[#052468] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
               : 'text-gray-600 hover:bg-black/[0.04] dark:text-gray-300 dark:hover:bg-white/[0.06]')}>
           {o.l}
         </button>
@@ -360,7 +360,7 @@ export default function Dashboard() {
       {/* À faire */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Prochains départs" sub={voyages.length > 0 ? 'Voyages : 14 jours, réservations : 7 jours' : '7 prochains jours'}
-          action={<Link to="/reservations" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline">Réservations</Link>}>
+          action={<Link to="/reservations" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline">Réservations</Link>}>
           {visasADeposer > 0 && (
             <Link to="/visas?statut=constitution&tri=depart"
               className="flex items-center gap-2 px-4 py-2.5 text-sm bg-[#F07A1C]/[0.06] text-gray-800 dark:text-gray-100 border-b border-black/[0.05] dark:border-white/[0.06] hover:bg-[#F07A1C]/10">
@@ -414,7 +414,7 @@ export default function Dashboard() {
         </Card>
 
         <Card title="À relancer" sub="Factures non soldées, les plus anciennes d'abord"
-          action={<Link to="/factures?etat=a_relancer" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)] hover:underline">
+          action={<Link to="/factures?etat=a_relancer" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline">
             Tout voir{k ? ` (${k.factures_non_soldees})` : ''}</Link>}>
           {loading ? <ListSkeleton /> : relances.length === 0 ? (
             <Empty icon={<CheckCircle2 size={16} className="text-emerald-500" />} text="Tout est encaissé." />

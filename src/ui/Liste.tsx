@@ -38,7 +38,7 @@ export const ligne = 'relative px-4 py-3 transition-colors hover:bg-[#052468]/[0
 export const lienLigne = cx(
   'block max-w-full truncate text-left text-sm font-semibold text-gray-900 dark:text-gray-100',
   'after:absolute after:inset-0 after:content-[""] focus:outline-none',
-  'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--ut-sky)]',
+  'focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--ut-bleu)]',
 )
 
 /** Sélecteur de filtre natif (anciennes listes) ; les nouvelles utilisent ChampChoix. */
@@ -65,7 +65,7 @@ export function EnteteListe({ Icone, titre, resume, actions, fil }: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
-        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]">
+        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">
           <Icone size={20} />
         </span>
         <div className="min-w-0">
@@ -100,7 +100,7 @@ export function CarteListe({ titre, n, actions, label, children }: {
     <section className={cx(panneau, 'p-4 sm:p-6')} aria-label={label ?? titre}>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
-          {titre}{n != null && <span className="ml-1.5 font-semibold tabular-nums text-[#0369a1] dark:text-[var(--ut-sky)]">({n})</span>}
+          {titre}{n != null && <span className="ml-1.5 font-semibold tabular-nums text-[#265EF2] dark:text-[var(--ut-bleu)]">({n})</span>}
         </h2>
         {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&>*:last-child]:order-first [&>*:last-child]:basis-full sm:[&>*:last-child]:order-none sm:[&>*:last-child]:basis-auto">{actions}</div>}
       </div>
@@ -251,7 +251,7 @@ export function BarreListe({ recherche, filtres, nbFiltres = 0, libelleFiltres =
               ...(actifMobile ? { bgcolor: alpha(t.palette.primary.main, 0.08) } : null),
             })}>
             {libelleFiltres}
-            {nbFiltres > 0 && <span className="ml-1.5 rounded-full bg-[var(--ut-navy)] px-1.5 text-[11px] font-semibold leading-[18px] text-white dark:bg-[var(--ut-sky)] dark:text-[#052468]">{nbFiltres}</span>}
+            {nbFiltres > 0 && <span className="ml-1.5 rounded-full bg-[var(--ut-navy)] px-1.5 text-[11px] font-semibold leading-[18px] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]">{nbFiltres}</span>}
           </Button>
         )}
         {/* Filtres et « Actualiser » forment un seul bloc : s'il manque de place, ils passent à la ligne ensemble. */}
@@ -295,9 +295,9 @@ const COULEURS = {
   ambre: ['#b45309', '#fbbf24'],
   rouge: ['#b91c1c', '#f87171'],
   gris: ['#4b5563', '#9ca3af'],
-  ciel: ['#0369a1', '#3CC5F6'],
+  ciel: ['#265EF2', '#7D9CF7'], // bleu du logo (le nom « ciel » est resté)
   orange: ['#A84B0B', '#F07A1C'],
-  marine: ['#052468', '#3CC5F6'],
+  marine: ['#052468', '#7D9CF7'],
 } as const
 export type TonEtat = keyof typeof COULEURS
 
@@ -333,7 +333,7 @@ export function dateCourte(iso: string, avecJour = true) {
 export function Echeance({ iso, className }: { iso: string; className?: string }) {
   const j = joursAvant(iso)
   const texte = j === 0 ? "aujourd'hui" : j === 1 ? 'demain' : j === -1 ? 'hier' : j > 0 ? `dans ${j} jours` : `il y a ${-j} jours`
-  return <span className={cx('text-xs', j >= 0 && j <= 7 ? 'font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-sky)]' : 'text-gray-500 dark:text-gray-400', className)}>{texte}</span>
+  return <span className={cx('text-xs', j >= 0 && j <= 7 ? 'font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]' : 'text-gray-500 dark:text-gray-400', className)}>{texte}</span>
 }
 
 /** Couleur d'un reste à payer : orange foncé de la charte (le rouge reste pour les vraies erreurs). */
@@ -358,7 +358,7 @@ export function JetonFiltre({ children, onRetirer, labelRetirer }: { children: R
 export function VideListe({ Icone, titre, texte, actions }: { Icone: IconComponent; titre: string; texte?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <div className="px-6 py-14 text-center">
-      <span aria-hidden className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]">
+      <span aria-hidden className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">
         <Icone size={22} />
       </span>
       <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{titre}</p>

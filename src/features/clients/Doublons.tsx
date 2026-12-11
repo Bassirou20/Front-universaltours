@@ -54,7 +54,7 @@ function Fusion({ fiches, prudent, onFait, autres }: { fiches: Fiche[]; prudent?
         {fiches.map((f) => {
           const on = f.id === garde
           return (
-            <li key={f.id} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2', on ? 'border-[#3CC5F6]/70 bg-[#3CC5F6]/[0.06]' : 'border-black/[0.07] dark:border-white/[0.1]')}>
+            <li key={f.id} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2', on ? 'border-[#265EF2]/70 bg-[#265EF2]/[0.06]' : 'border-black/[0.07] dark:border-white/[0.1]')}>
               <div className="min-w-0 flex-1 basis-40">
                 <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">{f.nom}</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">{[f.telephone, f.email, f.dossiers !== undefined ? (f.dossiers ? pluriel(f.dossiers, 'dossier') : 'aucun dossier') : null].filter(Boolean).join(', ') || 'Aucune coordonnée'}</div>

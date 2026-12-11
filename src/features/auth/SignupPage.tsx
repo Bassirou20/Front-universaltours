@@ -281,8 +281,8 @@ export default function SignupPage() {
                     fin={EMAIL_RE.test(form.owner_email) ? availability(emailAvailable) : undefined} />
                   {emailAvailable === false && (
                     <p className="mt-1.5 text-xs text-gray-600 dark:text-gray-300">
-                      C'est votre compte ? <Link to="/login" className="font-semibold text-[#052468] underline dark:text-[var(--ut-sky)]">Connectez-vous</Link>
-                      {' '}ou <Link to="/forgot-password" className="font-semibold text-[#052468] underline dark:text-[var(--ut-sky)]">choisissez un nouveau mot de passe</Link>.
+                      C'est votre compte ? <Link to="/login" className="font-semibold text-[#052468] underline dark:text-[var(--ut-bleu)]">Connectez-vous</Link>
+                      {' '}ou <Link to="/forgot-password" className="font-semibold text-[#052468] underline dark:text-[var(--ut-bleu)]">choisissez un nouveau mot de passe</Link>.
                     </p>
                   )}
                 </div>
@@ -312,8 +312,8 @@ export default function SignupPage() {
                 )}
                 label={(
                   <span className="block pt-0.5 text-sm text-gray-700 dark:text-gray-200">
-                    J'accepte les <a href="/cgu" target="_blank" rel="noopener noreferrer" className="text-[#052468] underline dark:text-[var(--ut-sky)]">conditions d'utilisation</a> et
-                    la <a href="/confidentialite" target="_blank" rel="noopener noreferrer" className="text-[#052468] underline dark:text-[var(--ut-sky)]">politique de confidentialité</a>.
+                    J'accepte les <a href="/cgu" target="_blank" rel="noopener noreferrer" className="text-[#052468] underline dark:text-[var(--ut-bleu)]">conditions d'utilisation</a> et
+                    la <a href="/confidentialite" target="_blank" rel="noopener noreferrer" className="text-[#052468] underline dark:text-[var(--ut-bleu)]">politique de confidentialité</a>.
                   </span>
                 )} />
               {errorOf('terms_accepted') && (
@@ -327,7 +327,7 @@ export default function SignupPage() {
             </Button>
 
             <p className="text-center text-sm text-gray-600 dark:text-gray-300">
-              Déjà un compte ? <Link to="/login" className="font-semibold text-[#052468] underline dark:text-[var(--ut-sky)]">Se connecter</Link>
+              Déjà un compte ? <Link to="/login" className="font-semibold text-[#052468] underline dark:text-[var(--ut-bleu)]">Se connecter</Link>
             </p>
           </form>
         </div>

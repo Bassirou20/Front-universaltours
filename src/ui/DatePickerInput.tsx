@@ -54,8 +54,8 @@ const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
 /* ─── Styles du calendrier ──────────────────────────────────────────── */
 
-const pastille = 'h-9 rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3CC5F6]'
-const pastilleChoisie = 'bg-[#052468] font-semibold text-white dark:bg-[#3CC5F6] dark:text-[#052468]'
+const pastille = 'h-9 rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#265EF2]'
+const pastilleChoisie = 'bg-[#052468] font-semibold text-white dark:bg-[#7D9CF7] dark:text-[#052468]'
 const pastilleLibre = 'text-gray-800 hover:bg-[#052468]/[0.07] dark:text-gray-100 dark:hover:bg-white/[0.08]'
 
 const CLASSES = {
@@ -65,7 +65,7 @@ const CLASSES = {
   weekday: 'h-8 p-0 text-center text-[0.75rem] font-semibold text-gray-500 dark:text-gray-400',
   day: 'p-0 text-center',
   day_button: cx('mx-auto my-px flex w-9 items-center justify-center tabular-nums', pastille, pastilleLibre),
-  selected: '[&>button]:!bg-[#052468] [&>button]:font-semibold [&>button]:!text-white dark:[&>button]:!bg-[#3CC5F6] dark:[&>button]:!text-[#052468]',
+  selected: '[&>button]:!bg-[#052468] [&>button]:font-semibold [&>button]:!text-white dark:[&>button]:!bg-[#7D9CF7] dark:[&>button]:!text-[#052468]',
   today: '[&>button]:font-bold [&>button]:shadow-[inset_0_0_0_1.5px_#F07A1C]',
   outside: '[&>button]:!text-gray-500 dark:[&>button]:!text-gray-400',
   disabled: '[&>button]:cursor-not-allowed [&>button]:opacity-35 [&>button]:hover:bg-transparent',
@@ -225,9 +225,9 @@ export function SaisieDate({
               {vue === 'jours' && (
                 <>
                   <IconButton size="small" aria-label="Mois précédent" disabled={!peutReculer} onClick={() => setMois(new Date(mois.getFullYear(), mois.getMonth() - 1, 1))}
-                    sx={{ color: 'var(--ut-navy)', '.dark &': { color: 'var(--ut-sky)' } }}><ChevronLeft size={20} /></IconButton>
+                    sx={{ color: 'var(--ut-navy)', '.dark &': { color: 'var(--ut-bleu)' } }}><ChevronLeft size={20} /></IconButton>
                   <IconButton size="small" aria-label="Mois suivant" disabled={!peutAvancer} onClick={() => setMois(new Date(mois.getFullYear(), mois.getMonth() + 1, 1))}
-                    sx={{ color: 'var(--ut-navy)', '.dark &': { color: 'var(--ut-sky)' } }}><ChevronRight size={20} /></IconButton>
+                    sx={{ color: 'var(--ut-navy)', '.dark &': { color: 'var(--ut-bleu)' } }}><ChevronRight size={20} /></IconButton>
                 </>
               )}
             </div>

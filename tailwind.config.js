@@ -14,7 +14,9 @@ export default {
       fontSize: { xs: ['12px', { lineHeight: '16px' }] },
       boxShadow: { soft: "0 6px 24px -8px rgba(0,0,0,.25)" },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Open Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        // Les h1…h6 l'ont déjà (index.css) ; font-titre pour un titre qui n'est pas une balise de titre
+        titre: ['Raleway', '"Open Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       animation: {
         // Landing page animations

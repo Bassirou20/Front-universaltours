@@ -55,7 +55,7 @@ export default function SessionsList() {
           <ul className="mt-2 divide-y divide-[#052468]/[0.07] border-t border-[#052468]/[0.07] dark:divide-white/[0.07] dark:border-white/[0.07]">
             {sessions.map((s) => (
               <li key={s.id} className="flex items-center gap-3 px-4 py-3">
-                <span className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', s.is_current ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-sky)]')}><Icone ua={s.user_agent} /></span>
+                <span className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', s.is_current ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]')}><Icone ua={s.user_agent} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-900 dark:text-gray-100"><span className="truncate">{s.device}</span>{s.is_current && <Etat ton="vert">Cet appareil</Etat>}</div>
                   <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Utilisé {quand(s.last_used_at || s.created_at)}{s.ip_address ? `, adresse ${s.ip_address}` : ''}</p>

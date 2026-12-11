@@ -72,10 +72,10 @@ function parseName(line: string): { nom: string; prenom?: string } | null {
 
 function Stepper({ value, onChange, min = 1, label }: { value: number; onChange: (n: number) => void; min?: number; label: string }) {
   return (
-    <div className="inline-flex h-10 items-center overflow-hidden rounded-[10px] border border-[#052468]/20 bg-white focus-within:border-[var(--ut-navy)] dark:border-white/[0.16] dark:bg-transparent dark:focus-within:border-[var(--ut-sky)]">
+    <div className="inline-flex h-10 items-center overflow-hidden rounded-[10px] border border-[#052468]/20 bg-white focus-within:border-[var(--ut-navy)] dark:border-white/[0.16] dark:bg-transparent dark:focus-within:border-[var(--ut-bleu)]">
       <button type="button" aria-label={`Diminuer ${label}`} disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
-        className="flex h-10 w-10 items-center justify-center text-[var(--ut-navy)] hover:bg-[#052468]/[0.06] disabled:opacity-40 dark:text-[var(--ut-sky)] dark:hover:bg-white/10">
+        className="flex h-10 w-10 items-center justify-center text-[var(--ut-navy)] hover:bg-[#052468]/[0.06] disabled:opacity-40 dark:text-[var(--ut-bleu)] dark:hover:bg-white/10">
         <Minus size={16} />
       </button>
       <input
@@ -84,7 +84,7 @@ function Stepper({ value, onChange, min = 1, label }: { value: number; onChange:
         className="h-10 w-14 border-x border-[#052468]/[0.12] bg-transparent text-center text-sm font-semibold tabular-nums focus:outline-none dark:border-white/[0.1]"
       />
       <button type="button" aria-label={`Augmenter ${label}`} onClick={() => onChange(value + 1)}
-        className="flex h-10 w-10 items-center justify-center text-[var(--ut-navy)] hover:bg-[#052468]/[0.06] dark:text-[var(--ut-sky)] dark:hover:bg-white/10">
+        className="flex h-10 w-10 items-center justify-center text-[var(--ut-navy)] hover:bg-[#052468]/[0.06] dark:text-[var(--ut-bleu)] dark:hover:bg-white/10">
         <Plus size={16} />
       </button>
     </div>
@@ -275,7 +275,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
             </ChampLibre>
             <div className="flex items-end pb-2.5">
               <span className="inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
-                <CalendarDays size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-sky)]" />
+                <CalendarDays size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />
                 {duration > 0 ? <strong className="text-gray-900 dark:text-gray-100">{duration} {unitLabel}</strong> : <span className="text-gray-500 dark:text-gray-400">Durée calculée d'après les dates</span>}
               </span>
             </div>
@@ -325,7 +325,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
               value={unitPrice || null} onChange={(n) => setPriceInput(Math.max(0, n ?? 0))} zeroVide />
             <ChampMontant label={avecFrais ? (isHotel ? 'Prix du séjour' : 'Prix de la location') : 'Total'} requis value={total || null} onChange={(n) => setManualTotal(Math.max(0, n ?? 0))} zeroVide erreur={show('total')}
               aide={manualTotal !== null && unitPrice > 0 && manualTotal !== computedTotal ? (
-                <button type="button" className="font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-sky)]" onClick={() => setManualTotal(null)}>
+                <button type="button" className="font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]" onClick={() => setManualTotal(null)}>
                   Total modifié à la main. Revenir au calcul ({money(computedTotal)})
                 </button>
               ) : unitPrice > 0 && duration > 0 ? `${money(unitPrice)} × ${duration} ${unitLabel} × ${qty}` : undefined} />

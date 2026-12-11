@@ -119,7 +119,7 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
 
         {departId ? (
           <div className="flex items-center gap-3 rounded-xl bg-[#F3F6FB] px-4 py-3 dark:bg-[#151f35]">
-            <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#052468]/[0.08] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-sky)]"><CalendarDays size={18} /></span>
+            <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#052468]/[0.08] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]"><CalendarDays size={18} /></span>
             <div className="min-w-0 text-sm">
               <div className="truncate font-semibold text-gray-900 dark:text-gray-100">{d?.voyage?.nom ?? 'Chargement…'}</div>
               {d && <div className="text-xs text-gray-600 dark:text-gray-300">{dateFr(d.date_depart)}{d.restantes !== null && `, ${pluriel(d.restantes, 'place')} libre${d.restantes > 1 ? 's' : ''}`}</div>}
