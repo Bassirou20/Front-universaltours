@@ -4,15 +4,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Compass, Plus } from '../../ui/icons'
 import { api } from '../../lib/axios'
-import { cx, money, normalizePaged, useDebouncedValue } from '../../lib/helpers'
+import { cx, normalizePaged, useDebouncedValue } from '../../lib/helpers'
 import { useUrlNumber, useUrlState } from '../../hooks/useUrlState'
 import { Modal } from '../../ui/Modal'
 import { LoadError } from '../../ui/LoadError'
-import { SkeletonCards } from '../../ui/Skeleton'
-import { Categorie, Places, VoyagesEntete, vk, type Voyage } from './voyageShared'
-import { BarreListe, BoutonListe, CarteListe, ChampRecherche, dateCourte, Echeance, OngletsListe, PiedListe, VideListe, type Onglet } from '../../ui/Liste'
+import { VoyagesEntete, vk, type Voyage } from './voyageShared'
+import { BarreListe, BoutonListe, CarteListe, ChampRecherche, OngletsListe, PiedListe, VideListe, type Onglet } from '../../ui/Liste'
 import { VoyageForm } from './VoyageForm'
-import { AfficheImage } from './affiches'
+import { CarteVoyage, CartesVoyageChargement } from './CarteVoyage'
 
 const PER_PAGE = 24
 
@@ -80,35 +79,12 @@ export default function VoyagesPage() {
             <OngletsListe label="Catégories" onglets={onglets} />
             <BarreListe onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
               recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Rechercher un voyage, une destination" />} />
-            {q.isLoading ? <SkeletonCards count={6} /> : rows.length === 0 ? (
+            {q.isLoading ? <CartesVoyageChargement /> : rows.length === 0 ? (
               <VideListe Icone={Compass} titre="Aucun voyage ne correspond." texte="Essayez un autre mot, ou une autre catégorie."
                 actions={<BoutonListe onClick={() => { r.effacer(); setCategorie(''); setPage(1) }}>Effacer les filtres</BoutonListe>} />
             ) : (
-              <div className={cx('grid gap-3 sm:grid-cols-2 xl:grid-cols-3 transition-opacity', q.isFetching && q.isPlaceholderData && 'opacity-60')}>
-                {rows.map((v) => (
-                  <button key={v.id} type="button" onClick={() => navigate(`/voyages/${v.id}`)}
-                    className={cx('flex flex-col gap-3 rounded-xl border border-black/[0.08] bg-white p-4 text-left transition-colors hover:border-[#265EF2]/70 hover:bg-[#052468]/[0.015] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)] dark:border-white/10 dark:bg-white/[0.02] dark:hover:bg-white/[0.04]', !v.actif && 'opacity-60')}>
-                    <div className="flex items-start gap-3">
-                      {v.affiche_id && <AfficheImage id={v.affiche_id} alt="" className="w-14 h-[70px] shrink-0 object-cover rounded-lg border border-black/[0.06] dark:border-white/[0.1]" />}
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-gray-900 dark:text-gray-100 break-words">{v.nom}</div>
-                        <div className="text-xs text-gray-500 dark:text-gray-400">{[v.duree, v.destination].filter(Boolean).join(', ') || 'Durée non précisée'}</div>
-                      </div>
-                      <Categorie nom={v.categorie} />
-                    </div>
-                    <div className="mt-auto flex items-end justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        {!v.actif ? <span className="text-xs text-gray-500">Retiré de la vente</span> : v.prochain_depart ? (
-                          <>
-                            <div className="text-sm text-gray-800 dark:text-gray-200">{dateCourte(v.prochain_depart.date_depart)}, <Echeance iso={v.prochain_depart.date_depart} />{(v.departs_a_venir ?? 0) > 1 && <span className="text-xs text-gray-500 dark:text-gray-400">, et {(v.departs_a_venir ?? 1) - 1} autre{(v.departs_a_venir ?? 0) > 2 ? 's' : ''}</span>}</div>
-                            <Places d={v.prochain_depart} className="mt-0.5 max-w-[180px]" />
-                          </>
-                        ) : <span className="text-xs text-gray-500 dark:text-gray-400">Sur demande, aucune date</span>}
-                      </div>
-                      {v.prix_min !== null && v.prix_min !== undefined && <div className="text-right shrink-0"><div className="text-xs text-gray-500">dès</div><div className="font-bold tabular-nums text-gray-900 dark:text-gray-100">{money(v.prix_min)}</div></div>}
-                    </div>
-                  </button>
-                ))}
+              <div className={cx('grid gap-4 sm:grid-cols-2 xl:grid-cols-3 transition-opacity', q.isFetching && q.isPlaceholderData && 'opacity-60')}>
+                {rows.map((v) => <CarteVoyage key={v.id} v={v} onOuvrir={() => navigate(`/voyages/${v.id}`)} />)}
               </div>
             )}
             <PiedListe page={p.page} lastPage={p.lastPage} total={p.total ?? 0} perPage={PER_PAGE} onPage={setPage} />
