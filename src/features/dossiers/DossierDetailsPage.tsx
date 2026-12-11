@@ -156,7 +156,7 @@ export default function DossierDetailsPage() {
           )}
           actions={(
             <>
-              <Button variant="contained" color="secondary" onClick={() => setAjouter(true)} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Ajouter</Button>
+              <Button variant="contained" color="primary" onClick={() => setAjouter(true)} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Ajouter</Button>
               <ActionsMenu buttonClassName={menuFiche} items={[
                 { label: 'Renommer', icon: <Pencil size={15} />, onClick: () => setRenommer(d.titre ?? '') },
                 { label: 'Supprimer le dossier', icon: <Trash2 size={15} />, tone: 'danger', onClick: () => setSupprimer(true) },
@@ -212,7 +212,7 @@ export default function DossierDetailsPage() {
                     </p>
                   )}
                   <div className="mt-2.5 flex flex-wrap gap-2">
-                    {d.facture.reste > 0.5 && <Button size="small" variant="contained" color="secondary" startIcon={<CreditCard size={16} />} onClick={() => setFacture({ id: d.facture!.id, encaisser: true })}>Encaisser</Button>}
+                    {d.facture.reste > 0.5 && <Button size="small" variant="contained" color="primary" startIcon={<CreditCard size={16} />} onClick={() => setFacture({ id: d.facture!.id, encaisser: true })}>Encaisser</Button>}
                     <Button size="small" variant="outlined" onClick={() => setFacture({ id: d.facture!.id })}>{d.facture.echeancier ? 'Voir la facture et les échéances' : 'Voir la facture'}</Button>
                   </div>
                 </div>

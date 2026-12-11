@@ -217,7 +217,7 @@ export function CommandPalette() {
                   data-index={i}
                   onMouseMove={() => setActive(i)}
                   onMouseDown={(e) => { e.preventDefault(); go(it) }}
-                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ${i === active ? 'bg-[#F07A1C]/10 dark:bg-[#F07A1C]/15' : ''}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ${i === active ? 'bg-[#265EF2]/10 dark:bg-[#7D9CF7]/15' : ''}`}
                 >
                   <span className={`shrink-0 ${i === active ? 'text-[var(--ut-orange-texte)]' : 'text-gray-500'}`}>{it.icon}</span>
                   <span className="min-w-0 flex-1">

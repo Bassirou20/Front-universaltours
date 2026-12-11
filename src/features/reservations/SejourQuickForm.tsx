@@ -384,7 +384,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
         {triedSubmit && hasErrors && <Alert severity="error" sx={{ borderRadius: '10px', py: 0 }}>Complétez les champs signalés avant d'enregistrer.</Alert>}
 
         <div className="space-y-2">
-          <Button type="submit" fullWidth variant="contained" color="secondary" disabled={submitting} sx={{ minHeight: 42 }}
+          <Button type="submit" fullWidth variant="contained" color="primary" disabled={submitting} sx={{ minHeight: 42 }}
             startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : <Save size={18} />}>
             {isEdit ? 'Enregistrer les modifications' : 'Enregistrer'}
           </Button>

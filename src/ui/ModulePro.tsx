@@ -16,7 +16,7 @@ function Proposition({ Icone, titre, texte }: { Icone: IconComponent; titre: str
     <VideListe Icone={Icone} titre={titre}
       texte={<>{texte} {isAdmin ? '' : "Parlez-en au responsable de l'agence."}</>}
       actions={isAdmin
-        ? <Button component={Link} to="/agency/abonnement" variant="contained" color="secondary" startIcon={<Crown size={18} />}>Voir la formule Pro</Button>
+        ? <Button component={Link} to="/agency/abonnement" variant="contained" color="primary" startIcon={<Crown size={18} />}>Voir la formule Pro</Button>
         : undefined} />
   )
 }

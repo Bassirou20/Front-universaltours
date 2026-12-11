@@ -79,15 +79,15 @@ h1, h2, h3, h4, h5, h6 {
 /* Primary = navy */
 .btn-primary { 
   @apply btn text-white;
-  background: var(--ut-navy);
+  background: #265EF2; /* bleu du logo, texte blanc 5,3:1 */
 }
 .btn-primary:hover { filter: brightness(0.97); }
 .btn-primary:active { filter: brightness(0.94); }
 
-/* Bouton orange : orange foncé pour que le texte blanc se lise (contraste 4,9) */
+/* Bouton d'action principale : bleu du logo comme .btn-primary (l'orange ne sert plus aux boutons) */
 .btn-accent {
   @apply btn text-white;
-  background: var(--ut-orange-fonce);
+  background: #265EF2;
 }
 .btn-accent:hover { filter: brightness(0.97); }
 .btn-accent:active { filter: brightness(0.94); }

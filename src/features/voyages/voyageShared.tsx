@@ -171,7 +171,7 @@ export const rangee = 'flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-w
 export const titreCarte = 'text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white'
 export const chip = (active: boolean) => cx(
   'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-9 sm:min-h-0',
-  active ? 'bg-[var(--ut-navy)] text-white border-transparent dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
+  active ? 'bg-[#265EF2] text-white border-transparent dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
     : 'border-black/[0.08] dark:border-white/[0.12] text-gray-600 dark:text-gray-300 hover:bg-black/[0.03] dark:hover:bg-white/[0.05]')
 const pill = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap'
 const VERT = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
@@ -234,7 +234,7 @@ export function Places({ d, className }: { d: Pick<Depart, 'places' | 'prises' |
       </div>
       {d.places !== null && (
         <div className="mt-1 h-1.5 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden" aria-hidden="true">
-          <div className={cx('h-full rounded-full', d.restantes === 0 ? 'bg-red-500' : 'bg-[var(--ut-orange)]')} style={{ width: `${Math.min(100, Math.round((d.prises / Math.max(1, d.places)) * 100))}%` }} />
+          <div className={cx('h-full rounded-full', d.restantes === 0 ? 'bg-red-500' : 'bg-[#265EF2] dark:bg-[#7D9CF7]')} style={{ width: `${Math.min(100, Math.round((d.prises / Math.max(1, d.places)) * 100))}%` }} />
         </div>
       )}
     </div>
@@ -278,7 +278,7 @@ export function VoyagesEntete({ sousTitre, action }: { sousTitre?: React.ReactNo
         {onglets.map(([to, l]) => (
           <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined}
             className={cx('pb-2 border-b-2 text-sm font-semibold whitespace-nowrap transition-colors',
-              pathname === to ? 'border-[var(--ut-orange)] text-gray-900 dark:text-gray-100' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200')}>{l}</Link>
+              pathname === to ? 'border-[#265EF2] dark:border-[#7D9CF7] text-gray-900 dark:text-gray-100' : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200')}>{l}</Link>
         ))}
       </nav>
     </div>

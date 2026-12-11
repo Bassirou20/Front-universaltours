@@ -70,7 +70,7 @@ export default function VoyagesPage() {
               <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Aucun voyage pour le moment.</p>
               <ol className="mx-auto mt-5 grid max-w-2xl gap-3 text-left sm:grid-cols-3">
                 {[['1', 'Créez le voyage', 'Son nom, ses tarifs et ce qui est inclus.'], ['2', 'Ajoutez les dates', 'Avec le nombre de places, une fois ou chaque semaine.'], ['3', 'Inscrivez vos clients', 'La place, la facture et le reste à payer se suivent seuls.']].map(([n, t, d]) => (
-                  <li key={n} className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] p-3"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468] text-xs font-bold">{n}</span><span className="mt-2 block text-sm font-semibold text-gray-900 dark:text-gray-100">{t}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{d}</span></li>
+                  <li key={n} className="rounded-xl bg-black/[0.03] dark:bg-white/[0.04] p-3"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#265EF2] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468] text-xs font-bold">{n}</span><span className="mt-2 block text-sm font-semibold text-gray-900 dark:text-gray-100">{t}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{d}</span></li>
                 ))}
               </ol>
               <div className="mt-5"><BoutonListe principal Icone={Plus} onClick={() => setForm(true)}>Créer le premier voyage</BoutonListe></div>

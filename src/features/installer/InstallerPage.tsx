@@ -108,7 +108,7 @@ export default function InstallerPage() {
         {etat === 'proposable' && (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#052468]/10 bg-white px-5 py-4">
             <p className="text-sm font-medium text-gray-800">Votre navigateur peut installer Hironda en un clic.</p>
-            <Button variant="contained" color="secondary" onClick={installerMaintenant} startIcon={<Download size={18} />} sx={{ minHeight: 44 }}>Installer maintenant</Button>
+            <Button variant="contained" color="primary" onClick={installerMaintenant} startIcon={<Download size={18} />} sx={{ minHeight: 44 }}>Installer maintenant</Button>
           </div>
         )}
 
@@ -130,7 +130,7 @@ export default function InstallerPage() {
             <ol className="space-y-3">
               {actuel.etapes.map((texte, i) => (
                 <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-gray-800">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#052468] text-xs font-bold text-white" aria-hidden>{i + 1}</span>
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#265EF2] text-xs font-bold text-white" aria-hidden>{i + 1}</span>
                   <span>{texte}</span>
                 </li>
               ))}

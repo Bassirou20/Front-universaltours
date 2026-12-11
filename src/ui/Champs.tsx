@@ -221,7 +221,7 @@ export function Pastilles<V extends string>({ label, options, value, onChange, r
             <label key={o.value} className={cx(
               'inline-flex min-h-[36px] cursor-pointer select-none items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors',
               'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ut-bleu)]',
-              on ? 'border-transparent bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
+              on ? 'border-transparent bg-[#265EF2] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
                 : 'border-[#052468]/20 text-gray-700 hover:bg-[#052468]/[0.05] dark:border-white/[0.16] dark:text-gray-200 dark:hover:bg-white/[0.06]',
               o.disabled && 'pointer-events-none opacity-50')}>
               <input type="radio" name={nom} className="sr-only" checked={on} disabled={o.disabled} onChange={() => onChange(o.value)} />
@@ -261,7 +261,7 @@ export function CartesChoix<V extends string>({ label, options, value, onChange,
               o.disabled && 'pointer-events-none opacity-50')}>
               <input type="radio" name={nom} className="sr-only" checked={on} disabled={o.disabled} onChange={() => onChange(o.value)} />
               {o.Icone && (
-                <span aria-hidden className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', on ? 'bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]')}>
+                <span aria-hidden className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', on ? 'bg-[#265EF2] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]')}>
                   <o.Icone size={18} />
                 </span>
               )}

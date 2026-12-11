@@ -104,7 +104,7 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
       {active && f.dossier.annule && f.nature !== 'penalite' && f.reste > 0.5 && <Alert severity="warning" sx={{ borderRadius: '10px' }}>Son dossier est annulé mais cette facture compte encore dans votre reste à encaisser. {isAdmin ? 'Annulez-la si rien n\'est dû.' : 'Signalez-le à un responsable.'}</Alert>}
 
       <div className="flex flex-wrap gap-2">
-        {active && f.reste > 0.5 && !regroupee && !(f.dossier.annule && f.nature !== 'penalite') && <Button variant="contained" color="secondary" startIcon={<CreditCard size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'encaisser' })}>Encaisser</Button>}
+        {active && f.reste > 0.5 && !regroupee && !(f.dossier.annule && f.nature !== 'penalite') && <Button variant="contained" color="primary" startIcon={<CreditCard size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'encaisser' })}>Encaisser</Button>}
         {f.etat !== 'annulee' && <Button variant="outlined" startIcon={<FileDown size={18} />} sx={{ minHeight: 40 }} onClick={() => ouvrirPdf(`/factures/${f.id}/pdf`).catch(() => toast.push({ title: 'PDF indisponible.', tone: 'error' }))}>PDF</Button>}
         {active && f.reste > 0.5 && f.client?.telephone && <Button variant="outlined" startIcon={<MessageCircle size={18} />} sx={{ minHeight: 40 }} onClick={() => onRelancer(f)}>Relancer</Button>}
         {planifiable && f.reste > 0.5 && echeances.length === 0 && <Button variant="outlined" startIcon={<CalendarDays size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'echeances' })}>Payer en plusieurs fois</Button>}

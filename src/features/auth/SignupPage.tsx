@@ -321,7 +321,7 @@ export default function SignupPage() {
               )}
             </div>
 
-            <Button type="submit" fullWidth variant="contained" color="secondary" disabled={signupMut.isPending} sx={{ minHeight: 48 }}
+            <Button type="submit" fullWidth variant="contained" color="primary" disabled={signupMut.isPending} sx={{ minHeight: 48 }}
               startIcon={signupMut.isPending ? <CircularProgress size={16} color="inherit" /> : <Plane size={18} />}>
               {signupMut.isPending ? 'Création de votre agence…' : 'Créer mon agence'}
             </Button>

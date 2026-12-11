@@ -163,7 +163,7 @@ export function ClientPicker({ value, newClient, onSelect, onNewClient, error, a
             htmlInput: { autoComplete: 'off', role: 'combobox', 'aria-expanded': query.trim().length > 0, 'aria-controls': `${uid}-list` },
           }}
         />
-        {!sansCreation && <Button variant="outlined" color="secondary" onClick={startCreate} startIcon={<UserPlus size={18} />} sx={{ flexShrink: 0, minHeight: 40 }}>
+        {!sansCreation && <Button variant="outlined" color="primary" onClick={startCreate} startIcon={<UserPlus size={18} />} sx={{ flexShrink: 0, minHeight: 40 }}>
           <span className="hidden sm:inline">Nouveau client</span><span className="sm:hidden">Nouveau</span>
         </Button>}
       </div>
@@ -187,7 +187,7 @@ export function ClientPicker({ value, newClient, onSelect, onNewClient, error, a
           {!sansCreation && <button type="button" role="option" aria-selected={active === results.length}
             onMouseEnter={() => setActive(results.length)} onClick={startCreate}
             className={cx('flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold text-[var(--ut-orange-texte)] dark:text-[#fdba74]',
-              active === results.length ? 'bg-[#F07A1C]/10' : '')}>
+              active === results.length ? 'bg-[#265EF2]/10' : '')}>
             <UserPlus size={16} /> Créer le client « {query.trim()} »
           </button>}
         </div>

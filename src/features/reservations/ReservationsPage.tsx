@@ -234,7 +234,7 @@ export default function ReservationsPage() {
       <span className="inline-flex items-center">
         {aRegler && (
           <Tooltip title={`Encaisser, reste ${money(aRegler.reste)}`}>
-            <IconButton size="small" color="secondary" onClick={() => setEncaisser(x)} aria-label={`Encaisser un paiement pour ${x.reference ?? nomClient(x)}`}><CreditCard size={18} /></IconButton>
+            <IconButton size="small" color="primary" onClick={() => setEncaisser(x)} aria-label={`Encaisser un paiement pour ${x.reference ?? nomClient(x)}`}><CreditCard size={18} /></IconButton>
           </Tooltip>
         )}
         <ActionsMenu label={`Actions pour ${x.reference ?? nomClient(x)}`} items={[

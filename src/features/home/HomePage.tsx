@@ -32,15 +32,16 @@ import photoOumrah from '../../assets/accueil/oumrah.webp' // photo-169359061456
 
 // ─── Couleurs (charte Hironda) ───────────────────────────────────────────────
 // Texte #1a1916, texte courant #555450, petit texte #6f6e69 (lisible sur blanc).
-// Orange vif #F07A1C pour le décor ; boutons à l'orange foncé (#BF570F à #A84B0B),
-// assez sombre pour un texte blanc lisible. Marine #052468, bleu du logo #265EF2.
-const ORANGE_TEXTE = 'text-[#A84B0B]'
+// Couleur principale : le bleu de l'oiseau du logo #265EF2 (boutons, icônes, titres en couleur),
+// #1E4FD8 pour un petit texte bleu. Marine #052468 pour le foncé. L'orange #F07A1C ne reste
+// que pour de petits signaux (pastille de compte, mois en cours des graphiques).
+const BLEU_TEXTE = 'text-[#1E4FD8]'
 
-const sxOrange: SxProps<Theme> = {
+const sxPrincipal: SxProps<Theme> = {
   borderRadius: 999, fontWeight: 700, textTransform: 'none', color: '#fff', whiteSpace: 'nowrap',
-  background: 'linear-gradient(135deg, #BF570F 0%, #A84B0B 100%)',
-  boxShadow: '0 10px 28px -8px rgba(185,84,13,0.55)',
-  '&:hover': { background: 'linear-gradient(135deg, #AD4F0D 0%, #93430A 100%)', boxShadow: '0 14px 34px -8px rgba(185,84,13,0.7)' },
+  background: 'linear-gradient(135deg, #265EF2 0%, #1E4FD8 100%)',
+  boxShadow: '0 10px 28px -8px rgba(38,94,242,0.55)',
+  '&:hover': { background: 'linear-gradient(135deg, #1E4FD8 0%, #1A44BD 100%)', boxShadow: '0 14px 34px -8px rgba(38,94,242,0.7)' },
 }
 const sxContour: SxProps<Theme> = {
   borderRadius: 999, fontWeight: 600, textTransform: 'none', color: '#1a1916', bgcolor: '#fff', whiteSpace: 'nowrap',
@@ -133,7 +134,7 @@ function RevealSection({ children, className = '', id }: { children: ReactNode; 
 // Petit titre au-dessus des grands titres de section (en minuscules, orange lisible)
 function Surtitre({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold mb-3 ${ORANGE_TEXTE}`}>
+    <div className={`inline-flex items-center gap-1.5 text-[13px] font-semibold mb-3 ${BLEU_TEXTE}`}>
       {icon}
       {children}
     </div>
@@ -158,14 +159,14 @@ function Fonction({ icon, titre, texte, idx }: { icon: ReactNode; titre: string;
       ref={ref}
       className={[
         'group relative overflow-hidden bg-white border border-black/[0.08] rounded-2xl p-6 transition-all duration-500 motion-reduce:transition-none',
-        'hover:border-[#F07A1C]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(240,122,28,0.18)]',
+        'hover:border-[#265EF2]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(38,94,242,0.18)]',
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 motion-reduce:opacity-100 motion-reduce:translate-y-0',
       ].join(' ')}
       style={{ transitionDelay: visible ? `${(idx % 3) * 80}ms` : '0ms' }}
     >
-      <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#F07A1C]/0 group-hover:bg-[#F07A1C]/10 blur-2xl transition-colors duration-700" aria-hidden="true" />
+      <div className="absolute -top-12 -right-12 w-32 h-32 rounded-full bg-[#265EF2]/0 group-hover:bg-[#265EF2]/10 blur-2xl transition-colors duration-700" aria-hidden="true" />
       <div className="relative">
-        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#F07A1C]/15 to-[#F07A1C]/5 text-[#B9540D] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#265EF2]/15 to-[#265EF2]/5 text-[#265EF2] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
           {icon}
         </div>
         <h3 className="text-[15.5px] font-semibold text-[#1a1916] mb-1.5 tracking-[-0.005em]">{titre}</h3>
@@ -182,7 +183,7 @@ function Public({ icon, photo, titre, texte, idx }: { icon: ReactNode; photo: st
       ref={ref}
       className={[
         'group bg-white border border-black/[0.08] rounded-2xl overflow-hidden transition-all duration-500 motion-reduce:transition-none',
-        'hover:border-[#F07A1C]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(240,122,28,0.18)]',
+        'hover:border-[#265EF2]/40 hover:-translate-y-1 hover:shadow-[0_20px_40px_-12px_rgba(38,94,242,0.18)]',
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 motion-reduce:opacity-100 motion-reduce:translate-y-0',
       ].join(' ')}
       style={{ transitionDelay: visible ? `${idx * 100}ms` : '0ms' }}
@@ -192,7 +193,7 @@ function Public({ icon, photo, titre, texte, idx }: { icon: ReactNode; photo: st
           className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
       </div>
       <div className="relative px-5 pb-6 pt-8">
-        <span className="absolute -top-6 left-5 w-12 h-12 rounded-full bg-white text-[#B9540D] ring-4 ring-white shadow-[0_8px_20px_-8px_rgba(5,36,104,0.35)] flex items-center justify-center">
+        <span className="absolute -top-6 left-5 w-12 h-12 rounded-full bg-white text-[#265EF2] ring-4 ring-white shadow-[0_8px_20px_-8px_rgba(5,36,104,0.35)] flex items-center justify-center">
           {icon}
         </span>
         <h3 className="text-[15px] font-semibold text-[#1a1916] mb-1.5">{titre}</h3>
@@ -204,13 +205,13 @@ function Public({ icon, photo, titre, texte, idx }: { icon: ReactNode; photo: st
 
 function Faq({ icon, question, answer }: { icon: ReactNode; question: string; answer: ReactNode }) {
   return (
-    <details className="group bg-white border border-black/[0.08] rounded-xl overflow-hidden transition-colors hover:border-[#F07A1C]/40 open:border-[#F07A1C]/40">
+    <details className="group bg-white border border-black/[0.08] rounded-xl overflow-hidden transition-colors hover:border-[#265EF2]/40 open:border-[#265EF2]/40">
       <summary className="flex items-center gap-3 px-5 py-4 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
-        <span className="w-8 h-8 rounded-lg bg-[#F07A1C]/10 text-[#B9540D] flex items-center justify-center shrink-0 group-open:bg-[#B9540D] group-open:text-white transition-colors">
+        <span className="w-8 h-8 rounded-lg bg-[#265EF2]/10 text-[#265EF2] flex items-center justify-center shrink-0 group-open:bg-[#265EF2] group-open:text-white transition-colors">
           {icon}
         </span>
         <span className="flex-1 text-[14.5px] font-semibold text-[#1a1916]">{question}</span>
-        <ChevronRight size={16} className="text-[#6f6e69] shrink-0 transition-transform duration-300 group-open:rotate-90 group-open:text-[#B9540D]" />
+        <ChevronRight size={16} className="text-[#6f6e69] shrink-0 transition-transform duration-300 group-open:rotate-90 group-open:text-[#265EF2]" />
       </summary>
       <div className="px-5 pb-4 sm:pl-[60px] text-[13.5px] text-[#555450] leading-relaxed">{answer}</div>
     </details>
@@ -278,7 +279,7 @@ function MockSuivi() {
               <span className="text-[12px] text-[#555450]">Reste à régler</span>
               <span className="text-[16px] font-bold tabular-nums text-[#1a1916]">550 000 XOF</span>
             </div>
-            <div className="mt-3 rounded-lg bg-[#052468] text-white text-[13px] font-semibold text-center py-2.5">Envoyer mon justificatif</div>
+            <div className="mt-3 rounded-lg bg-[#265EF2] text-white text-[13px] font-semibold text-center py-2.5">Envoyer mon justificatif</div>
             <div className="mt-2 text-[12px] text-[#6f6e69] text-center leading-snug">Capture Wave ou Orange Money</div>
           </div>
         </div>
@@ -321,7 +322,7 @@ export default function HomePage() {
       {/* ═══════════════════ FOND DÉCORATIF ═══════════════════ */}
       <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden" aria-hidden="true">
         <div className="absolute -top-32 -right-20 w-[500px] h-[500px] rounded-full opacity-30 animate-float-slow"
-          style={{ background: 'radial-gradient(circle, #F07A1C 0%, transparent 65%)' }} />
+          style={{ background: 'radial-gradient(circle, #265EF2 0%, transparent 65%)' }} />
         <div className="absolute bottom-[20%] -left-32 w-[600px] h-[600px] rounded-full opacity-20 animate-float"
           style={{ background: 'radial-gradient(circle, #052468 0%, transparent 65%)', animationDelay: '2s' }} />
       </div>
@@ -358,7 +359,7 @@ export default function HomePage() {
             <Link to="/login" className="hidden sm:inline-flex items-center px-3 py-2 text-[14px] text-[#555450] hover:text-[#1a1916] font-medium transition-colors rounded-lg hover:bg-black/[0.04] whitespace-nowrap">
               Se connecter
             </Link>
-            <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ChevronRight size={16} />} sx={{ ...sxOrange, px: 2.25, minHeight: 40, fontSize: 14, borderRadius: '12px' }}>
+            <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ChevronRight size={16} />} sx={{ ...sxPrincipal, px: 2.25, minHeight: 40, fontSize: 14, borderRadius: '12px' }}>
               Essai gratuit<span className="hidden sm:inline">&nbsp;{JOURS_ESSAI} jours</span>
             </Button>
             <button
@@ -389,14 +390,14 @@ export default function HomePage() {
 
       {/* ═══════════════════ EN-TÊTE : titre entouré de cartes ═══════════════════ */}
       <section id="top" className="relative px-5 sm:px-10 pt-10 sm:pt-16 pb-16 sm:pb-28"
-        style={{ background: 'radial-gradient(ellipse 1100px 600px at center top, rgba(240,122,28,0.08), transparent 60%)' }}
+        style={{ background: 'radial-gradient(ellipse 1100px 600px at center top, rgba(38,94,242,0.07), transparent 60%)' }}
       >
         <div className="relative max-w-[1280px] mx-auto lg:min-h-[780px] xl:min-h-[840px]">
 
           {/* ─── Contenu central ─── */}
           <div className="relative z-10 max-w-[760px] mx-auto text-center pt-6 sm:pt-12">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-black/[0.08] mb-7 shadow-[0_4px_12px_rgba(0,0,0,0.04)] text-[13px] font-semibold text-[#1a1916] opacity-0 animate-fade-in-up">
-              <Gift size={14} className="text-[#F07A1C]" aria-hidden="true" />
+              <Gift size={14} className="text-[#265EF2]" aria-hidden="true" />
               {JOURS_ESSAI} jours d'essai gratuit, sans carte bancaire
             </div>
 
@@ -404,7 +405,7 @@ export default function HomePage() {
               La gestion de votre agence,<br />
               <span
                 className="inline-block bg-clip-text text-transparent animate-gradient-pan pb-1"
-                style={{ backgroundImage: 'linear-gradient(110deg, #D9650F 0%, #B9540D 25%, #052468 60%, #D9650F 100%)', backgroundSize: '300% 100%' }}
+                style={{ backgroundImage: 'linear-gradient(110deg, #265EF2 0%, #1E4FD8 25%, #052468 60%, #265EF2 100%)', backgroundSize: '300% 100%' }}
               >
                 enfin simplifiée.
               </span>
@@ -416,7 +417,7 @@ export default function HomePage() {
             </p>
 
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 opacity-0 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
-              <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ArrowRight size={18} />} sx={{ ...sxOrange, px: 3.5, minHeight: 52, fontSize: 15.5 }}>
+              <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ArrowRight size={18} />} sx={{ ...sxPrincipal, px: 3.5, minHeight: 52, fontSize: 15.5 }}>
                 Essai gratuit {JOURS_ESSAI} jours
               </Button>
               <Button component={Link} to="/login" variant="outlined" sx={{ ...sxContour, px: 3.5, minHeight: 52, fontSize: 15.5 }}>
@@ -440,7 +441,7 @@ export default function HomePage() {
               <div className="leading-tight">
                 <div className="text-[12.5px] font-bold text-[#1a1916]">Fatou Diop</div>
                 <div className="mt-1 text-[11px] text-[#555450] flex items-center gap-1.5">
-                  <span className="inline-block px-1.5 py-px rounded-full bg-[#052468] text-white text-[10px] font-semibold">Dossier</span>
+                  <span className="inline-block px-1.5 py-px rounded-full bg-[#265EF2] text-white text-[10px] font-semibold">Dossier</span>
                   Oumrah de mars
                 </div>
               </div>
@@ -453,7 +454,7 @@ export default function HomePage() {
               <div className="text-[11.5px] font-semibold text-[#555450] mb-2">Votre équipe</div>
               <div className="flex items-center -space-x-2 mb-2">
                 {[
-                  { bg: 'bg-[#052468]', t: 'AD' },
+                  { bg: 'bg-[#265EF2]', t: 'AD' },
                   { bg: 'bg-blue-600', t: 'FN' },
                   { bg: 'bg-[#B9540D]', t: 'MS' },
                   { bg: 'bg-emerald-600', t: 'AS' },
@@ -537,7 +538,7 @@ export default function HomePage() {
                   { name: 'Fatou Diop', ville: 'Dakar', coche: true },
                 ].map((c) => (
                   <div key={c.name} className="flex items-center gap-2 px-1 py-1 rounded">
-                    <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${c.coche ? 'bg-[#052468] border-[#052468]' : 'bg-white border-gray-300'}`}>
+                    <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${c.coche ? 'bg-[#265EF2] border-[#265EF2]' : 'bg-white border-gray-300'}`}>
                       {c.coche && <Check size={10} className="text-white" />}
                     </span>
                     <span className="text-[11px] font-medium text-[#1a1916] truncate flex-1">{c.name}</span>
@@ -597,7 +598,7 @@ export default function HomePage() {
       <RevealSection id="suivi" className="px-5 sm:px-10 py-20 sm:py-24 bg-[#fafaf9] border-t border-black/[0.06]">
         <div className="max-w-[1120px] mx-auto grid lg:grid-cols-2 gap-14 items-center">
           <div className="relative flex justify-center lg:justify-start py-6">
-            <div className="absolute inset-y-0 left-1/2 lg:left-20 -translate-x-1/2 lg:translate-x-0 w-[300px] sm:w-[340px] rounded-[2.5rem] bg-[#F07A1C]/[0.08] -z-10" aria-hidden="true" />
+            <div className="absolute inset-y-0 left-1/2 lg:left-20 -translate-x-1/2 lg:translate-x-0 w-[300px] sm:w-[340px] rounded-[2.5rem] bg-[#265EF2]/[0.08] -z-10" aria-hidden="true" />
             <div className="lg:ml-10">
               <MockSuivi />
             </div>
@@ -620,7 +621,7 @@ export default function HomePage() {
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-[12px] font-semibold text-center">
-                <span className="rounded-lg bg-[#052468] text-white py-1.5">Valider</span>
+                <span className="rounded-lg bg-[#265EF2] text-white py-1.5">Valider</span>
                 <span className="rounded-lg ring-1 ring-black/10 text-[#555450] py-1.5">Refuser</span>
               </div>
             </div>
@@ -641,7 +642,7 @@ export default function HomePage() {
                 { icon: <Lock size={18} />, t: 'Vos informations internes restent internes', d: "Jamais de prix d'achat, de frais ni de notes de l'agence." },
               ].map((x) => (
                 <li key={x.t} className="flex gap-4">
-                  <span className="w-11 h-11 rounded-xl bg-[#F07A1C]/10 text-[#B9540D] flex items-center justify-center shrink-0">{x.icon}</span>
+                  <span className="w-11 h-11 rounded-xl bg-[#265EF2]/10 text-[#265EF2] flex items-center justify-center shrink-0">{x.icon}</span>
                   <span>
                     <span className="block text-[15.5px] font-semibold text-[#1a1916]">{x.t}</span>
                     <span className="block mt-1 text-[14px] text-[#555450] leading-relaxed">{x.d}</span>
@@ -683,11 +684,11 @@ export default function HomePage() {
                 key={plan.name}
                 className={[
                   'relative flex flex-col rounded-2xl border p-6 bg-white transition-all hover:-translate-y-1 motion-reduce:hover:translate-y-0',
-                  plan.highlighted ? 'border-[#F07A1C] shadow-[0_12px_40px_-12px_rgba(240,122,28,0.45)]' : 'border-black/[0.10] hover:shadow-[0_12px_40px_-16px_rgba(5,36,104,0.25)]',
+                  plan.highlighted ? 'border-[#265EF2] shadow-[0_12px_40px_-12px_rgba(38,94,242,0.45)]' : 'border-black/[0.10] hover:shadow-[0_12px_40px_-16px_rgba(5,36,104,0.25)]',
                 ].join(' ')}
               >
                 {plan.highlighted && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[12px] font-bold text-white px-3 py-1 rounded-full bg-gradient-to-br from-[#BF570F] to-[#A84B0B] shadow-md whitespace-nowrap">
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 text-[12px] font-bold text-white px-3 py-1 rounded-full bg-gradient-to-br from-[#265EF2] to-[#1E4FD8] shadow-md whitespace-nowrap">
                     Recommandé
                   </span>
                 )}
@@ -710,7 +711,7 @@ export default function HomePage() {
                     Demander un devis
                   </Button>
                 ) : plan.highlighted ? (
-                  <Button component={Link} to="/signup" variant="contained" fullWidth disableElevation endIcon={<ChevronRight size={16} />} sx={{ ...sxOrange, minHeight: 44, fontSize: 14, borderRadius: '12px' }}>
+                  <Button component={Link} to="/signup" variant="contained" fullWidth disableElevation endIcon={<ChevronRight size={16} />} sx={{ ...sxPrincipal, minHeight: 44, fontSize: 14, borderRadius: '12px' }}>
                     Démarrer l'essai
                   </Button>
                 ) : (
@@ -760,7 +761,7 @@ export default function HomePage() {
           </div>
 
           <div className="rounded-2xl border border-black/[0.08] bg-gradient-to-br from-[#fafaf9] via-white to-[#fafaf9] p-7 text-center">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#F07A1C]/15 to-[#F07A1C]/5 text-[#B9540D] flex items-center justify-center mb-4">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-[#265EF2]/15 to-[#265EF2]/5 text-[#265EF2] flex items-center justify-center mb-4">
               <MessageCircle size={24} />
             </div>
             <h3 className="text-[17px] font-semibold text-[#1a1916] mb-1.5">Une autre question ?</h3>
@@ -778,7 +779,7 @@ export default function HomePage() {
       <RevealSection className="relative isolate px-5 sm:px-10 py-20 sm:py-24 text-center text-white overflow-hidden">
         <div className="absolute inset-0 -z-10 animate-gradient-pan" aria-hidden="true"
           style={{ backgroundImage: 'linear-gradient(135deg, #052468 0%, #0b3aa3 35%, #1a3a8c 60%, #052468 100%)', backgroundSize: '200% 200%' }} />
-        <div className="absolute top-1/4 left-[10%] w-64 h-64 rounded-full bg-[#F07A1C]/20 blur-3xl animate-float-slow -z-10" aria-hidden="true" />
+        <div className="absolute top-1/4 left-[10%] w-64 h-64 rounded-full bg-[#265EF2]/20 blur-3xl animate-float-slow -z-10" aria-hidden="true" />
         <div className="absolute bottom-1/4 right-[10%] w-72 h-72 rounded-full bg-[#265EF2]/15 blur-3xl animate-float -z-10" style={{ animationDelay: '3s' }} aria-hidden="true" />
 
         <div className="max-w-[1120px] mx-auto relative">
@@ -789,7 +790,7 @@ export default function HomePage() {
             Votre espace est prêt en 2 minutes. {JOURS_ESSAI} jours d'essai gratuit, sans carte bancaire, et vous gardez tout ce que vous avez saisi si vous continuez.
           </p>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
-            <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ArrowRight size={18} />} sx={{ ...sxOrange, borderRadius: '14px', px: 4, minHeight: 54, fontSize: 15.5 }}>
+            <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ArrowRight size={18} />} sx={{ ...sxPrincipal, borderRadius: '14px', px: 4, minHeight: 54, fontSize: 15.5 }}>
               Démarrer l'essai gratuit
             </Button>
             <Button component={Link} to="/login" variant="outlined"

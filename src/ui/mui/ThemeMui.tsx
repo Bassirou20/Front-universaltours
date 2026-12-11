@@ -34,7 +34,9 @@ export function creerTheme(sombre: boolean) {
     breakpoints: { values: { xs: 0, sm: 640, md: 768, lg: 1024, xl: 1280 } },
     palette: {
       mode: sombre ? 'dark' : 'light',
-      primary: { main: sombre ? BLEU_CLAIR : MARINE, contrastText: sombre ? MARINE : '#fff' },
+      // Couleur principale : le bleu de l'oiseau du logo (version claire en thème sombre)
+      primary: { main: sombre ? BLEU_CLAIR : BLEU, dark: sombre ? '#5F84F3' : '#1E4FD8', contrastText: sombre ? MARINE : '#fff' },
+      // Orange : seulement ce qui demande de l'attention (pastilles de compte des notifications et rappels)
       secondary: { main: ORANGE_FONCE, contrastText: '#fff' },
       success: { main: sombre ? '#34d399' : '#047857' },
       warning: { main: sombre ? '#fbbf24' : '#b45309' },
@@ -114,7 +116,7 @@ export function creerTheme(sombre: boolean) {
       },
       MuiTableSortLabel: {
         styleOverrides: {
-          root: { '&.Mui-active': { color: sombre ? BLEU_CLAIR : MARINE }, '&.Mui-active .MuiTableSortLabel-icon': { color: sombre ? BLEU_CLAIR : MARINE } },
+          root: { '&.Mui-active': { color: sombre ? BLEU_CLAIR : BLEU }, '&.Mui-active .MuiTableSortLabel-icon': { color: sombre ? BLEU_CLAIR : BLEU } },
         },
       },
       MuiTablePagination: {

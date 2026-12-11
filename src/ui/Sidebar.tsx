@@ -44,7 +44,7 @@ const NavItem: React.FC<{
       aria-label={collapsed ? item.label : undefined}
       sx={(t) => {
         const sombre = t.palette.mode === 'dark'
-        const actif = sombre ? '#7D9CF7' : '#052468'
+        const actif = sombre ? '#7D9CF7' : '#265EF2'
         return {
           minHeight: { xs: 44, lg: 36 },
           mx: 1,
@@ -56,7 +56,7 @@ const NavItem: React.FC<{
           color: sombre ? '#d1d5db' : '#374151',
           '& .ut-nav-icone': { color: sombre ? '#9ca3af' : '#6b7280' },
           '&:hover': { bgcolor: sombre ? 'rgba(255,255,255,0.05)' : '#0524680D' },
-          '&.Mui-selected, &.Mui-selected:hover': { bgcolor: sombre ? '#7D9CF71F' : '#0524681A', color: actif, fontWeight: 700 },
+          '&.Mui-selected, &.Mui-selected:hover': { bgcolor: sombre ? '#7D9CF71F' : '#265EF21A', color: actif, fontWeight: 700 },
           '&.Mui-selected .ut-nav-icone': { color: actif },
         }
       }}

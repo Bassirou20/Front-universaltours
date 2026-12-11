@@ -170,7 +170,7 @@ export default function LoginPage() {
 
           <div className="mt-6 rounded-xl border border-[#052468]/[0.12] bg-[#052468]/[0.03] p-4 text-center dark:border-white/[0.1] dark:bg-white/[0.03]">
             <p className="text-sm text-gray-600 dark:text-gray-300">Pas encore de compte ?</p>
-            <Button component={Link} to="/signup" color="secondary" variant="text" sx={{ mt: 0.5, fontWeight: 700 }}>
+            <Button component={Link} to="/signup" color="primary" variant="text" sx={{ mt: 0.5, fontWeight: 700 }}>
               Créer mon agence : {JOURS_ESSAI} jours gratuits
             </Button>
           </div>
@@ -191,7 +191,7 @@ export default function LoginPage() {
             'radial-gradient(ellipse 1000px 500px at top right, rgba(240,122,28,0.06), transparent 50%), radial-gradient(ellipse 1000px 500px at bottom left, rgba(5,36,104,0.06), transparent 50%), var(--ut-bg)',
         }}
       >
-        <div className="text-[13px] text-[#A84B0B] font-semibold mb-2.5 dark:text-[#F5A25E]">Aperçu</div>
+        <div className="text-[13px] text-[#1E4FD8] font-semibold mb-2.5 dark:text-[#7D9CF7]">Aperçu</div>
         <h2 className="text-[28px] font-light tracking-[-0.02em] leading-[1.15] mb-2 max-w-[460px] text-gray-900 dark:text-white">
           Votre <strong className="font-semibold">tableau de bord</strong>, à jour à chaque opération.
         </h2>

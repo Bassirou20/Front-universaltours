@@ -181,9 +181,9 @@ export function AnnonceModal({ voyageId, departId, open, onClose }: { voyageId: 
               {affiches.length > 0 && (
                 <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Choisir l'affiche">
                   {affiches.map((x) => (
-                    <button key={x.id} type="button" aria-pressed={x.id === choix} aria-label={`Affiche ${x.nom}`} onClick={() => setChoix(x.id)} className={cx('shrink-0 rounded-lg overflow-hidden border-2', x.id === choix ? 'border-[var(--ut-orange)]' : 'border-transparent opacity-70 hover:opacity-100')}><AfficheImage id={x.id} alt="" className="w-12 h-14 object-cover" /></button>
+                    <button key={x.id} type="button" aria-pressed={x.id === choix} aria-label={`Affiche ${x.nom}`} onClick={() => setChoix(x.id)} className={cx('shrink-0 rounded-lg overflow-hidden border-2', x.id === choix ? 'border-[#265EF2] dark:border-[#7D9CF7]' : 'border-transparent opacity-70 hover:opacity-100')}><AfficheImage id={x.id} alt="" className="w-12 h-14 object-cover" /></button>
                   ))}
-                  <button type="button" aria-pressed={choix === null} title="Texte seul" aria-label="Sans affiche" onClick={() => setChoix(null)} className={cx('shrink-0 w-12 h-[60px] rounded-lg border-2 flex items-center justify-center text-gray-500', choix === null ? 'border-[var(--ut-orange)]' : 'border-black/10 dark:border-white/10')}><span className="relative"><ImageIcon size={18} /><span className="absolute left-[-3px] top-1/2 h-0.5 w-6 -rotate-45 bg-current" /></span></button>
+                  <button type="button" aria-pressed={choix === null} title="Texte seul" aria-label="Sans affiche" onClick={() => setChoix(null)} className={cx('shrink-0 w-12 h-[60px] rounded-lg border-2 flex items-center justify-center text-gray-500', choix === null ? 'border-[#265EF2] dark:border-[#7D9CF7]' : 'border-black/10 dark:border-white/10')}><span className="relative"><ImageIcon size={18} /><span className="absolute left-[-3px] top-1/2 h-0.5 w-6 -rotate-45 bg-current" /></span></button>
                   {affiches.length < 10 && affiche && <AjouterAffiche pending={ajout.isPending} onFichiers={(f) => ajout.mutate(f, { onSuccess: (n) => n[0] && setChoix(n[0].id) })} className="shrink-0 w-12 h-[60px]"><span className="sr-only">Ajouter une affiche</span></AjouterAffiche>}
                 </div>
               )}
@@ -219,7 +219,7 @@ export function AnnonceModal({ voyageId, departId, open, onClose }: { voyageId: 
             <Button variant="outlined" sx={{ minHeight: 40 }} startIcon={copie ? <Check size={18} /> : <Copy size={18} />} onClick={copierTexte}>{copie ? 'Texte copié' : 'Copier le texte'}</Button>
             {affiche && <Button variant="outlined" sx={{ minHeight: 40 }} startIcon={<Download size={18} />} disabled={!fichier} onClick={telecharger}>Télécharger l'affiche</Button>}
             {affiche && partageFichiers() && <Button variant="outlined" sx={{ minHeight: 40 }} startIcon={<Share size={18} />} disabled={!fichier} onClick={partager}>Partager</Button>}
-            <Button variant="contained" color="secondary" sx={{ minHeight: 40, px: 2.5 }} startIcon={<MessageCircle size={18} />} disabled={!!affiche && !fichier} onClick={whatsapp}>WhatsApp</Button>
+            <Button variant="contained" color="primary" sx={{ minHeight: 40, px: 2.5 }} startIcon={<MessageCircle size={18} />} disabled={!!affiche && !fichier} onClick={whatsapp}>WhatsApp</Button>
           </PiedFenetre>
         </div>
       )}

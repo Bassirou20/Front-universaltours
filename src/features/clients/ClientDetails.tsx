@@ -262,7 +262,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
       {/* Actions du quotidien. Sur téléphone : les deux actions en pleine largeur, puis une barre de contact (icône sur le mot). */}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button component={Link} to={`/reservations?client_id=${client.id}&client_label=${label}&nouveau=1`} onClick={onClose}
-          variant="contained" color="secondary" startIcon={<Plus size={18} />} sx={bouton}>Nouvelle réservation</Button>
+          variant="contained" color="primary" startIcon={<Plus size={18} />} sx={bouton}>Nouvelle réservation</Button>
         <Button component={Link} to={`/inscriptions?nouveau=1&client_id=${client.id}&client_label=${label}`} onClick={onClose}
           variant="outlined" startIcon={<Compass size={18} />} sx={bouton}>Inscrire à un voyage</Button>
         {(tel || email) && (
@@ -302,7 +302,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
               <>
                 <Tableau label="Dossiers à régler" colonnes={colsRegler} lignes={r?.a_regler.elements ?? []} cleLigne={(e) => `${e.kind}-${e.id}`}
                   chargement={qResume.isLoading} nbSquelette={3} onLigne={(e) => aller(lienDossier(e))}
-                  actions={(e) => <Button size="small" color="secondary" endIcon={<ChevronRight size={16} />} onClick={() => aller(lienDossier(e))}>Encaisser</Button>} />
+                  actions={(e) => <Button size="small" color="primary" endIcon={<ChevronRight size={16} />} onClick={() => aller(lienDossier(e))}>Encaisser</Button>} />
                 {r && r.a_regler.total > r.a_regler.elements.length && voirTout(`/reservations?client_id=${client.id}&client_label=${label}&impaye=1`, 'Voir toutes ses réservations non soldées')}
               </>
             )

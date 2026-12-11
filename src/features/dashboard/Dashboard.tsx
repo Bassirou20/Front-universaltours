@@ -178,7 +178,7 @@ function EquipeDuMois() {
         <button key={o.l} type="button" aria-pressed={dernier === o.v} onClick={() => setDernier(o.v)}
           className={cx('min-h-9 rounded-md px-2.5 text-xs font-semibold sm:min-h-7',
             dernier === o.v
-              ? 'bg-[#052468] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
+              ? 'bg-[#265EF2] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
               : 'text-gray-600 hover:bg-black/[0.04] dark:text-gray-300 dark:hover:bg-white/[0.06]')}>
           {o.l}
         </button>
@@ -299,7 +299,7 @@ export default function Dashboard() {
           <Button component={Link} to="/inscriptions?nouveau=1" variant="outlined" startIcon={<Compass size={18} />} sx={{ minHeight: 40, px: 2, display: { xs: 'none', sm: 'inline-flex' } }}>
             Inscrire à un voyage
           </Button>
-          <Button component={Link} to="/reservations?nouveau=1" variant="contained" color="secondary" startIcon={<Plus size={18} />} sx={{ minHeight: 40, px: 2 }}>
+          <Button component={Link} to="/reservations?nouveau=1" variant="contained" color="primary" startIcon={<Plus size={18} />} sx={{ minHeight: 40, px: 2 }}>
             Nouvelle réservation
           </Button>
         </div>

@@ -65,7 +65,7 @@ export function EnteteListe({ Icone, titre, resume, actions, fil }: {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
-        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">
+        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#265EF2]/10 text-[#265EF2] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">
           <Icone size={20} />
         </span>
         <div className="min-w-0">
@@ -114,7 +114,7 @@ export function BoutonListe({ Icone, children, onClick, principal, disabled }: {
   Icone?: IconComponent; children: React.ReactNode; onClick: () => void; principal?: boolean; disabled?: boolean
 }) {
   return (
-    <Button variant={principal ? 'contained' : 'outlined'} color={principal ? 'secondary' : 'primary'} onClick={onClick} disabled={disabled}
+    <Button variant={principal ? 'contained' : 'outlined'} color="primary" onClick={onClick} disabled={disabled}
       startIcon={Icone ? <Icone size={18} /> : undefined} sx={{ minHeight: 40, px: 2 }}>
       {children}
     </Button>
@@ -251,7 +251,7 @@ export function BarreListe({ recherche, filtres, nbFiltres = 0, libelleFiltres =
               ...(actifMobile ? { bgcolor: alpha(t.palette.primary.main, 0.08) } : null),
             })}>
             {libelleFiltres}
-            {nbFiltres > 0 && <span className="ml-1.5 rounded-full bg-[var(--ut-navy)] px-1.5 text-[11px] font-semibold leading-[18px] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]">{nbFiltres}</span>}
+            {nbFiltres > 0 && <span className="ml-1.5 rounded-full bg-[#265EF2] px-1.5 text-[11px] font-semibold leading-[18px] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]">{nbFiltres}</span>}
           </Button>
         )}
         {/* Filtres et « Actualiser » forment un seul bloc : s'il manque de place, ils passent à la ligne ensemble. */}

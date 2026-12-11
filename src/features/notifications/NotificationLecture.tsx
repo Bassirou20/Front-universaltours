@@ -48,7 +48,7 @@ function Encaisser({ facture, client, onDone }: { facture: NonNullable<Contexte[
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="contained" color="secondary" fullWidth onClick={() => setOpen(true)} startIcon={<Wallet size={18} />} sx={{ minHeight: 44 }}>
+      <Button variant="contained" color="primary" fullWidth onClick={() => setOpen(true)} startIcon={<Wallet size={18} />} sx={{ minHeight: 44 }}>
         Encaisser ({money(facture.reste)} restant)
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Encaisser" widthClass="max-w-md">

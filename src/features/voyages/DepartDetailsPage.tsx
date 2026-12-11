@@ -166,7 +166,7 @@ export default function DepartDetailsPage() {
                 onClick={async () => { setPdf(true); try { await ouvrirPdf(`/departs/${id}/liste`) } catch { toast.push({ title: 'Liste indisponible.', tone: 'error' }) } setPdf(false) }}>
                 Liste du guide
               </Button>
-              {peutInscrire && <Button variant="contained" color="secondary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
+              {peutInscrire && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
               {!annule && <ActionsMenu buttonClassName={menuFiche} items={[
                 ...(peutInscrire && !d.prive ? [{ label: 'Annonce', icon: <Megaphone size={15} />, onClick: () => setModale('annonce') }] : []),
                 { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => setModale('editer') },
@@ -214,7 +214,7 @@ export default function DepartDetailsPage() {
             )}
             {inscrits.length === 0 ? (
               <div className="p-8 text-center text-sm text-gray-500 dark:text-gray-400"><Users size={28} className="mx-auto mb-2 text-gray-400 dark:text-gray-500" />Aucun inscrit pour le moment.
-                {peutInscrire && <div><Button variant="contained" color="secondary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ mt: 2, minHeight: 40 }}>Inscrire un client</Button></div>}</div>
+                {peutInscrire && <div><Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ mt: 2, minHeight: 40 }}>Inscrire un client</Button></div>}</div>
             ) : visibles.length === 0 ? <p className="p-6 text-center text-sm text-gray-500 dark:text-gray-400">Aucun inscrit ne correspond. <button type="button" className="font-semibold underline" onClick={() => { setRecherche(''); setImpayes(false) }}>Tout afficher</button></p>
               : <ul className="divide-y divide-[#052468]/[0.07] dark:divide-white/[0.07]">{visibles.map((i) => ligne(i, i.reste > 0 ? (
                 <>

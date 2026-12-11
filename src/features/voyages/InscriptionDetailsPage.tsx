@@ -266,7 +266,7 @@ export default function InscriptionDetailsPage() {
             <>
               {actif && <Button variant="outlined" onClick={whatsapp} startIcon={<MessageCircle size={18} className="text-emerald-700 dark:text-emerald-300" />} sx={{ minHeight: 40 }}>WhatsApp</Button>}
               {i.statut === 'attente' && !aTraiter && (
-                <Button variant="contained" color="secondary" disabled={pending} onClick={() => faire('confirmer', {}, 'Place confirmée')} sx={{ minHeight: 40 }}
+                <Button variant="contained" color="primary" disabled={pending} onClick={() => faire('confirmer', {}, 'Place confirmée')} sx={{ minHeight: 40 }}
                   startIcon={mPost.isPending ? <CircularProgress size={16} color="inherit" /> : <Check size={18} />}>
                   Confirmer la place
                 </Button>
@@ -397,7 +397,7 @@ export default function InscriptionDetailsPage() {
               <div className="rounded-xl border border-[#052468]/[0.1] p-4 dark:border-white/[0.1]">
                 <PaiementForm id={i.id} clientId={i.client_id} reste={i.reste} onCancel={() => setEncaisser(false)} onErreur={() => q.refetch()} onDone={(n) => { recu(n); setEncaisser(false) }} />
               </div>
-            ) : <Button variant="contained" color="secondary" fullWidth onClick={() => setEncaisser(true)} startIcon={<Wallet size={18} />} sx={{ minHeight: 44 }}>Encaisser</Button>)}
+            ) : <Button variant="contained" color="primary" fullWidth onClick={() => setEncaisser(true)} startIcon={<Wallet size={18} />} sx={{ minHeight: 44 }}>Encaisser</Button>)}
           </div>
         </SectionFiche>
       </div>

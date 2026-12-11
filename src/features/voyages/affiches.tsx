@@ -75,7 +75,7 @@ export function AjouterAffiche({ onFichiers, pending, className, children }: { o
         onDragOver={(e) => { e.preventDefault(); setSurvol(true) }} onDragLeave={() => setSurvol(false)}
         onDrop={(e) => { e.preventDefault(); setSurvol(false); const f = [...e.dataTransfer.files]; if (f.length && !pending) onFichiers(f) }}
         className={cx('flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed text-xs font-semibold transition-colors disabled:opacity-60',
-          survol ? 'border-[var(--ut-orange)] bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]' : 'border-[#052468]/25 text-[var(--ut-navy)] hover:bg-[#052468]/[0.04] dark:border-white/20 dark:text-[var(--ut-bleu)] dark:hover:bg-white/[0.05]', className)}>
+          survol ? 'border-[#265EF2] bg-[#265EF2]/10 text-[#265EF2] dark:border-[#7D9CF7] dark:text-[var(--ut-bleu)]' : 'border-[#052468]/25 text-[var(--ut-navy)] hover:bg-[#052468]/[0.04] dark:border-white/20 dark:text-[var(--ut-bleu)] dark:hover:bg-white/[0.05]', className)}>
         {pending ? <CircularProgress size={20} color="inherit" /> : <ImagePlus size={20} />}{children ?? (pending ? 'Envoi…' : 'Ajouter')}
       </button>
     </>

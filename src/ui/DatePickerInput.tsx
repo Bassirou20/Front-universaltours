@@ -55,7 +55,7 @@ const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 /* ─── Styles du calendrier ──────────────────────────────────────────── */
 
 const pastille = 'h-9 rounded-full text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#265EF2]'
-const pastilleChoisie = 'bg-[#052468] font-semibold text-white dark:bg-[#7D9CF7] dark:text-[#052468]'
+const pastilleChoisie = 'bg-[#265EF2] font-semibold text-white dark:bg-[#7D9CF7] dark:text-[#052468]'
 const pastilleLibre = 'text-gray-800 hover:bg-[#052468]/[0.07] dark:text-gray-100 dark:hover:bg-white/[0.08]'
 
 const CLASSES = {
@@ -65,8 +65,8 @@ const CLASSES = {
   weekday: 'h-8 p-0 text-center text-[0.75rem] font-semibold text-gray-500 dark:text-gray-400',
   day: 'p-0 text-center',
   day_button: cx('mx-auto my-px flex w-9 items-center justify-center tabular-nums', pastille, pastilleLibre),
-  selected: '[&>button]:!bg-[#052468] [&>button]:font-semibold [&>button]:!text-white dark:[&>button]:!bg-[#7D9CF7] dark:[&>button]:!text-[#052468]',
-  today: '[&>button]:font-bold [&>button]:shadow-[inset_0_0_0_1.5px_#F07A1C]',
+  selected: '[&>button]:!bg-[#265EF2] [&>button]:font-semibold [&>button]:!text-white dark:[&>button]:!bg-[#7D9CF7] dark:[&>button]:!text-[#052468]',
+  today: '[&>button]:font-bold [&>button]:shadow-[inset_0_0_0_1.5px_#265EF2]',
   outside: '[&>button]:!text-gray-500 dark:[&>button]:!text-gray-400',
   disabled: '[&>button]:cursor-not-allowed [&>button]:opacity-35 [&>button]:hover:bg-transparent',
   hidden: 'invisible',

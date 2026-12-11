@@ -203,7 +203,7 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
         {devis ? (
           <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Rien n'est dû tant que le client n'a pas accepté. Confirmez le devis pour émettre la facture et encaisser.</p>
         ) : aRegler ? (
-          <Button variant="contained" color="secondary" fullWidth onClick={() => onEncaisser(aRegler)} startIcon={<CreditCard size={18} />} sx={{ minHeight: 44 }}>Encaisser un paiement</Button>
+          <Button variant="contained" color="primary" fullWidth onClick={() => onEncaisser(aRegler)} startIcon={<CreditCard size={18} />} sx={{ minHeight: 44 }}>Encaisser un paiement</Button>
         ) : !factures.length && !annulee && Number(r.montant_total) > 0 ? (
           <div className="space-y-2">
             <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Aucune facture : elle n'entre pas encore dans le reste à encaisser.</p>
@@ -311,7 +311,7 @@ export default function ReservationDetailsPage() {
           actions={(
             <>
               {r.statut === 'en_attente' && (
-                <Button variant="contained" color="secondary" onClick={() => mConfirmer.mutate()} disabled={mConfirmer.isPending} sx={{ minHeight: 40 }}
+                <Button variant="contained" color="primary" onClick={() => mConfirmer.mutate()} disabled={mConfirmer.isPending} sx={{ minHeight: 40 }}
                   startIcon={mConfirmer.isPending ? <CircularProgress size={16} color="inherit" /> : <CheckCircle2 size={18} />}>
                   Confirmer
                 </Button>

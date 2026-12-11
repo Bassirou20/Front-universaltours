@@ -27,7 +27,7 @@ export const NotificationLigne = React.memo(function NotificationLigne({ n, ouve
       <button type="button" role="checkbox" aria-checked={cochee} aria-label={`Sélectionner : ${n.title}`} title="Sélectionner" onClick={onCocher}
         className="relative shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)]">
         <span className={cx('block', cochee ? 'invisible' : 'group-hover:opacity-40')}><NotifIcon type={n.type} /></span>
-        <span className={cx('absolute inset-0 items-center justify-center rounded-xl', cochee ? 'flex bg-[var(--ut-navy)] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]' : 'hidden sm:group-hover:flex text-gray-700 dark:text-gray-100')}>
+        <span className={cx('absolute inset-0 items-center justify-center rounded-xl', cochee ? 'flex bg-[#265EF2] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]' : 'hidden sm:group-hover:flex text-gray-700 dark:text-gray-100')}>
           <Check size={18} />
         </span>
       </button>

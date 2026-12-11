@@ -462,7 +462,7 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
                 ? <Button component={Link} to={`/inscriptions/${form.inscription_id}`} variant="contained" fullWidth startIcon={<CalendarCheck size={18} />} sx={{ minHeight: 44 }}>Voir l'inscription {form.inscription?.reference ?? ''}</Button>
                 : <Button component={Link} to={`/reservations/${form.reservation_id}`} variant="contained" fullWidth startIcon={<CalendarCheck size={18} />} sx={{ minHeight: 44 }}>Voir la réservation {form.reservation?.reference ?? ''}</Button>
             ) : (
-              <Button variant="contained" color="secondary" fullWidth onClick={() => setConfirm('convertir')} disabled={!!enCours || (!client && !newClient)}
+              <Button variant="contained" color="primary" fullWidth onClick={() => setConfirm('convertir')} disabled={!!enCours || (!client && !newClient)}
                 startIcon={icone('convertir', <CalendarCheck size={18} />)} sx={{ minHeight: 44 }}>
                 Le client accepte : créer l'inscription
               </Button>

@@ -29,7 +29,7 @@ function Interrupteur({ on, disabled, onChange, label }: { on: boolean; disabled
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled}
       onClick={(e) => { e.stopPropagation(); onChange() }}
       className={cx('relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
-        on ? 'bg-[var(--ut-navy)] dark:bg-[var(--ut-bleu)]' : 'bg-gray-300 dark:bg-white/20')}>
+        on ? 'bg-[#265EF2] dark:bg-[var(--ut-bleu)]' : 'bg-gray-300 dark:bg-white/20')}>
       <span className={cx('inline-block h-4 w-4 rounded-full bg-white shadow transition-transform', on ? 'translate-x-[18px]' : 'translate-x-0.5')} />
     </button>
   )
@@ -115,7 +115,7 @@ export default function ProduitsPage() {
   const chip = (active: boolean) => cx(
     'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-9 sm:min-h-0',
     active
-      ? 'bg-[var(--ut-navy)] text-white border-transparent dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
+      ? 'bg-[#265EF2] text-white border-transparent dark:bg-[var(--ut-bleu)] dark:text-[#052468]'
       : 'border-black/[0.08] dark:border-white/[0.12] text-gray-600 dark:text-gray-300 hover:bg-black/[0.03] dark:hover:bg-white/[0.05]'
   )
   const nb = (n: number, active: boolean) => <span className={cx('tabular-nums', active ? 'opacity-80' : 'text-gray-500 dark:text-gray-500')}>{n}</span>
@@ -179,7 +179,7 @@ export default function ProduitsPage() {
               {filtre ? 'Rien ne correspond.' : inactifs ? 'Rien d\'inactif.' : 'Les hôtels et véhicules de vos réservations apparaîtront ici.'}
             </p>
             {!filtre && !inactifs && (
-              <Button variant="contained" color="secondary" onClick={() => setForm({ open: true })} startIcon={<Plus size={18} />} sx={{ mt: 2, minHeight: 40 }}>En ajouter un</Button>
+              <Button variant="contained" color="primary" onClick={() => setForm({ open: true })} startIcon={<Plus size={18} />} sx={{ mt: 2, minHeight: 40 }}>En ajouter un</Button>
             )}
           </div>
         ) : (

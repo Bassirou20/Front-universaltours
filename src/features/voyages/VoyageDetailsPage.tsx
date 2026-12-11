@@ -88,7 +88,7 @@ export default function VoyageDetailsPage() {
             <>
               {v.actif && <Button variant="outlined" onClick={() => setModale('annonce')} startIcon={<Megaphone size={18} />} sx={{ minHeight: 40 }}>Annonce</Button>}
               <Button variant="outlined" onClick={() => setModale('editer')} startIcon={<Pencil size={18} />} sx={{ minHeight: 40 }}>Modifier</Button>
-              {v.actif && <Button variant="contained" color="secondary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
+              {v.actif && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
               <ActionsMenu buttonClassName={menuFiche} items={[
                 ...(v.sur_mesure ? [] : [{ label: v.actif ? 'Retirer de la vente' : 'Remettre en vente', icon: v.actif ? <EyeOff size={15} /> : <Eye size={15} />, onClick: () => m.mutate('actif') }]),
                 { label: 'Dupliquer', icon: <Copy size={15} />, onClick: () => setModale('dupliquer') },

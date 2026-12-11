@@ -72,7 +72,7 @@ export default function SuperAdminDashboardPage() {
         titre="Vue d'ensemble"
         resume={[`Bonjour ${user?.prenom || user?.nom || ''}`.trim(), 'voici toutes les agences Hironda'].join(', ')}
         actions={
-          <Button component={Link} to="/super-admin/agencies?nouvelle=1" variant="contained" color="secondary" startIcon={<Plus size={18} />} sx={{ minHeight: 40, px: 2 }}>
+          <Button component={Link} to="/super-admin/agencies?nouvelle=1" variant="contained" color="primary" startIcon={<Plus size={18} />} sx={{ minHeight: 40, px: 2 }}>
             Nouvelle agence
           </Button>
         }

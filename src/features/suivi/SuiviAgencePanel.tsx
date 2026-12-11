@@ -177,7 +177,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
                 <p className="text-sm text-gray-600 dark:text-gray-300">{type === 'dossier'
                   ? 'Un seul lien pour tout le voyage : chaque achat, ses documents, le règlement et les échéances. Le client le suit depuis son téléphone, sans compte.'
                   : 'Le client suit son dossier depuis son téléphone, sans compte : avancement, documents, règlement.'}</p>
-                <Button variant="contained" color="secondary" fullWidth disabled={mCreer.isPending} onClick={() => mCreer.mutate(false)} sx={{ mt: 1.5, minHeight: 44 }}
+                <Button variant="contained" color="primary" fullWidth disabled={mCreer.isPending} onClick={() => mCreer.mutate(false)} sx={{ mt: 1.5, minHeight: 44 }}
                   startIcon={mCreer.isPending ? <CircularProgress size={16} color="inherit" /> : <Send size={18} />}>
                   Créer le lien de suivi
                 </Button>
@@ -186,11 +186,11 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
               <div className="space-y-2">
                 {lien.utilisable ? (
                   <div className="grid grid-cols-2 gap-2">
-                    <Button variant="contained" color="secondary" onClick={whatsapp} startIcon={<MessageCircle size={18} />} sx={{ minHeight: 42 }}>WhatsApp</Button>
+                    <Button variant="contained" color="primary" onClick={whatsapp} startIcon={<MessageCircle size={18} />} sx={{ minHeight: 42 }}>WhatsApp</Button>
                     <Button variant="outlined" onClick={copier} startIcon={copie ? <Check size={18} /> : <Copy size={18} />} sx={{ minHeight: 42 }}>{copie ? 'Copié' : 'Copier le lien'}</Button>
                   </div>
                 ) : (
-                  <Button variant="contained" color="secondary" fullWidth disabled={mCreer.isPending} onClick={() => mCreer.mutate(false)} sx={{ minHeight: 42 }}
+                  <Button variant="contained" color="primary" fullWidth disabled={mCreer.isPending} onClick={() => mCreer.mutate(false)} sx={{ minHeight: 42 }}
                     startIcon={mCreer.isPending ? <CircularProgress size={16} color="inherit" /> : <RefreshCw size={18} />}>
                     Lien expiré : en créer un nouveau
                   </Button>
@@ -356,7 +356,7 @@ function VerifierModal({ doc, reste, factures, factureDossier, onClose, onDone }
               <Champ label="Référence" maxLength={255} placeholder="Facultatif" value={reference} onChange={setReference} />
             </div>
             <div className="space-y-2 pt-1">
-              <Button type="submit" variant="contained" color="secondary" fullWidth disabled={m.isPending || !(Number(montant) > 0)} sx={{ minHeight: 44 }}
+              <Button type="submit" variant="contained" color="primary" fullWidth disabled={m.isPending || !(Number(montant) > 0)} sx={{ minHeight: 44 }}
                 startIcon={m.isPending ? <CircularProgress size={16} color="inherit" /> : <Check size={18} />}>
                 Valider l'encaissement
               </Button>

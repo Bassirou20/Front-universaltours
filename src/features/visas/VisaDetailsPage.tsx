@@ -180,14 +180,14 @@ function Encaissement({ d }: { d: DemandeVisa }) {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outlined" onClick={() => setOpen(false)} disabled={m.isPending} sx={{ minHeight: 42 }}>Annuler</Button>
-              <Button type="submit" variant="contained" color="secondary" disabled={m.isPending || montant <= 0 || trop || avoirEnRoute} sx={{ minHeight: 42 }}
+              <Button type="submit" variant="contained" color="primary" disabled={m.isPending || montant <= 0 || trop || avoirEnRoute} sx={{ minHeight: 42 }}
                 startIcon={m.isPending ? <CircularProgress size={16} color="inherit" /> : <Check size={18} />}>
                 Enregistrer
               </Button>
             </div>
           </form>
         ) : (
-          <Button variant="contained" color="secondary" fullWidth onClick={() => setOpen(true)} startIcon={<CreditCard size={18} />} sx={{ minHeight: 44 }}>
+          <Button variant="contained" color="primary" fullWidth onClick={() => setOpen(true)} startIcon={<CreditCard size={18} />} sx={{ minHeight: 44 }}>
             Encaisser un paiement
           </Button>
         ))}
