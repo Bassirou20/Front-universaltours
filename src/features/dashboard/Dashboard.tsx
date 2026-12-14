@@ -1,6 +1,6 @@
 // src/features/dashboard/Dashboard.tsx
-// Tableau de bord volontairement court : 4 chiffres justes, ce qu'il faut faire
-// (départs proches, relances, visas), ce que fait chaque membre (responsables)
+// Tableau de bord volontairement court : 4 chiffres justes, les dernières ventes,
+// ce qu'il faut faire (relances, visas), ce que fait chaque membre (responsables)
 // et un seul graphique d'encaissements.
 import React, { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -8,9 +8,11 @@ import { BarresMois } from '../../ui/BarresMois'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import {
-  Wallet, Hourglass, CalendarCheck, Stamp, Plus, ChevronRight, Plane, Hotel, Car,
-  AlertTriangle, ArrowUpRight, ArrowDownRight, ArrowRight, RefreshCw, CheckCircle2, TrendingUp, AlarmClock, Users,
+  Wallet, Hourglass, CalendarCheck, Stamp, Plus, ChevronRight,
+  AlertTriangle, ArrowUpRight, ArrowDownRight, RefreshCw, CheckCircle2, TrendingUp, AlarmClock, Users, Receipt,
 } from '../../ui/icons'
+import { typeDe } from '../reservations/reservationShared'
+import { textePaye, texteReste } from '../../ui/Liste'
 import { Portrait, nomMembre, type Createur } from '../../ui/Createur'
 import { resumeRappels, useRappels } from '../rappels/useRappels'
 import { Compass } from '../../ui/icons/Compass'
@@ -24,9 +26,10 @@ import { OnboardingChecklist } from './OnboardingChecklist'
 
 // ─── Données ─────────────────────────────────────────────────────────────────
 
-type Depart = {
-  id: number; reference?: string | null; type: string; date: string; detail?: string | null; client?: string | null
-  trajet?: { de?: string | null; vers?: string | null } | null
+/** Une vente récente : réservation, demande de visa ou inscription à un voyage. reste null : pas encore de facture. */
+type Vente = {
+  kind: 'reservation' | 'visa' | 'inscription'; id: number; reference?: string | null; type: string; date: string
+  client?: string | null; libelle?: string | null; total: number; paye: number; reste: number | null
 }
 type Relance = { id: number; numero?: string | null; client?: string | null; total: number; reste: number; jours: number }
 type DashboardPayload = {
@@ -44,7 +47,7 @@ type DashboardPayload = {
     clients_total: number
     has_reservations: boolean
   }
-  a_faire: { voyages?: { id: number; nom: string | null; date: string; prises: number; places: number | null }[]; departs: Depart[]; relances: Relance[]; visas_a_deposer: number; visas_decision: number }
+  a_faire: { ventes?: Vente[]; relances: Relance[]; visas_a_deposer: number; visas_decision: number }
   series: { encaissements_12_mois: Array<{ mois: string; value: number }> }
 }
 
@@ -55,17 +58,40 @@ function greeting() {
   return h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'
 }
 
-function quand(iso: string) {
+/** Date d'une vente : « Aujourd'hui », « Hier », sinon « 14 déc. » (avec l'année si ce n'est pas celle-ci). */
+function venduLe(iso: string) {
   const d = new Date(iso + 'T00:00:00')
   const today = new Date(); today.setHours(0, 0, 0, 0)
-  const diff = Math.round((d.getTime() - today.getTime()) / 86_400_000)
+  const diff = Math.round((today.getTime() - d.getTime()) / 86_400_000)
   if (diff === 0) return "Aujourd'hui"
-  if (diff === 1) return 'Demain'
-  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
+  if (diff === 1) return 'Hier'
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', ...(d.getFullYear() !== today.getFullYear() ? { year: 'numeric' } : {}) })
 }
 
-const TYPE_ICON: Record<string, React.ReactNode> = {
-  billet_avion: <Plane size={15} />, hotel: <Hotel size={15} />, voiture: <Car size={15} />,
+const LIEN_VENTE: Record<Vente['kind'], string> = { reservation: '/reservations', visa: '/visas', inscription: '/inscriptions' }
+
+function LigneVente({ v }: { v: Vente }) {
+  const t = v.kind === 'inscription'
+    ? { label: 'Voyage', Icone: Compass, teinte: 'bg-[#265EF2]/10 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]' }
+    : typeDe(v.type)
+  const paye = v.reste !== null && v.reste <= 0.5
+  return (
+    <Link to={`${LIEN_VENTE[v.kind]}/${v.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
+      {/* Sur téléphone, la date passe sous le nom pour laisser la place au client */}
+      <span className="hidden w-[4.5rem] shrink-0 text-xs font-semibold text-gray-700 dark:text-gray-200 first-letter:uppercase sm:block">{venduLe(v.date)}</span>
+      <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', t.teinte)} title={t.label}><t.Icone size={15} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">{v.client || v.reference}</span>
+        <span className="block truncate text-xs text-gray-500 dark:text-gray-400"><span className="sm:hidden">{venduLe(v.date)}, </span>{v.libelle || t.label}</span>
+      </span>
+      <span className="shrink-0 text-right tabular-nums">
+        <span className="block whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-gray-100">{money(Math.round(v.total))}</span>
+        <span className={cx('block whitespace-nowrap text-xs', v.reste === null ? 'text-gray-500 dark:text-gray-400' : paye ? textePaye : texteReste)}>
+          {v.reste === null ? 'Sans facture' : paye ? 'Payé' : `Reste ${money(Math.round(v.reste))}`}
+        </span>
+      </span>
+    </Link>
+  )
 }
 
 // ─── Blocs ───────────────────────────────────────────────────────────────────
@@ -279,8 +305,7 @@ export default function Dashboard() {
   const total12 = serie.reduce((s, p) => s + p.value, 0)
 
   const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
-  const departs = d?.a_faire?.departs ?? []
-  const voyages = d?.a_faire?.voyages ?? []
+  const ventes = d?.a_faire?.ventes ?? []
   const relances = d?.a_faire?.relances ?? []
   const visasADeposer = d?.a_faire?.visas_a_deposer ?? 0
 
@@ -357,58 +382,25 @@ export default function Dashboard() {
         </Link>
       )}
 
-      {/* À faire */}
+      {/* Visas à déposer avant un départ proche */}
+      {visasADeposer > 0 && (
+        <Link to="/visas?statut=constitution&tri=depart"
+          className="flex items-center gap-3 rounded-2xl border border-[#F07A1C]/25 bg-[#F07A1C]/[0.06] px-4 py-3 text-sm text-gray-800 hover:bg-[#F07A1C]/10 dark:text-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-orange-fonce)]">
+          <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F07A1C]/10 text-[var(--ut-orange-texte)]"><AlertTriangle size={16} /></span>
+          <span className="min-w-0 flex-1"><strong className="font-semibold">{visasADeposer} visa{visasADeposer > 1 ? 's' : ''} à déposer</strong>, départ dans moins de 3 semaines</span>
+          <ChevronRight size={16} className="shrink-0 text-gray-500" />
+        </Link>
+      )}
+
+      {/* Dernières ventes et relances */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Prochains départs" sub={voyages.length > 0 ? 'Voyages : 14 jours, réservations : 7 jours' : '7 prochains jours'}
+        <Card title="Dernières ventes" sub="Réservations, visas et voyages, les plus récents d'abord"
           action={<Link to="/reservations" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline">Réservations</Link>}>
-          {visasADeposer > 0 && (
-            <Link to="/visas?statut=constitution&tri=depart"
-              className="flex items-center gap-2 px-4 py-2.5 text-sm bg-[#F07A1C]/[0.06] text-gray-800 dark:text-gray-100 border-b border-black/[0.05] dark:border-white/[0.06] hover:bg-[#F07A1C]/10">
-              <AlertTriangle size={15} className="text-[var(--ut-orange-texte)] shrink-0" />
-              <span className="flex-1"><strong>{visasADeposer} visa{visasADeposer > 1 ? 's' : ''}</strong> à déposer, départ dans moins de 3 semaines</span>
-              <ChevronRight size={14} className="text-gray-500" />
-            </Link>
-          )}
-          {voyages.length > 0 && (
-            <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06] border-b border-black/[0.05] dark:border-white/[0.06]">
-              {voyages.map((x) => (
-                <li key={`v${x.id}`}>
-                  <Link to={`/departs/${x.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
-                    <span className="w-24 shrink-0 text-xs font-semibold text-gray-700 dark:text-gray-200 first-letter:uppercase">{quand(x.date)}</span>
-                    <span className="text-[var(--ut-orange-texte)] shrink-0"><Compass size={15} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{x.nom}</span>
-                      <span className="block text-xs text-gray-500 dark:text-gray-400">{x.places === null ? `${x.prises} inscrit${x.prises > 1 ? 's' : ''}` : `${x.prises} place${x.prises > 1 ? 's' : ''} prise${x.prises > 1 ? 's' : ''} sur ${x.places}`}</span>
-                    </span>
-                    <ChevronRight size={14} className="text-gray-300 dark:text-gray-600 shrink-0" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {loading ? <ListSkeleton /> : departs.length === 0 ? (voyages.length > 0 ? null : (
-            <Empty icon={<CheckCircle2 size={16} className="text-emerald-500" />} text="Aucun départ dans les 7 prochains jours." />
-          )) : (
+          {loading ? <ListSkeleton /> : ventes.length === 0 ? (
+            <Empty icon={<Receipt size={16} className="text-gray-400" />} text="Aucune vente pour l'instant." />
+          ) : (
             <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
-              {departs.map((x) => (
-                <li key={x.id}>
-                  <Link to={`/reservations/${x.id}`} className="flex items-center gap-3 px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-white/[0.03]">
-                    <span className="w-24 shrink-0 text-xs font-semibold text-gray-700 dark:text-gray-200 first-letter:uppercase">{quand(x.date)}</span>
-                    <span className="text-gray-500 shrink-0">{TYPE_ICON[x.type] ?? <CalendarCheck size={15} />}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{x.client || x.reference}</span>
-                      {x.trajet ? (
-                        <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 min-w-0">
-                          <span className="truncate">{x.trajet.de || '—'}</span>
-                          <ArrowRight size={11} className="shrink-0" aria-label="vers" />
-                          <span className="truncate">{x.trajet.vers || '—'}</span>
-                        </span>
-                      ) : x.detail && <span className="block text-xs text-gray-500 dark:text-gray-400 truncate">{x.detail}</span>}
-                    </span>
-                    <ChevronRight size={14} className="text-gray-300 dark:text-gray-600 shrink-0" />
-                  </Link>
-                </li>
-              ))}
+              {ventes.map((v) => <li key={`${v.kind}-${v.id}`}><LigneVente v={v} /></li>)}
             </ul>
           )}
         </Card>
