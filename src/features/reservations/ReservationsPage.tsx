@@ -204,7 +204,7 @@ export default function ReservationsPage() {
       },
     },
     {
-      cle: 'depart', titre: 'Départ', tri: 'depart', sens: 'asc',
+      cle: 'depart', titre: 'Date', tri: 'depart', sens: 'asc',
       rendu: (x) => x.depart_le
         ? <><span className="block whitespace-nowrap text-gray-800 dark:text-gray-200">{dateCourte(x.depart_le)}</span><Echeance iso={x.depart_le} /></>
         : <span className="text-gray-500 dark:text-gray-400">Sans date</span>,
