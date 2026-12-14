@@ -1,7 +1,7 @@
 // src/hooks/useAgency.ts
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { api } from '../lib/axios'
+import { api, getImpersonatedAgency } from '../lib/axios'
 import { useAuth } from '../store/auth'
 import type { CotationReglages } from '../features/cotations/types'
 import type { VoyageReglages } from '../features/voyages/VoyageReglagesSection'
@@ -56,6 +56,8 @@ export type Agency = {
  */
 export function useAgency() {
   const { user } = useAuth()
+  // Super-admin hors d'une agence : il n'en a pas, l'API répondrait 404 à chaque page
+  const sansAgence = user?.role === 'super_admin' && !getImpersonatedAgency()
 
   const query = useQuery<Agency | null>({
     queryKey: ['agency', 'me'],
@@ -68,8 +70,8 @@ export function useAgency() {
         return null
       }
     },
-    // On ne fetch que si on est authentifié
-    enabled: !!user,
+    // On ne fetch que si on est authentifié et rattaché à une agence
+    enabled: !!user && !sansAgence,
     staleTime: 5 * 60 * 1000, // 5 min
     retry: false,
   })

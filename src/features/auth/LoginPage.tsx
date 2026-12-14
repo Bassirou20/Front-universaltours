@@ -29,7 +29,7 @@ type ReponseGoogle = {
 }
 
 export default function LoginPage() {
-  const { login, setSession } = useAuth()
+  const { login, setSession, refreshMe } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [mdp, setMdp] = useState('')
@@ -45,19 +45,19 @@ export default function LoginPage() {
   const erreurEmail = !email.trim() ? 'Indiquez votre email.' : !emailValide(email.trim()) ? "Cet email n'est pas valide." : ''
   const erreurMdp = !mdp ? 'Indiquez votre mot de passe.' : mdp.length < 4 ? 'Ce mot de passe est trop court.' : ''
 
-  // Si le compte a un mot de passe provisoire : page Profil. Super-admin : page Plateforme.
+  // Le profil complet (photo, email confirmé…) remplace celui de la réponse de connexion,
+  // qui n'a que l'essentiel : sans ça, la photo n'apparaissait qu'après un rechargement.
+  // Mot de passe provisoire : page Profil. Super-admin : page Plateforme.
   const apresConnexion = async () => {
-    try {
-      const { data: me } = await api.get('/me')
-      if (me?.must_change_password) {
-        navigate('/profile?force_pwd=1', { replace: true })
-        return
-      }
-      if (me?.role === 'super_admin') {
-        navigate('/super-admin/dashboard', { replace: true })
-        return
-      }
-    } catch { /* on continue vers le tableau de bord */ }
+    const me = await refreshMe()
+    if (me?.must_change_password) {
+      navigate('/profile?force_pwd=1', { replace: true })
+      return
+    }
+    if (me?.role === 'super_admin') {
+      navigate('/super-admin/dashboard', { replace: true })
+      return
+    }
     navigate('/dashboard')
   }
 
