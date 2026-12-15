@@ -6,14 +6,14 @@ import React, { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import {
-  AlarmClock, ArrowRight, BadgeAlert, Banknote, CalendarDays, CheckCircle2, ClipboardList, MessageCircle, Repeat, Stamp, type IconComponent,
+  AlarmClock, ArrowRight, BadgeAlert, Banknote, Calculator, CalendarDays, CheckCircle2, ClipboardList, Mail, MessageCircle, Repeat, Stamp, type IconComponent,
 } from '../../ui/icons'
 import { cx, money } from '../../lib/helpers'
 import { useAgency } from '../../hooks/useAgency'
 import { dateCourte, Echeance, EnteteListe, Etat, ligne, lienLigne, panneau, texteReste, VideListe } from '../../ui/Liste'
 import { LoadError } from '../../ui/LoadError'
 import { Skeleton } from '../../ui/Skeleton'
-import WhatsAppSendModal, { type Template } from '../../ui/WhatsAppSendModal'
+import WhatsAppSendModal, { type PieceJointe, type Template } from '../../ui/WhatsAppSendModal'
 import { normalizePhone } from '../../lib/whatsapp'
 import { URGENTS, useRappels, type CategorieRappel, type Rappel } from './useRappels'
 
@@ -101,15 +101,25 @@ function Qui({ to, titre, children }: { to: string; titre: React.ReactNode; chil
 }
 
 function BoutonWhatsApp({ r, onEnvoyer }: { r: Rappel; onEnvoyer: () => void }) {
-  if (!r.telephone || !normalizePhone(r.telephone)) {
-    return <span className="relative z-10 text-xs text-gray-500 dark:text-gray-400">Pas de téléphone</span>
+  const tel = !!r.telephone && !!normalizePhone(r.telephone)
+  // Sans numéro, le message peut partir par e-mail depuis la fiche du client
+  if (!tel && !r.client_id) {
+    return <span className="relative z-10 text-xs text-gray-500 dark:text-gray-400">Pas de contact</span>
   }
   return (
-    <Button variant="outlined" size="small" onClick={onEnvoyer} startIcon={<MessageCircle size={16} />}
-      aria-label={`Écrire sur WhatsApp à ${r.client ?? 'ce client'}`} sx={{ position: 'relative', zIndex: 1, minHeight: 36, px: 1.5 }}>
-      WhatsApp
+    <Button variant="outlined" size="small" onClick={onEnvoyer} startIcon={tel ? <MessageCircle size={16} /> : <Mail size={16} />}
+      aria-label={`Écrire à ${r.client ?? 'ce client'}`} sx={{ position: 'relative', zIndex: 1, minHeight: 36, px: 1.5 }}>
+      Écrire
     </Button>
   )
+}
+
+/** Ce que l'e-mail peut joindre en PDF selon le rappel. */
+function piecesDe(r: Rappel, modele: Template): PieceJointe[] {
+  if (r.source === 'facture' && r.facture_id) return [{ type: 'facture', id: r.facture_id, label: `Facture ${r.reference ?? ''}`.trim() }]
+  if (r.source === 'cotation') return [{ type: 'cotation', id: r.id, label: `Proposition ${r.reference ?? ''}`.trim() }]
+  if (r.source === 'reservation' && modele === 'devis') return [{ type: 'devis', id: r.id, label: `Devis ${r.reference ?? ''}`.trim() }]
+  return []
 }
 
 export default function RappelsPage() {
@@ -144,7 +154,7 @@ export default function RappelsPage() {
       {rien && (
         <section className={panneau}>
           <VideListe Icone={CheckCircle2} titre="Rien à faire pour le moment"
-            texte="Aucun départ proche avec un reste à payer, aucun passeport trop court, aucun devis ni visa en attente." />
+            texte="Aucun départ proche avec un reste à payer, aucun passeport trop court, aucun devis, visa ni proposition en attente." />
         </section>
       )}
 
@@ -214,6 +224,22 @@ export default function RappelsPage() {
             <div className="shrink-0"><Etat ton="ambre">{x.etape}</Etat></div>
           </>} />
 
+        <Section id="cotations" Icone={Calculator} titre="Cotations à relancer" items={r.cotations ?? []}
+          sous={`Propositions envoyées depuis ${g.jours_cotation ?? 3} jours ou plus, sans réponse du client`}
+          vide="Aucune proposition en attente de réponse."
+          rendu={(x) => <>
+            <div className="w-40 shrink-0">
+              <div className="text-sm font-semibold text-gray-800 dark:text-gray-100">{dateCourte(x.date)}</div>
+              <span className="text-xs text-gray-500 dark:text-gray-400">envoyée il y a {x.jours} jours</span>
+            </div>
+            <Qui to={x.url} titre={x.client ?? x.reference}><span className="block truncate">{x.detail}</span></Qui>
+            <div className="shrink-0 text-right">
+              <div className="text-sm font-semibold tabular-nums text-gray-800 dark:text-gray-100">{money(Math.round(x.montant ?? 0))}</div>
+              <div className="text-xs text-gray-500 dark:text-gray-400">{x.expiration ? `valable jusqu'au ${dateCourte(x.expiration)}` : 'proposé'}</div>
+            </div>
+            <BoutonWhatsApp r={x} onEnvoyer={ecrire(x, 'relanceCotation')} />
+          </>} />
+
         <Section id="relancer" Icone={Repeat} titre="Clients de l'an dernier à relancer" items={r.relancer}
           sous={`Partis à cette période l'an dernier (${g.fenetre_relance} prochains jours), sans nouvelle vente depuis ${g.jours_sans_vente} jours`}
           vide="Personne à relancer pour cette période."
@@ -229,6 +255,7 @@ export default function RappelsPage() {
         <WhatsAppSendModal open onClose={() => setEnvoi(null)} defaultTemplate={envoi.modele} allowedTemplates={[envoi.modele, 'custom']}
           context={{
             client: {
+              id: envoi.r.client_id ?? null,
               prenom: envoi.r.prenom ?? null,
               nom: (envoi.r.client ?? '').replace(envoi.r.prenom ?? '', '').trim() || null,
               telephone: envoi.r.telephone ?? null,
@@ -241,7 +268,8 @@ export default function RappelsPage() {
               libelle: envoi.r.libelle ?? null, enRetard: envoi.r.en_retard,
             },
             agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
-          }} />
+          }}
+          pieces={piecesDe(envoi.r, envoi.modele)} />
       )}
     </div>
   )

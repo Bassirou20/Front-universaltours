@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Ban, ChevronLeft, CalendarDays, CreditCard, Eye, FileDown, Loader2, MessageCircle, Pencil, Wallet, Banknote } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money, normalizePaged, useDebouncedValue } from '../../lib/helpers'
-import { openWhatsApp } from '../../lib/whatsapp'
 import { useRole } from '../../hooks/useRole'
 import { useUrlNumber, useUrlState } from '../../hooks/useUrlState'
 import { ActionsMenu } from '../../ui/ActionsMenu'
@@ -20,7 +19,7 @@ import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { auj, chip, modeLabel, ouvrirPdf } from '../voyages/voyageShared'
 import { LogoExcel, LogoMode } from '../../ui/Logos'
 import { FactureDetails } from '../factures/FactureDetails'
-import { AnnulerPaiementForm, EncaisserForm, jour, ModifierPaiementForm, useMessageRecu, type AEncaisser, type FactureLigne, type PaiementLigne } from '../factures/factureShared'
+import { AnnulerPaiementForm, EncaisserForm, jour, MessageFacture, ModifierPaiementForm, type AEncaisser, type FactureLigne, type ModeleFacture, type PaiementLigne } from '../factures/factureShared'
 
 const PER_PAGE = 20
 type Periode = 'jour' | 'mois' | 'prec' | 'tout' | 'perso'
@@ -38,7 +37,6 @@ const ETATS = [['recu', 'Reçus'], ['en_attente', 'En attente'], ['rendu', 'Rend
 export default function PaiementsPage() {
   const toast = useToast()
   const { isAdmin } = useRole()
-  const message = useMessageRecu()
   const [sp] = useSearchParams()
   const navigate = useNavigate()
   const [page, setPage] = useUrlNumber('page', 1)
@@ -54,6 +52,9 @@ export default function PaiementsPage() {
   const r = useRecherche(setPage)
   const [encaisser, setEncaisser] = useState(false)
   const [facture, setFacture] = useState<number | null>(null)
+  // Message au client : après un paiement (avec le reçu) ou depuis la facture ouverte
+  const [prevenir, setPrevenir] = useState<PaiementLigne | null>(null)
+  const [ecrireFacture, setEcrireFacture] = useState<{ f: FactureLigne; modele: ModeleFacture } | null>(null)
   const [action, setAction] = useState<{ quoi: 'modifier' | 'annuler'; p: PaiementLigne } | null>(null)
   const [exporting, setExporting] = useState(false)
 
@@ -81,11 +82,6 @@ export default function PaiementsPage() {
   // Client de la facture ; pour un dossier, celui du dossier (le serveur donne son téléphone)
   const clientDe = (x: PaiementLigne) => { const f = x.facture as any; return f?.reservation?.client ?? f?.demande_visa?.client ?? f?.inscription?.client ?? f?.dossier?.client ?? null }
   const telephone = (x: PaiementLigne) => x.telephone ?? clientDe(x)?.telephone ?? null
-  const ecrire = (x: PaiementLigne) => {
-    const c = clientDe(x)
-    const tel = telephone(x)
-    if (tel) openWhatsApp(tel, message({ client: { id: c?.id ?? 0, nom: x.client ?? c?.nom ?? '', prenom: c?.prenom ?? null, telephone: tel }, numero: x.facture?.numero ?? '', montant: Number(x.montant), mode: x.mode_paiement, reste: 0 }).replace('Tout est réglé, merci.', 'Merci de votre confiance.'))
-  }
 
   const defaut: Periode = cible ? 'tout' : 'mois'
   const nbFiltres = periode !== defaut ? 1 : 0
@@ -143,7 +139,7 @@ export default function PaiementsPage() {
       <ActionsMenu label={`Actions du paiement de ${x.client ?? 'ce client'}`} items={[
         { label: 'Voir la facture', icon: <Eye size={15} />, onClick: () => setFacture(x.facture_id) },
         ...(compte ? [{ label: 'Reçu PDF', icon: <FileDown size={15} />, onClick: () => { recu(x.id) } }] : []),
-        ...(compte && n > 0 && telephone(x) ? [{ label: 'WhatsApp', icon: <MessageCircle size={15} />, onClick: () => ecrire(x) }] : []),
+        ...(compte && n > 0 && (telephone(x) || clientDe(x)?.id) ? [{ label: 'Prévenir le client', icon: <MessageCircle size={15} />, onClick: () => setPrevenir(x) }] : []),
         ...(isAdmin && x.statut !== 'annule' && n > 0 ? [{ label: 'Corriger', icon: <Pencil size={15} />, onClick: () => setAction({ quoi: 'modifier', p: x }) },
           { label: 'Annuler', icon: <Ban size={15} />, tone: 'danger' as const, onClick: () => setAction({ quoi: 'annuler', p: x }) }] : []),
       ]} />
@@ -215,7 +211,14 @@ export default function PaiementsPage() {
       )}
 
       <Modal open={encaisser} onClose={() => setEncaisser(false)} title="Encaisser un paiement" widthClass="max-w-xl">{encaisser && <Encaisser clientId={clientId} onClose={() => setEncaisser(false)} />}</Modal>
-      <Modal open={facture !== null} onClose={() => setFacture(null)} title="Facture" widthClass="max-w-2xl" guardUnsaved={false}>{facture !== null && <FactureDetails key={facture} id={facture} onClose={() => setFacture(null)} onRelancer={(f) => { if (f.client?.telephone) openWhatsApp(f.client.telephone, `Bonjour ${f.client.prenom || f.client.nom},\n\nIl reste ${money(f.reste)} à régler sur la facture ${f.numero}.`) }} />}</Modal>
+      <Modal open={facture !== null} onClose={() => setFacture(null)} title="Facture" widthClass="max-w-2xl" guardUnsaved={false}>{facture !== null && <FactureDetails key={facture} id={facture} onClose={() => setFacture(null)} onRelancer={(f, modele) => { setFacture(null); setEcrireFacture({ f, modele: modele ?? 'invoiceReminder' }) }} />}</Modal>
+      {ecrireFacture && <MessageFacture facture={ecrireFacture.f} modele={ecrireFacture.modele} onClose={() => setEcrireFacture(null)} />}
+      {prevenir && (() => {
+        const c = clientDe(prevenir)
+        return <MessageFacture modele="paymentReceived" paiement={{ id: prevenir.id, montant: Number(prevenir.montant) }} onClose={() => setPrevenir(null)}
+          facture={{ id: prevenir.facture_id, numero: prevenir.facture?.numero ?? '', reste: null,
+            client: { id: c?.id ?? null, nom: prevenir.client ?? c?.nom ?? null, prenom: c?.prenom ?? null, telephone: telephone(prevenir) } }} />
+      })()}
       <Modal open={!!action} onClose={() => setAction(null)} title={action?.quoi === 'annuler' ? 'Annuler ce paiement ?' : 'Corriger le paiement'} widthClass="max-w-lg">
         {action?.quoi === 'annuler' && <AnnulerPaiementForm p={action.p} onDone={() => setAction(null)} onCancel={() => setAction(null)} />}
         {action?.quoi === 'modifier' && <ModifierPaiementForm p={action.p} onDone={() => setAction(null)} onCancel={() => setAction(null)} />}

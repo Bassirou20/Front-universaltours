@@ -35,6 +35,9 @@ export default function ResetPasswordPage() {
   const token = params.get('token') ?? ''
   const email = params.get('email') ?? ''
   const lienValide = !!token && !!email
+  // Lien d'invitation d'un nouveau membre de l'équipe (ou mot de passe réinitialisé par un responsable)
+  const invitation = params.get('cas') === 'invitation'
+  const refaire = invitation ? null : <Link to="/forgot-password" className="font-semibold underline">Refaire une demande</Link>
 
   const [mdp, setMdp] = useState('')
   const [mdp2, setMdp2] = useState('')
@@ -61,7 +64,9 @@ export default function ResetPasswordPage() {
       await api.post('/password/reset', { email, token, password: mdp, password_confirmation: mdp2 })
       setFait(true)
     } catch (err: any) {
-      setErreur(err?.response?.data?.message || 'Ce lien ne marche plus : il a expiré ou a déjà servi.')
+      setErreur(err?.response?.data?.message || (invitation
+        ? 'Cette invitation ne marche plus : elle a expiré ou a déjà servi. Demandez au responsable de votre agence de vous renvoyer un lien.'
+        : 'Ce lien ne marche plus : il a expiré ou a déjà servi.'))
     } finally {
       setEnvoi(false)
     }
@@ -69,7 +74,7 @@ export default function ResetPasswordPage() {
 
   if (fait) return (
     <CadreAuth retour={false}>
-      <TitreAuth Icone={CheckCircle2} titre="Mot de passe modifié" ton="vert">
+      <TitreAuth Icone={CheckCircle2} titre={invitation ? 'Votre compte est prêt' : 'Mot de passe modifié'} ton="vert">
         Vous allez arriver sur la page de connexion dans 3 secondes.
       </TitreAuth>
       <Button component={Link} to="/login" fullWidth variant="contained" startIcon={<LogIn size={18} />} sx={{ minHeight: 44 }}>Se connecter maintenant</Button>
@@ -78,25 +83,27 @@ export default function ResetPasswordPage() {
 
   return (
     <CadreAuth>
-      <TitreAuth Icone={KeyRound} titre="Nouveau mot de passe">
-        Choisissez un mot de passe d'au moins 8 caractères, que vous n'utilisez pas ailleurs.
+      <TitreAuth Icone={KeyRound} titre={invitation ? 'Bienvenue dans l’équipe' : 'Nouveau mot de passe'}>
+        {invitation
+          ? <>Choisissez votre mot de passe pour vous connecter avec <strong>{email}</strong> : au moins 8 caractères, que vous n'utilisez pas ailleurs.</>
+          : <>Choisissez un mot de passe d'au moins 8 caractères, que vous n'utilisez pas ailleurs.</>}
       </TitreAuth>
       {!lienValide && (
         <Alert severity="warning" sx={{ borderRadius: '10px', mb: 2 }}>
-          Ce lien est incomplet. <Link to="/forgot-password" className="font-semibold underline">Refaire une demande</Link>
+          Ce lien est incomplet. {refaire ?? 'Ouvrez le lien complet reçu par e-mail.'}
         </Alert>
       )}
       <form noValidate onSubmit={envoyer} className="space-y-4">
-        <MotDePasse label="Nouveau mot de passe" autoFocus value={mdp} onChange={setMdp} erreur={tente && erreurMdp} aide="8 caractères ou plus.">
+        <MotDePasse label={invitation ? 'Mot de passe' : 'Nouveau mot de passe'} autoFocus value={mdp} onChange={setMdp} erreur={tente && erreurMdp} aide="8 caractères ou plus.">
           <PasswordStrength password={mdp} />
         </MotDePasse>
         <MotDePasse label="Le même, une seconde fois" value={mdp2} onChange={setMdp2} erreur={tente && erreurMdp2} />
         <ErreurFormulaire>
-          {erreur && <>{erreur} <Link to="/forgot-password" className="font-semibold underline">Refaire une demande</Link></>}
+          {erreur && <>{erreur} {refaire}</>}
         </ErreurFormulaire>
         <Button type="submit" fullWidth variant="contained" disabled={envoi || !lienValide} sx={{ minHeight: 44 }}
           startIcon={envoi ? <CircularProgress size={16} color="inherit" /> : <KeyRound size={18} />}>
-          {envoi ? 'Enregistrement…' : 'Enregistrer le mot de passe'}
+          {envoi ? 'Enregistrement…' : invitation ? 'Créer mon mot de passe' : 'Enregistrer le mot de passe'}
         </Button>
       </form>
     </CadreAuth>

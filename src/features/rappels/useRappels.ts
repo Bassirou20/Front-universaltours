@@ -3,11 +3,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/axios'
 
-export type CategorieRappel = 'reste' | 'echeances' | 'passeports' | 'devis' | 'visas' | 'relancer'
+export type CategorieRappel = 'reste' | 'echeances' | 'passeports' | 'devis' | 'visas' | 'cotations' | 'relancer'
 
 export type Rappel = {
   cle: string
-  source: 'reservation' | 'inscription' | 'visa' | 'facture'
+  source: 'reservation' | 'inscription' | 'visa' | 'facture' | 'cotation'
   id: number
   url: string
   reference?: string | null
@@ -37,16 +37,18 @@ export type Rappel = {
   libelle?: string | null
   en_retard?: boolean
   retard?: number
+  /** cotations : jours depuis l'envoi ; « expiration » = fin de validité du prix */
+  jours?: number
 }
 
 export type Regles = {
   jours_reste: number; jours_passeport: number; mois_validite: number; jours_devis: number
-  jours_visa: number; fenetre_relance: number; jours_sans_vente: number; jours_echeance: number
+  jours_visa: number; fenetre_relance: number; jours_sans_vente: number; jours_echeance: number; jours_cotation?: number
 }
 
 export type RappelsPayload = { rappels: Record<CategorieRappel, Rappel[]>; regles: Regles; urgents: number }
 
-export const URGENTS: CategorieRappel[] = ['reste', 'echeances', 'passeports', 'devis', 'visas']
+export const URGENTS: CategorieRappel[] = ['reste', 'echeances', 'passeports', 'devis', 'visas', 'cotations']
 
 const LIBELLES: Record<Exclude<CategorieRappel, 'relancer'>, [string, string]> = {
   reste: ['départ avec un reste à payer', 'départs avec un reste à payer'],
@@ -54,6 +56,7 @@ const LIBELLES: Record<Exclude<CategorieRappel, 'relancer'>, [string, string]> =
   passeports: ['passeport à vérifier', 'passeports à vérifier'],
   devis: ['devis pas encore confirmé', 'devis pas encore confirmés'],
   visas: ['visa pas encore obtenu', 'visas pas encore obtenus'],
+  cotations: ['cotation à relancer', 'cotations à relancer'],
 }
 
 /** « 2 départs avec un reste à payer, 1 passeport à vérifier » */

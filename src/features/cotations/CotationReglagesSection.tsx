@@ -13,6 +13,8 @@ const OPTIONS: { key: OptionCotation; label: string; aide: string }[] = [
   { key: 'frais_dossier', label: 'Frais de dossier', aide: 'Un montant ajouté à chaque voyage' },
   { key: 'imprevus', label: 'Imprévus', aide: 'Une réserve ajoutée au coût' },
   { key: 'commission', label: "Commission d'apporteur", aide: 'Reversée à la personne qui amène le client' },
+  { key: 'enfants', label: 'Enfants', aide: 'Un prix enfant, selon leur coût à chaque prestation' },
+  { key: 'individuelles', label: 'Chambres seules', aide: 'Un supplément pour les adultes qui ne partagent pas leur chambre' },
   { key: 'gratuites', label: 'Gratuités', aide: 'Des voyageurs qui ne paient pas, comme un accompagnateur' },
   { key: 'arrondi', label: 'Arrondir le prix', aide: 'Au multiple supérieur' },
   { key: 'euros', label: 'Prix en euros', aide: 'Le total est aussi indiqué en euros au client' },

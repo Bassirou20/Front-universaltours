@@ -4,7 +4,8 @@ import React, { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import Button from '@mui/material/Button'
-import { UserCheck, Plus, Pencil, KeyRound, Ban, CheckCircle2, Loader2, Copy, User, Mail, Phone, ShieldCheck } from '../../ui/icons'
+import Alert from '@mui/material/Alert'
+import { UserCheck, Plus, Pencil, KeyRound, Ban, CheckCircle2, Loader2, Copy, User, Mail, MailCheck, Phone, ShieldCheck } from '../../ui/icons'
 import { CartesChoix, Champ, Depliant, ErreurFormulaire, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { normalizePaged } from '../../lib/helpers'
@@ -42,13 +43,24 @@ function connexion(iso: string | null) {
   return j <= 0 ? "Connecté aujourd'hui" : j === 1 ? 'Connecté hier' : j < 30 ? `Connecté il y a ${j} jours` : `Dernière connexion le ${jour(iso)}`
 }
 
-/** Mot de passe provisoire à transmettre de vive voix : montré une seule fois. */
-function Provisoire({ nom, motDePasse, onClose }: { nom: string; motDePasse: string; onClose: () => void }) {
+type Acces = { nom: string; motDePasse: string; email?: string; lienEnvoye?: boolean }
+
+/** Accès d'un membre : le lien reçu par e-mail, et le mot de passe provisoire montré une seule fois. */
+function Provisoire({ nom, motDePasse, email, lienEnvoye, onClose }: Acces & { onClose: () => void }) {
   const toast = useToast()
   const copier = () => navigator.clipboard?.writeText(motDePasse).then(() => toast.push({ title: 'Mot de passe copié', tone: 'success' }), () => undefined)
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gray-700 dark:text-gray-300">Transmettez ce mot de passe à <strong>{nom}</strong>. Il devra le changer à sa première connexion. Il ne sera plus affiché.</p>
+      {lienEnvoye ? (
+        <Alert severity="success" icon={<MailCheck size={20} />} sx={{ borderRadius: '10px' }}>
+          <strong>{nom}</strong> a reçu un e-mail{email ? <> à <strong>{email}</strong></> : null} avec un lien pour choisir son mot de passe. Le lien reste valable 3 jours.
+        </Alert>
+      ) : (
+        <Alert severity="warning" sx={{ borderRadius: '10px' }}>L'e-mail n'a pas pu partir : transmettez ce mot de passe vous-même.</Alert>
+      )}
+      <p className="text-sm text-gray-700 dark:text-gray-300">
+        {lienEnvoye ? 'Si l’e-mail n’arrive pas, transmettez-lui ce mot de passe provisoire.' : <>Transmettez ce mot de passe à <strong>{nom}</strong>.</>} Il devra le changer à sa première connexion. Il ne sera plus affiché.
+      </p>
       <div className="flex items-center gap-2 rounded-xl border border-[#052468]/20 bg-[#F3F6FB] px-4 py-3 dark:border-white/[0.16] dark:bg-[#151f35]">
         <code className="flex-1 text-xl font-bold tracking-wider select-all text-[var(--ut-navy)] dark:text-white">{motDePasse}</code>
         <Button variant="outlined" onClick={copier} startIcon={<Copy size={16} />}>Copier</Button>
@@ -58,7 +70,7 @@ function Provisoire({ nom, motDePasse, onClose }: { nom: string; motDePasse: str
   )
 }
 
-function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provisoire?: { nom: string; motDePasse: string }) => void; onCancel: () => void }) {
+function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provisoire?: Acces) => void; onCancel: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const { user } = useAuth()
@@ -88,8 +100,8 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
     },
     onSuccess: (d: any) => {
       qc.invalidateQueries({ queryKey: ['users'] })
-      toast.push({ title: m ? 'Compte enregistré' : 'Compte créé', tone: 'success' })
-      onDone(d?.temp_password ? { nom: [prenom, nom].filter(Boolean).join(' '), motDePasse: d.temp_password } : undefined)
+      toast.push({ title: m ? 'Compte enregistré' : d?.invitation_envoyee ? `Compte créé : invitation envoyée à ${email.trim()}` : 'Compte créé', tone: 'success' })
+      onDone(d?.temp_password ? { nom: [prenom, nom].filter(Boolean).join(' '), motDePasse: d.temp_password, email: email.trim(), lienEnvoye: !!d.invitation_envoyee } : undefined)
     },
     onError: (x: any) => setErreur(x?.response?.data?.code === 'user_limit_reached' ? x.response.data.message : errorMessage(x, "Le compte n'a pas pu être enregistré.")),
   })
@@ -117,7 +129,10 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
               <Champ label="Mot de passe" Icone={KeyRound} autoComplete="new-password" value={motDePasse} onChange={setMotDePasse}
                 erreur={essai && e.mdp} aide="8 caractères ou plus." />
             </Depliant>
-            {!choisir && <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Sinon, un mot de passe provisoire vous sera montré, à changer à la première connexion.</p>}
+            <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">
+              {choisir ? 'Le membre reçoit aussi un e-mail d’invitation avec un lien pour se connecter.'
+                : 'Le membre reçoit un e-mail d’invitation pour choisir lui-même son mot de passe. Un mot de passe provisoire vous sera aussi montré, au cas où.'}
+            </p>
           </div>
         )}
         <ErreurFormulaire>{erreur}</ErreurFormulaire>
@@ -138,7 +153,7 @@ export default function UsersPage() {
   const r = useRecherche(setPage)
   const [actif, setActif] = useUrlState('actif', '')
   const [form, setForm] = useState<{ m: Membre | null } | null>(null)
-  const [provisoire, setProvisoire] = useState<{ nom: string; motDePasse: string } | null>(null)
+  const [provisoire, setProvisoire] = useState<Acces | null>(null)
   const [confirmer, setConfirmer] = useState<{ quoi: 'reset' | 'desactiver'; m: Membre } | null>(null)
   const [exporting, setExporting] = useState(false)
 
@@ -154,7 +169,7 @@ export default function UsersPage() {
   const echec = (x: unknown, defaut: string) => toast.push({ title: errorMessage(x, defaut), tone: 'error' })
   const mReset = useMutation({
     mutationFn: async (m: Membre) => (await api.post(`/users/${m.id}/reset-password`)).data,
-    onSuccess: (d: any, m) => { fini('Mot de passe réinitialisé'); if (d?.temp_password) setProvisoire({ nom: fullName(m) || m.email, motDePasse: d.temp_password }) },
+    onSuccess: (d: any, m) => { fini(d?.lien_envoye ? `Mot de passe réinitialisé : lien envoyé à ${m.email}` : 'Mot de passe réinitialisé'); if (d?.temp_password) setProvisoire({ nom: fullName(m) || m.email, motDePasse: d.temp_password, email: m.email, lienEnvoye: !!d.lien_envoye }) },
     onError: (x) => echec(x, 'Réinitialisation impossible.'),
   })
   const mActif = useMutation({
@@ -247,15 +262,15 @@ export default function UsersPage() {
       <Modal open={!!form} onClose={() => setForm(null)} title={form?.m ? `Modifier ${fullName(form.m) || form.m.email}` : 'Ajouter un compte'} widthClass="max-w-lg">
         {form && <MembreForm key={form.m?.id ?? 'nouveau'} m={form.m} onCancel={() => setForm(null)} onDone={(pv) => { setForm(null); if (pv) setProvisoire(pv) }} />}
       </Modal>
-      <Modal open={!!provisoire} onClose={() => setProvisoire(null)} title="Mot de passe provisoire" widthClass="max-w-md">
-        {provisoire && <Provisoire nom={provisoire.nom} motDePasse={provisoire.motDePasse} onClose={() => setProvisoire(null)} />}
+      <Modal open={!!provisoire} onClose={() => setProvisoire(null)} title="Accès du membre" widthClass="max-w-md">
+        {provisoire && <Provisoire {...provisoire} onClose={() => setProvisoire(null)} />}
       </Modal>
       <ConfirmDialog
         open={!!confirmer}
         tone={confirmer?.quoi === 'reset' ? 'primary' : 'danger'}
         title={confirmer?.quoi === 'reset' ? 'Réinitialiser le mot de passe ?' : 'Désactiver ce compte ?'}
         message={confirmer ? (confirmer.quoi === 'reset'
-          ? `${fullName(confirmer.m) || confirmer.m.email} est déconnecté partout et reçoit un mot de passe provisoire, à changer à la connexion.`
+          ? `${fullName(confirmer.m) || confirmer.m.email} est déconnecté partout et reçoit un e-mail pour choisir un nouveau mot de passe. Un mot de passe provisoire vous sera aussi montré.`
           : `${fullName(confirmer.m) || confirmer.m.email} ne pourra plus se connecter. Son travail reste dans l'historique ; vous pourrez le réactiver.`) : ''}
         confirmLabel={confirmer?.quoi === 'reset' ? 'Réinitialiser' : 'Désactiver'}
         onCancel={() => setConfirmer(null)}

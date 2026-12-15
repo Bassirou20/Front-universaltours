@@ -281,11 +281,12 @@ export default function ReservationDetailsPage() {
   const gens = voyageurs(r)
   const penalites: any[] = Array.isArray(r.penalites) ? r.penalites : []
   const resume = resumePrestation(r)
+  const facturesActives: any[] = (Array.isArray(r.factures) ? r.factures : []).filter((f: any) => f.statut !== 'annule' && f.statut !== 'brouillon')
   const pdfDevis = () => ouvrirPdf(`/reservations/${r.id}/devis-pdf`).catch(() => toast.push({ title: "Le devis n'a pas pu être ouvert.", tone: 'error' }))
 
   const menu = [
     { label: 'Devis (PDF)', icon: <FileText size={15} />, onClick: pdfDevis },
-    ...(client?.telephone ? [{ label: 'Envoyer par WhatsApp', icon: <MessageCircle size={15} />, onClick: () => setFenetre('whatsapp') }] : []),
+    ...(client?.telephone || client?.id ? [{ label: 'Écrire au client', icon: <MessageCircle size={15} />, onClick: () => setFenetre('whatsapp') }] : []),
     ...(client?.id ? [{ label: 'Autres réservations du client', icon: <Users size={15} />, onClick: () => navigate(`/reservations?client_id=${client.id}&client_label=${encodeURIComponent(fullName(client))}`) }] : []),
     ...(!annulee ? [
       { label: 'Facturer une pénalité', icon: <AlertTriangle size={15} />, onClick: () => setFenetre('penalite') },
@@ -419,12 +420,18 @@ export default function ReservationDetailsPage() {
           onClose={() => setFenetre(null)}
           defaultTemplate={r.statut === 'confirmee' ? 'reservationConfirmed' : 'devis'}
           context={{
-            client: { prenom: client.prenom ?? null, nom: client.nom ?? null, telephone: client.telephone ?? null },
+            client: { id: client.id ?? null, prenom: client.prenom ?? null, nom: client.nom ?? null, telephone: client.telephone ?? null, email: client.email },
             reservation: { reference: r.reference, type: r.type, montant_total: r.montant_total, devise: r.devise, statut: r.statut },
+            facture: facturesActives[0] ? { numero: facturesActives[0].numero, montant_total: Number(facturesActives[0].montant_total), devise: r.devise, remaining: Math.max(0, (Number(facturesActives[0].montant_total) || 0) - payeDe(facturesActives[0])) } : undefined,
+            montantRecu: facturesActives.reduce((t: number, f: any) => t + payeDe(f), 0),
             agencyName: agency?.name,
             agencyPhone: agency?.phone ?? undefined,
           }}
-          allowedTemplates={['reservationConfirmed', 'devis', 'paymentReceived', 'custom']}
+          allowedTemplates={['reservationConfirmed', 'devis', ...(facturesActives[0] ? ['factureEnvoi' as const] : []), 'paymentReceived', 'custom']}
+          pieces={[
+            { type: 'devis', id: r.id, label: `Devis ${r.reference}` },
+            ...facturesActives.map((f: any) => ({ type: 'facture' as const, id: f.id, label: `Facture ${f.numero}` })),
+          ]}
         />
       )}
     </div>

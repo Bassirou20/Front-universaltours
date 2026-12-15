@@ -74,7 +74,9 @@ export default function CotationsPage() {
     { label: 'Dupliquer', icon: <Copy size={15} />, onClick: () => mDupliquer.mutate(c.id!) },
     { label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setToDelete(c) },
   ]
-  const voyageurs = (c: Cotation) => `${pluriel(c.pax_payants, 'voyageur')}${c.gratuites ? `, ${pluriel(c.gratuites, 'gratuité')}` : ''}`
+  const voyageurs = (c: Cotation) => (c.enfants
+    ? `${pluriel(c.pax_payants, 'adulte')}, ${pluriel(c.enfants, 'enfant')}`
+    : pluriel(c.pax_payants, 'voyageur')) + (c.gratuites ? `, ${pluriel(c.gratuites, 'gratuité')}` : '') + (c.formules && c.formules.length > 1 ? `, ${c.formules.length} formules` : '')
 
   const p = { page: q.data?.current_page ?? 1, lastPage: q.data?.last_page ?? 1, total: q.data?.total ?? 0 }
   const vierge = !q.isLoading && total === 0 && !statut && !r.search
@@ -112,7 +114,7 @@ export default function CotationsPage() {
       rendu: (c) => (
         <>
           <span className="block whitespace-nowrap font-semibold tabular-nums text-gray-900 dark:text-gray-100">{money(c.prix_total)}</span>
-          <span className="block whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">{money(c.prix_par_pax)} / pers.</span>
+          <span className="block whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">{money(c.prix_par_pax)} / {c.enfants ? 'adulte' : 'pers.'}</span>
         </>
       ),
     },

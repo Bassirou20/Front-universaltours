@@ -25,10 +25,9 @@ import { carte, dateFr, delai, pluriel, useRetour } from '../voyages/voyageShare
 import { dk, ElementLigne, nomClient, nomDossier, TotauxDossier, useRafraichirDossiers, type DossierDetail, type ElementDossier } from './dossierShared'
 import { nomMembre } from '../../ui/Createur'
 import { FactureDetails } from '../factures/FactureDetails'
-import { EtatPoint } from '../factures/factureShared'
+import { EtatPoint, MessageFacture, type FactureLigne, type ModeleFacture } from '../factures/factureShared'
 import { resumeEcheancier } from '../factures/echeancier'
 import { SuiviAgencePanel } from '../suivi/SuiviAgencePanel'
-import { openWhatsApp } from '../../lib/whatsapp'
 
 
 /* ── Ajouter des éléments ────────────────────────────────────────────────── */
@@ -103,6 +102,7 @@ export default function DossierDetailsPage() {
   const [supprimer, setSupprimer] = useState(false)
   const [notes, setNotes] = useState<string | null>(null)
   const [facture, setFacture] = useState<{ id: number; encaisser?: boolean } | null>(null)
+  const [ecrireFacture, setEcrireFacture] = useState<{ f: FactureLigne; modele: ModeleFacture } | null>(null)
 
   const q = useQuery({ queryKey: dk.un(id!), queryFn: async () => (await api.get(`/dossiers/${id}`)).data as DossierDetail, retry: (n, e: any) => e?.response?.status !== 404 && n < 2 })
   const d = q.data
@@ -258,8 +258,9 @@ export default function DossierDetailsPage() {
       <Modal open={!!facture} onClose={() => { setFacture(null); qc.invalidateQueries({ queryKey: dk.un(id!) }) }} title="Facture du dossier" widthClass="max-w-2xl" guardUnsaved={false}>
         {facture && <FactureDetails key={`${facture.id}${facture.encaisser ? 'e' : ''}`} id={facture.id} encaisser={facture.encaisser}
           onClose={() => setFacture(null)}
-          onRelancer={(f) => { if (f.client?.telephone) openWhatsApp(f.client.telephone, `Bonjour ${f.client.prenom || f.client.nom},\n\nIl reste ${money(f.reste)} à régler sur la facture ${f.numero}.`) }} />}
+          onRelancer={(f, modele) => { setFacture(null); setEcrireFacture({ f, modele: modele ?? 'invoiceReminder' }) }} />}
       </Modal>
+      {ecrireFacture && <MessageFacture facture={ecrireFacture.f} modele={ecrireFacture.modele} onClose={() => setEcrireFacture(null)} />}
       <Modal open={ajouter} onClose={() => setAjouter(false)} title="Ajouter au dossier" widthClass="max-w-2xl" guardUnsaved={false}>
         {ajouter && <AjouterElements d={d} onDone={(n) => { recu(n); setAjouter(false); toast.push({ title: 'Dossier mis à jour', tone: 'success' }) }} />}
       </Modal>

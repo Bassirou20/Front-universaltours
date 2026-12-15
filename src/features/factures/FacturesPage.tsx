@@ -2,10 +2,9 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Ban, CreditCard, Eye, FileDown, Loader2, MessageCircle, Receipt, FileText } from '../../ui/icons'
+import { ArrowRight, Ban, CreditCard, Eye, FileDown, Loader2, MessageCircle, Receipt, FileText, Send } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { money, normalizePaged } from '../../lib/helpers'
-import { useAgency } from '../../hooks/useAgency'
 import { useRole } from '../../hooks/useRole'
 import { useUrlNumber, useUrlState } from '../../hooks/useUrlState'
 import { ActionsMenu } from '../../ui/ActionsMenu'
@@ -15,13 +14,12 @@ import Button from '@mui/material/Button'
 import { BarreListe, BoutonListe, CarteListe, ChampChoix, ChiffresListe, DateFiltre, EnteteListe, JetonFiltre, OngletsListe, PiedListe, textePaye, VideListe, type Onglet } from '../../ui/Liste'
 import { Tableau, type Colonne } from '../../ui/Tableau'
 import { useToast } from '../../ui/Toasts'
-import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
 import { downloadBlob } from '../visas/visaShared'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { ouvrirPdf, pluriel } from '../voyages/voyageShared'
 import { FactureDetails } from './FactureDetails'
 import { NonFacturees, useNonFacturees } from './NonFacturees'
-import { EtatPoint, jour, type FactureLigne } from './factureShared'
+import { EtatPoint, jour, MessageFacture, type FactureLigne } from './factureShared'
 import { LogoExcel } from '../../ui/Logos'
 
 const PER_PAGE = 20
@@ -33,7 +31,6 @@ const FILTRES: { v: Exclude<Filtre, ''>; l: string }[] = [
 
 export default function FacturesPage() {
   const toast = useToast()
-  const { agency } = useAgency()
   const { isAdmin } = useRole()
   const navigate = useNavigate()
   const [sp, setSp] = useSearchParams()
@@ -49,7 +46,9 @@ export default function FacturesPage() {
   const reservationId = Number(sp.get('reservation_id')) || null
 
   const [ouverte, setOuverte] = useState<{ id: number; encaisser?: boolean } | null>(null)
-  const [relance, setRelance] = useState<FactureLigne | null>(null)
+  // Fenêtre « Envoyer un message » : la facture elle-même ou une relance, par WhatsApp ou e-mail
+  const [relance, setRelanceEtat] = useState<{ f: FactureLigne; modele: 'invoiceReminder' | 'factureEnvoi' } | null>(null)
+  const setRelance = (f: FactureLigne | null, modele: 'invoiceReminder' | 'factureEnvoi' = 'invoiceReminder') => setRelanceEtat(f ? { f, modele } : null)
   const [aFacturer, setAFacturer] = useState(false)
   const [exporting, setExporting] = useState(false)
 
@@ -144,7 +143,8 @@ export default function FacturesPage() {
       <ActionsMenu label={`Actions pour ${f.numero}`} items={[
         { label: 'Voir', icon: <Eye size={15} />, onClick: () => setOuverte({ id: f.id }) },
         ...(f.etat !== 'annulee' ? [{ label: 'PDF', icon: <FileDown size={15} />, onClick: () => pdf(f) }] : [{ label: 'Annulée', icon: <Ban size={15} />, onClick: () => setOuverte({ id: f.id }) }]),
-        ...(payable(f) && f.client?.telephone ? [{ label: 'Relancer', icon: <MessageCircle size={15} />, onClick: () => setRelance(f) }] : []),
+        ...(f.etat !== 'annulee' && f.client ? [{ label: 'Envoyer au client', icon: <Send size={15} />, onClick: () => setRelance(f, 'factureEnvoi') }] : []),
+        ...(payable(f) && f.client ? [{ label: 'Relancer', icon: <MessageCircle size={15} />, onClick: () => setRelance(f) }] : []),
       ]} />
     </span>
   )
@@ -211,14 +211,9 @@ export default function FacturesPage() {
         </CarteListe>
       )}
 
-      <Modal open={!!ouverte} onClose={() => setOuverte(null)} title="Facture" widthClass="max-w-2xl" guardUnsaved={false}>{ouverte && <FactureDetails key={`${ouverte.id}${ouverte.encaisser ? 'e' : ''}`} id={ouverte.id} encaisser={ouverte.encaisser} onClose={() => setOuverte(null)} onRelancer={(f) => { setOuverte(null); setRelance(f) }} />}</Modal>
+      <Modal open={!!ouverte} onClose={() => setOuverte(null)} title="Facture" widthClass="max-w-2xl" guardUnsaved={false}>{ouverte && <FactureDetails key={`${ouverte.id}${ouverte.encaisser ? 'e' : ''}`} id={ouverte.id} encaisser={ouverte.encaisser} onClose={() => setOuverte(null)} onRelancer={(f, modele) => { setOuverte(null); setRelance(f, modele) }} />}</Modal>
       <Modal open={aFacturer} onClose={() => setAFacturer(false)} title="Réservations sans facture" widthClass="max-w-2xl" guardUnsaved={false}><NonFacturees onClose={() => setAFacturer(false)} onFacture={(f) => { setAFacturer(false); setOuverte({ id: f.id }) }} /></Modal>
-      {relance && (
-        <WhatsAppSendModal open onClose={() => setRelance(null)} defaultTemplate="invoiceReminder" allowedTemplates={['invoiceReminder', 'custom']}
-          context={{ client: { prenom: relance.client?.prenom ?? null, nom: relance.client?.nom ?? null, telephone: relance.client?.telephone ?? null },
-            facture: { numero: relance.numero, montant_total: Number(relance.montant_total), devise: 'XOF', remaining: relance.reste, date_echeance: relance.due_date },
-            agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined }} />
-      )}
+      {relance && <MessageFacture facture={relance.f} modele={relance.modele} onClose={() => setRelance(null)} />}
     </div>
   )
 }

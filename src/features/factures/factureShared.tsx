@@ -7,9 +7,9 @@ import { Check, CheckCircle2, FileDown, Hash, MessageCircle, StickyNote } from '
 import { ActionLibelle, CaseACocher, Champ, ChampListe, ChampMontant, Depliant, ErreurFormulaire, GrilleChamps, Pastilles, PiedFenetre, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
-import { openWhatsApp } from '../../lib/whatsapp'
 import { useAgency } from '../../hooks/useAgency'
 import { useToast } from '../../ui/Toasts'
+import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
 import { errorMessage } from '../visas/visaShared'
 import { auj, modeLabel, MODES, ouvrirPdf, useAvoirClient } from '../voyages/voyageShared'
 import { Etat as EtatListe, type TonEtat } from '../../ui/Liste'
@@ -75,22 +75,43 @@ export function useRafraichirArgent() {
   }
 }
 
-export function useMessageRecu() {
+export type ModeleFacture = 'factureEnvoi' | 'invoiceReminder' | 'paymentReceived'
+
+/**
+ * Message au client à propos d'une facture, par WhatsApp ou par e-mail : la facture
+ * elle-même, une relance, ou l'accusé d'un paiement. Par e-mail, la facture (et le reçu
+ * du paiement) partent en PDF joint.
+ */
+export function MessageFacture({ facture, modele, paiement, onClose }: {
+  /** reste inconnu (null) : le message n'annonce pas de solde */
+  facture: { id: number; numero: string; reste: number | null; montant_total?: number | string; due_date?: string | null; paye?: number
+    client: { id?: number | null; nom?: string | null; prenom?: string | null; telephone?: string | null } | null }
+  modele: ModeleFacture
+  paiement?: { id: number; montant: number }
+  onClose: () => void
+}) {
   const { agency } = useAgency()
-  return (o: { client: AEncaisser['client']; numero: string; montant: number; mode: string; reste: number }) => [
-    `Bonjour ${o.client?.prenom || o.client?.nom || ''},`, '',
-    `Nous avons bien reçu votre paiement de *${money(o.montant)}* (${modeLabel(o.mode)}).`,
-    `Facture : ${o.numero}`,
-    o.reste > 0.5 ? `Reste à payer : ${money(o.reste)}` : 'Tout est réglé, merci.',
-    ...(agency?.name ? ['', agency.name] : []),
-  ].join('\n')
+  const reste = facture.reste == null ? null : Number(facture.reste)
+  const modeles: ModeleFacture[] = paiement ? ['paymentReceived', 'factureEnvoi'] : (reste ?? 0) > 0.5 ? ['factureEnvoi', 'invoiceReminder'] : ['factureEnvoi', 'paymentReceived']
+  return (
+    <WhatsAppSendModal open onClose={onClose} defaultTemplate={modele} allowedTemplates={[...modeles, 'custom']}
+      context={{
+        client: { id: facture.client?.id ?? null, prenom: facture.client?.prenom ?? null, nom: facture.client?.nom ?? null, telephone: facture.client?.telephone ?? null },
+        facture: { numero: facture.numero, montant_total: Number(facture.montant_total ?? 0), devise: 'XOF', remaining: reste ?? undefined, date_echeance: facture.due_date ?? null },
+        montantRecu: paiement?.montant ?? facture.paye ?? 0,
+        agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
+      }}
+      pieces={[
+        ...(paiement ? [{ type: 'recu' as const, id: paiement.id, label: 'Reçu du paiement' }] : []),
+        { type: 'facture' as const, id: facture.id, label: `Facture ${facture.numero}` },
+      ]} />
+  )
 }
 
 /** Encaisser en une étape : le reste est déjà rempli, on choisit le mode et on valide. */
 export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'especes' }: { facture: AEncaisser; onDone: () => void; onCancel: () => void; modeInitial?: string }) {
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
-  const message = useMessageRecu()
   const a = useAvoirClient(facture.client?.id)
   const avoir = a.solde
   const [montant, setMontant] = useState<number | null>(facture.reste)
@@ -110,6 +131,7 @@ export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'espece
   const [plus, setPlus] = useState(false)
   const [erreur, setErreur] = useState('')
   const [fait, setFait] = useState<{ id: number; montant: number; mode: string; reste: number; attente: boolean } | null>(null)
+  const [prevenir, setPrevenir] = useState(false)
   const max = mode === 'avoir' ? Math.min(facture.reste, avoir) : facture.reste
   const trop = !avoirEnRoute && (montant ?? 0) > max + 0.5
 
@@ -138,9 +160,10 @@ export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'espece
         </div>
         <PiedFenetre>
           {!fait.attente && <Button variant="outlined" startIcon={<FileDown size={18} />} sx={{ minHeight: 40 }} onClick={() => ouvrirPdf(`/paiements/${fait.id}/recu`).catch(() => toast.push({ title: "Le reçu n'a pas pu être ouvert.", tone: 'error' }))}>Reçu</Button>}
-          {!fait.attente && facture.client?.telephone && <Button variant="outlined" startIcon={<MessageCircle size={18} />} sx={{ minHeight: 40 }} onClick={() => openWhatsApp(facture.client!.telephone!, message({ client: facture.client, numero: facture.numero, montant: fait.montant, mode: fait.mode, reste: fait.reste }))}>WhatsApp</Button>}
+          {!fait.attente && facture.client && <Button variant="outlined" startIcon={<MessageCircle size={18} />} sx={{ minHeight: 40 }} onClick={() => setPrevenir(true)}>Prévenir le client</Button>}
           <Button variant="contained" autoFocus onClick={onDone} sx={{ minHeight: 40, px: 2.5 }}>Terminer</Button>
         </PiedFenetre>
+        {prevenir && <MessageFacture facture={{ ...facture, reste: fait.reste }} modele="paymentReceived" paiement={{ id: fait.id, montant: fait.montant }} onClose={() => setPrevenir(false)} />}
       </div>
     )
   }

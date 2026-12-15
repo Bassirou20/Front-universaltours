@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import LinearProgress from '@mui/material/LinearProgress'
-import { ArrowRight, Ban, CalendarDays, CheckCircle2, Clock, CreditCard, FileDown, FolderOpen, Layers, MessageCircle, Pencil, ReceiptText, StickyNote, Wallet } from '../../ui/icons'
+import { ArrowRight, Ban, CalendarDays, CheckCircle2, Clock, CreditCard, FileDown, FolderOpen, Layers, MessageCircle, Pencil, ReceiptText, Send, StickyNote, Wallet } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
 import { tauxTexte } from '../../lib/tva'
@@ -27,7 +27,7 @@ import { EcheancesForm, EcheancesSection } from './echeancier'
 const STATUT: Record<string, string> = { recu: '', en_attente: 'En attente', annule: 'Annulé', echoue: 'Échoué' }
 type Vue = { v: 'fiche' } | { v: 'encaisser' } | { v: 'annuler' } | { v: 'echeances' } | { v: 'modifier' | 'annulerPaiement'; p: PaiementLigne }
 
-export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }: { id: number; encaisser?: boolean; onClose: () => void; onRelancer: (f: FactureLigne) => void }) {
+export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }: { id: number; encaisser?: boolean; onClose: () => void; onRelancer: (f: FactureLigne, modele?: 'invoiceReminder' | 'factureEnvoi') => void }) {
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
   const { isAdmin } = useRole()
@@ -106,7 +106,8 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
       <div className="flex flex-wrap gap-2">
         {active && f.reste > 0.5 && !regroupee && !(f.dossier.annule && f.nature !== 'penalite') && <Button variant="contained" color="primary" startIcon={<CreditCard size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'encaisser' })}>Encaisser</Button>}
         {f.etat !== 'annulee' && <Button variant="outlined" startIcon={<FileDown size={18} />} sx={{ minHeight: 40 }} onClick={() => ouvrirPdf(`/factures/${f.id}/pdf`).catch(() => toast.push({ title: 'PDF indisponible.', tone: 'error' }))}>PDF</Button>}
-        {active && f.reste > 0.5 && f.client?.telephone && <Button variant="outlined" startIcon={<MessageCircle size={18} />} sx={{ minHeight: 40 }} onClick={() => onRelancer(f)}>Relancer</Button>}
+        {f.etat !== 'annulee' && f.client && !regroupee && <Button variant="outlined" startIcon={<Send size={18} />} sx={{ minHeight: 40 }} onClick={() => onRelancer(f, 'factureEnvoi')}>Envoyer</Button>}
+        {active && f.reste > 0.5 && f.client && <Button variant="outlined" startIcon={<MessageCircle size={18} />} sx={{ minHeight: 40 }} onClick={() => onRelancer(f)}>Relancer</Button>}
         {planifiable && f.reste > 0.5 && echeances.length === 0 && <Button variant="outlined" startIcon={<CalendarDays size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'echeances' })}>Payer en plusieurs fois</Button>}
         {isAdmin && f.etat !== 'annulee' && !f.inscription_id && (groupe || Math.abs(f.paye) <= 0.5) && <Button color="error" startIcon={<Ban size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'annuler' })}>{groupe ? 'Défaire la facture' : 'Annuler la facture'}</Button>}
       </div>
