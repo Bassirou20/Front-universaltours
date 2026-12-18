@@ -1,11 +1,13 @@
 // src/features/reservations/BilletForm.tsx
 // Billet d'avion et assurance sur UN SEUL écran, comme l'hôtel et la voiture.
 import React, { useId, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
-import { ArrowRight, Hash, MapPin, Plane, Plus, Receipt, Save, Shield, StickyNote, Trash2, Users, Wallet } from '../../ui/icons'
+import { ArrowRight, Building2, Hash, MapPin, Plane, Plus, Receipt, Save, Shield, StickyNote, Trash2, Users, Wallet } from '../../ui/icons'
+import { api } from '../../lib/axios'
 import { money } from '../../lib/helpers'
 import { CaseACocher, Champ, ChampListe, ChampMontant, ChoixRadio, Depliant, GrilleChamps } from '../../ui/Champs'
 import { SectionFiche } from '../../ui/Fiche'
@@ -35,6 +37,8 @@ const CLASSES = [
   { value: 'premiere', label: 'Première' },
 ]
 const day = (v: unknown) => (v ? String(v).slice(0, 10) : '')
+/** Choix « Nouveau fournisseur » de la liste. */
+const NOUVEAU = 'nouveau'
 const meme = (a: { nom?: string | null; prenom?: string | null }, b: { nom?: string | null; prenom?: string | null }) =>
   `${a.prenom ?? ''} ${a.nom ?? ''}`.trim().toLowerCase() === `${b.prenom ?? ''} ${b.nom ?? ''}`.trim().toLowerCase()
 
@@ -77,6 +81,31 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   const remplies = personnes.filter((p) => p.nom.trim())
   const nbVoyageurs = billet ? remplies.length + (!edition && clientVoyage ? 1 : 0) : 1
 
+  // ── Fournisseur (interne) : un fournisseur enregistré, ou un nouveau, ajouté alors à la liste ──
+  const liste = useQuery({
+    // Seulement les fournisseurs de billets (ou d'assurances), et ceux dont le type n'est pas encore précisé
+    queryKey: ['reservations', 'fournisseurs', kind],
+    queryFn: async () => ((await api.get('/reservations/fournisseurs', { params: { vente: kind } })).data?.data ?? []) as { id: number; nom: string; type: string | null }[],
+    // Rechargée à chaque ouverture : un fournisseur ajouté depuis une autre vente y est tout de suite
+    staleTime: 0,
+  })
+  const fournisseurs = liste.data ?? []
+  const [choixFournisseur, setChoixFournisseur] = useState(dv?.fournisseur_id ? String(dv.fournisseur_id) : dv?.fournisseur_nom ? NOUVEAU : '')
+  const [nouveauFournisseur, setNouveauFournisseur] = useState(dv?.fournisseur_id ? '' : String(dv?.fournisseur_nom ?? ''))
+  const nouveauPropre = nouveauFournisseur.trim().replace(/\s+/g, ' ')
+  // Le nom tapé est déjà dans la liste : c'est lui qui sera repris, sans doublon
+  const dejaEnregistre = choixFournisseur === NOUVEAU && nouveauPropre
+    ? fournisseurs.find((x) => x.nom.trim().toLowerCase() === nouveauPropre.toLowerCase()) : undefined
+  const nomFournisseur = choixFournisseur === NOUVEAU ? (dejaEnregistre?.nom ?? nouveauPropre)
+    : choixFournisseur ? (fournisseurs.find((x) => String(x.id) === choixFournisseur)?.nom ?? String(dv?.fournisseur_nom ?? '')) : ''
+  const optionsFournisseurs = [
+    ...fournisseurs.map((x) => ({ value: String(x.id), label: x.nom })),
+    // Pendant le chargement, le fournisseur déjà choisi reste affiché
+    ...(choixFournisseur && choixFournisseur !== NOUVEAU && !fournisseurs.some((x) => String(x.id) === choixFournisseur)
+      ? [{ value: choixFournisseur, label: String(dv?.fournisseur_nom ?? 'Fournisseur') }] : []),
+    { value: NOUVEAU, label: <span className="inline-flex items-center gap-1.5 font-semibold text-[#265EF2] dark:text-[#8fb0ff]"><Plus size={16} />Nouveau fournisseur</span> },
+  ]
+
   // ── Prix ──
   const [achat, setAchat] = useState<number | null>(dv?.montant_sous_total != null ? Number(dv.montant_sous_total) : null)
   const [fees, setFees] = useState<number | null>(dv?.montant_taxes != null ? Number(dv.montant_taxes) : null)
@@ -115,12 +144,13 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
       if (debut && fin && fin < debut) e.fin = 'La fin ne peut pas précéder le début.'
       if (!clientVoyage && !(personnes[0]?.nom ?? '').trim()) e.voyageurs = "Indiquez le nom de l'assuré."
     }
+    if (choixFournisseur === NOUVEAU && !nouveauPropre) e.fournisseur = 'Indiquez le nom du nouveau fournisseur.'
     if (!(achat && achat > 0)) e.achat = "Indiquez le prix d'achat."
     if ((acompte ?? 0) > totalTtc) e.acompte = "L'acompte dépasse le total."
     else if (mode === 'avoir' && (acompte ?? 0) > 0 && avoirClient.chargement) e.acompte = "L'avoir du client est en cours de vérification."
     else if (mode === 'avoir' && (acompte ?? 0) > avoir) e.acompte = `L'avoir disponible est de ${money(avoir)}.`
     return e
-  }, [client, nouveau, billet, dateDepart, dateArrivee, nbVoyageurs, personnes, libelle, debut, fin, clientVoyage, achat, acompte, totalTtc, mode, avoir, avoirClient.chargement])
+  }, [client, nouveau, billet, dateDepart, dateArrivee, nbVoyageurs, personnes, libelle, debut, fin, clientVoyage, choixFournisseur, nouveauPropre, achat, acompte, totalTtc, mode, avoir, avoirClient.chargement])
   const voir = (k: string) => (essai ? erreurs[k] : undefined)
 
   const [refusDevis, setRefusDevis] = useState(false)
@@ -135,6 +165,9 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
       montant_taxes: fees ?? 0,
       montant_total: total,
       notes: notes.trim() || null,
+      // Un fournisseur enregistré par son numéro ; un nouveau par son nom (l'API l'ajoute à la liste)
+      fournisseur_id: choixFournisseur && choixFournisseur !== NOUVEAU ? Number(choixFournisseur) : null,
+      fournisseur_nom: choixFournisseur === NOUVEAU ? nouveauPropre || null : null,
       nombre_personnes: Math.max(1, nbVoyageurs),
     }
     if (client) p.client_id = client.id
@@ -238,6 +271,16 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
 
         <SectionFiche titre="Prix" Icone={Receipt}>
           <GrilleChamps cols={3}>
+            <ChampListe className="sm:col-span-3" label="Fournisseur" Icone={Building2} vide="Non précisé"
+              value={choixFournisseur} onChange={setChoixFournisseur} options={optionsFournisseurs}
+              aide={liste.isSuccess && !fournisseurs.length && choixFournisseur !== NOUVEAU
+                ? `Aucun fournisseur ${billet ? 'de billets' : "d'assurances"} enregistré : choisissez « Nouveau fournisseur ».` : undefined} />
+            {choixFournisseur === NOUVEAU && (
+              <Champ className="sm:col-span-3" label="Nom du nouveau fournisseur" requis autoFocus={!nouveauFournisseur} maxLength={150}
+                value={nouveauFournisseur} onChange={setNouveauFournisseur} erreur={voir('fournisseur')}
+                placeholder={billet ? 'Compagnie, consolidateur ou agence qui vous vend le billet' : 'Par exemple : AXA Assurances'}
+                aide={dejaEnregistre ? `Déjà enregistré : « ${dejaEnregistre.nom} » sera repris.` : `Il sera ajouté à vos fournisseurs ${billet ? 'de billets' : "d'assurances"}.`} />
+            )}
             <ChampMontant label="Prix d'achat" requis value={achat} onChange={setAchat} zeroVide erreur={voir('achat')} />
             <ChampMontant label="Frais de l'agence" value={fees} onChange={setFees} zeroVide />
             <div>
@@ -246,7 +289,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
               {tva > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">Dont TVA {tauxTexte(taux!)} des frais : {money(tva)}</p>}
             </div>
           </GrilleChamps>
-          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le prix d'achat devient une dépense « {billet ? 'Achat billets' : 'Achat assurances'} ». Le client ne voit que le prix total.</p>
+          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le prix d'achat devient une dépense « {billet ? 'Achat billets' : 'Achat assurances'} »{nomFournisseur ? ` chez ${nomFournisseur}` : ''}. Le client ne voit ni le fournisseur ni le prix d'achat, seulement le prix total.</p>
           <div className="mt-4">
             <Depliant label="Acompte et notes" ouvert={plus} onBasculer={() => setPlus((v) => !v)}>
               <GrilleChamps cols={3}>

@@ -75,6 +75,9 @@ export interface Facture {
   reservation_id: number
   numero?: string | null
   date_facture?: string | null
+  /** Fournisseur de l'achat (billet, assurance), parmi ceux de l'agence : interne, jamais montré au client. */
+  fournisseur_id?: number | null
+  fournisseur_nom?: string | null
   montant_sous_total?: number | null
   montant_taxes?: number | null
   montant_total?: number | null
