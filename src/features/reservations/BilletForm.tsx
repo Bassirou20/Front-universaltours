@@ -1,16 +1,16 @@
 // src/features/reservations/BilletForm.tsx
 // Billet d'avion et assurance sur UN SEUL écran, comme l'hôtel et la voiture.
 import React, { useId, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
-import { ArrowRight, Building2, Hash, MapPin, Plane, Plus, Receipt, Save, Shield, StickyNote, Trash2, Users, Wallet } from '../../ui/icons'
-import { api } from '../../lib/axios'
+import { ArrowRight, Hash, MapPin, Plane, Plus, Receipt, Save, Shield, StickyNote, Trash2, Users, Wallet } from '../../ui/icons'
+import { ChampFournisseur, useFournisseurVente } from '../fournisseurs/ChampFournisseur'
 import { money } from '../../lib/helpers'
 import { CaseACocher, Champ, ChampListe, ChampMontant, ChoixRadio, Depliant, GrilleChamps } from '../../ui/Champs'
 import { SectionFiche } from '../../ui/Fiche'
+import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
 import { useAvoirClient } from '../voyages/voyageShared'
 import { useAgency } from '../../hooks/useAgency'
 import { tauxTexte, tvaSur } from '../../lib/tva'
@@ -37,8 +37,6 @@ const CLASSES = [
   { value: 'premiere', label: 'Première' },
 ]
 const day = (v: unknown) => (v ? String(v).slice(0, 10) : '')
-/** Choix « Nouveau fournisseur » de la liste. */
-const NOUVEAU = 'nouveau'
 const meme = (a: { nom?: string | null; prenom?: string | null }, b: { nom?: string | null; prenom?: string | null }) =>
   `${a.prenom ?? ''} ${a.nom ?? ''}`.trim().toLowerCase() === `${b.prenom ?? ''} ${b.nom ?? ''}`.trim().toLowerCase()
 
@@ -81,30 +79,8 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   const remplies = personnes.filter((p) => p.nom.trim())
   const nbVoyageurs = billet ? remplies.length + (!edition && clientVoyage ? 1 : 0) : 1
 
-  // ── Fournisseur (interne) : un fournisseur enregistré, ou un nouveau, ajouté alors à la liste ──
-  const liste = useQuery({
-    // Seulement les fournisseurs de billets (ou d'assurances), et ceux dont le type n'est pas encore précisé
-    queryKey: ['reservations', 'fournisseurs', kind],
-    queryFn: async () => ((await api.get('/reservations/fournisseurs', { params: { vente: kind } })).data?.data ?? []) as { id: number; nom: string; type: string | null }[],
-    // Rechargée à chaque ouverture : un fournisseur ajouté depuis une autre vente y est tout de suite
-    staleTime: 0,
-  })
-  const fournisseurs = liste.data ?? []
-  const [choixFournisseur, setChoixFournisseur] = useState(dv?.fournisseur_id ? String(dv.fournisseur_id) : dv?.fournisseur_nom ? NOUVEAU : '')
-  const [nouveauFournisseur, setNouveauFournisseur] = useState(dv?.fournisseur_id ? '' : String(dv?.fournisseur_nom ?? ''))
-  const nouveauPropre = nouveauFournisseur.trim().replace(/\s+/g, ' ')
-  // Le nom tapé est déjà dans la liste : c'est lui qui sera repris, sans doublon
-  const dejaEnregistre = choixFournisseur === NOUVEAU && nouveauPropre
-    ? fournisseurs.find((x) => x.nom.trim().toLowerCase() === nouveauPropre.toLowerCase()) : undefined
-  const nomFournisseur = choixFournisseur === NOUVEAU ? (dejaEnregistre?.nom ?? nouveauPropre)
-    : choixFournisseur ? (fournisseurs.find((x) => String(x.id) === choixFournisseur)?.nom ?? String(dv?.fournisseur_nom ?? '')) : ''
-  const optionsFournisseurs = [
-    ...fournisseurs.map((x) => ({ value: String(x.id), label: x.nom })),
-    // Pendant le chargement, le fournisseur déjà choisi reste affiché
-    ...(choixFournisseur && choixFournisseur !== NOUVEAU && !fournisseurs.some((x) => String(x.id) === choixFournisseur)
-      ? [{ value: choixFournisseur, label: String(dv?.fournisseur_nom ?? 'Fournisseur') }] : []),
-    { value: NOUVEAU, label: <span className="inline-flex items-center gap-1.5 font-semibold text-[#265EF2] dark:text-[#8fb0ff]"><Plus size={16} />Nouveau fournisseur</span> },
-  ]
+  // ── Fournisseur (interne) : un fournisseur enregistré du bon type, ou un nouveau ──
+  const fournisseur = useFournisseurVente(kind, dv)
 
   // ── Prix ──
   const [achat, setAchat] = useState<number | null>(dv?.montant_sous_total != null ? Number(dv.montant_sous_total) : null)
@@ -126,7 +102,11 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   const avoirClient = useAvoirClient(client?.id)
   const avoir = avoirClient.solde
   const modes = avoirClient.options
-  const choisirClient = (c: ClientSel | null) => { setClient(c); if (mode === 'avoir') setMode('especes') }
+  const plusieurs = usePlusieursModes({ max: totalTtc, avoir: avoirClient })
+  const verse = plusieurs.actif ? plusieurs.total : acompte ?? 0
+  // Un autre client n'a pas le même avoir : on repart d'un seul mode
+  const oublierAvoir = () => { if (mode === 'avoir') setMode('especes'); if (plusieurs.lignes.some((x) => x.mode === 'avoir')) plusieurs.fermer() }
+  const choisirClient = (c: ClientSel | null) => { setClient(c); oublierAvoir() }
 
   // ── Contrôles ──
   const [essai, setEssai] = useState(false)
@@ -144,30 +124,29 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
       if (debut && fin && fin < debut) e.fin = 'La fin ne peut pas précéder le début.'
       if (!clientVoyage && !(personnes[0]?.nom ?? '').trim()) e.voyageurs = "Indiquez le nom de l'assuré."
     }
-    if (choixFournisseur === NOUVEAU && !nouveauPropre) e.fournisseur = 'Indiquez le nom du nouveau fournisseur.'
+    if (fournisseur.erreur) e.fournisseur = fournisseur.erreur
     if (!(achat && achat > 0)) e.achat = "Indiquez le prix d'achat."
-    if ((acompte ?? 0) > totalTtc) e.acompte = "L'acompte dépasse le total."
+    if (plusieurs.actif) { if (plusieurs.erreur) e.acompte = plusieurs.erreur }
+    else if ((acompte ?? 0) > totalTtc) e.acompte = "L'acompte dépasse le total."
     else if (mode === 'avoir' && (acompte ?? 0) > 0 && avoirClient.chargement) e.acompte = "L'avoir du client est en cours de vérification."
     else if (mode === 'avoir' && (acompte ?? 0) > avoir) e.acompte = `L'avoir disponible est de ${money(avoir)}.`
     return e
-  }, [client, nouveau, billet, dateDepart, dateArrivee, nbVoyageurs, personnes, libelle, debut, fin, clientVoyage, choixFournisseur, nouveauPropre, achat, acompte, totalTtc, mode, avoir, avoirClient.chargement])
+  }, [client, nouveau, billet, dateDepart, dateArrivee, nbVoyageurs, personnes, libelle, debut, fin, clientVoyage, fournisseur.erreur, achat, acompte, totalTtc, mode, avoir, avoirClient.chargement, plusieurs.actif, plusieurs.erreur])
   const voir = (k: string) => (essai ? erreurs[k] : undefined)
 
   const [refusDevis, setRefusDevis] = useState(false)
   const envoyer = (devis: boolean) => {
     setEssai(true)
     // De l'argent reçu veut dire que le client a accepté : ce n'est plus un devis
-    setRefusDevis(devis && (acompte ?? 0) > 0)
-    if (Object.keys(erreurs).length || (devis && (acompte ?? 0) > 0)) return
+    setRefusDevis(devis && verse > 0)
+    if (Object.keys(erreurs).length || (devis && verse > 0)) return
     const p: Record<string, any> = {
       type: kind,
       montant_sous_total: achat ?? 0,
       montant_taxes: fees ?? 0,
       montant_total: total,
       notes: notes.trim() || null,
-      // Un fournisseur enregistré par son numéro ; un nouveau par son nom (l'API l'ajoute à la liste)
-      fournisseur_id: choixFournisseur && choixFournisseur !== NOUVEAU ? Number(choixFournisseur) : null,
-      fournisseur_nom: choixFournisseur === NOUVEAU ? nouveauPropre || null : null,
+      ...fournisseur.payload,
       nombre_personnes: Math.max(1, nbVoyageurs),
     }
     if (client) p.client_id = client.id
@@ -194,7 +173,8 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
       p.passenger_is_client = clientVoyage
       if (!clientVoyage) p.passenger = { nom: personnes[0].nom.trim(), prenom: personnes[0].prenom.trim() || null }
     }
-    if ((acompte ?? 0) > 0) p.acompte = { montant: acompte, mode_paiement: mode, reference: refPaiement.trim() || undefined }
+    if (plusieurs.actif) { if (verse > 0) p.acompte = { modes: plusieurs.corps() } }
+    else if (verse > 0) p.acompte = { montant: acompte, mode_paiement: mode, reference: refPaiement.trim() || undefined }
     onSubmit(p, { devis })
   }
 
@@ -205,7 +185,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
     <form className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_270px]" noValidate onSubmit={(e) => { e.preventDefault(); envoyer(false) }}>
       <div className="min-w-0 space-y-4">
         <SectionFiche titre="Client" Icone={Users}>
-          <ClientPicker value={client} newClient={nouveau} onSelect={choisirClient} onNewClient={(c) => { setNouveau(c); if (mode === 'avoir') setMode('especes') }} error={voir('client')} autoFocus={!clientInitial} label="Client qui paie *" />
+          <ClientPicker value={client} newClient={nouveau} onSelect={choisirClient} onNewClient={(c) => { setNouveau(c); oublierAvoir() }} error={voir('client')} autoFocus={!clientInitial} label="Client qui paie *" />
         </SectionFiche>
 
         {billet ? (
@@ -271,16 +251,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
 
         <SectionFiche titre="Prix" Icone={Receipt}>
           <GrilleChamps cols={3}>
-            <ChampListe className="sm:col-span-3" label="Fournisseur" Icone={Building2} vide="Non précisé"
-              value={choixFournisseur} onChange={setChoixFournisseur} options={optionsFournisseurs}
-              aide={liste.isSuccess && !fournisseurs.length && choixFournisseur !== NOUVEAU
-                ? `Aucun fournisseur ${billet ? 'de billets' : "d'assurances"} enregistré : choisissez « Nouveau fournisseur ».` : undefined} />
-            {choixFournisseur === NOUVEAU && (
-              <Champ className="sm:col-span-3" label="Nom du nouveau fournisseur" requis autoFocus={!nouveauFournisseur} maxLength={150}
-                value={nouveauFournisseur} onChange={setNouveauFournisseur} erreur={voir('fournisseur')}
-                placeholder={billet ? 'Compagnie, consolidateur ou agence qui vous vend le billet' : 'Par exemple : AXA Assurances'}
-                aide={dejaEnregistre ? `Déjà enregistré : « ${dejaEnregistre.nom} » sera repris.` : `Il sera ajouté à vos fournisseurs ${billet ? 'de billets' : "d'assurances"}.`} />
-            )}
+            <ChampFournisseur f={fournisseur} erreur={voir('fournisseur')} />
             <ChampMontant label="Prix d'achat" requis value={achat} onChange={setAchat} zeroVide erreur={voir('achat')} />
             <ChampMontant label="Frais de l'agence" value={fees} onChange={setFees} zeroVide />
             <div>
@@ -289,14 +260,17 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
               {tva > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">Dont TVA {tauxTexte(taux!)} des frais : {money(tva)}</p>}
             </div>
           </GrilleChamps>
-          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le prix d'achat devient une dépense « {billet ? 'Achat billets' : 'Achat assurances'} »{nomFournisseur ? ` chez ${nomFournisseur}` : ''}. Le client ne voit ni le fournisseur ni le prix d'achat, seulement le prix total.</p>
+          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le prix d'achat devient une dépense « {billet ? 'Achat billets' : 'Achat assurances'} »{fournisseur.nom ? ` chez ${fournisseur.nom}` : ''}. Le client ne voit ni le fournisseur ni le prix d'achat, seulement le prix total.</p>
           <div className="mt-4">
             <Depliant label="Acompte et notes" ouvert={plus} onBasculer={() => setPlus((v) => !v)}>
               <GrilleChamps cols={3}>
+                {plusieurs.actif ? <PlusieursModes className="sm:col-span-3" p={plusieurs} /> : <>
                 <ChampMontant label="Acompte reçu" value={acompte} onChange={setAcompte} zeroVide erreur={voir('acompte')} />
                 <ChampListe label="Mode de paiement" Icone={Wallet} value={mode} onChange={setMode} options={modes}
                   aide={avoir > 0 && mode !== 'avoir' ? <span className="text-emerald-700 dark:text-emerald-300">Ce client a {money(avoir)} d'avoir.</span> : undefined} />
                 <Champ label="Référence du paiement" Icone={Hash} maxLength={100} value={refPaiement} onChange={setRefPaiement} />
+                <div className="-mt-2 sm:col-span-3"><LienPlusieursModes p={plusieurs} montant={acompte} mode={mode} /></div>
+                </>}
                 <Champ className="sm:col-span-3" label="Notes internes" Icone={StickyNote} lignes={2} value={notes} onChange={setNotes} />
               </GrilleChamps>
             </Depliant>
@@ -323,7 +297,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
             </div>
           )}
           <div className="flex items-baseline justify-between gap-2"><span className="text-sm text-gray-600 dark:text-gray-300">Total</span><span className="text-xl font-bold tabular-nums text-gray-900 dark:text-white">{money(totalTtc)}</span></div>
-          {(acompte ?? 0) > 0 && <div className="mt-1 flex items-baseline justify-between gap-2 text-xs text-gray-600 dark:text-gray-300"><span>Reste à payer</span><span className="font-semibold tabular-nums">{money(Math.max(0, totalTtc - (acompte ?? 0)))}</span></div>}
+          {verse > 0 && <div className="mt-1 flex items-baseline justify-between gap-2 text-xs text-gray-600 dark:text-gray-300"><span>Reste à payer</span><span className="font-semibold tabular-nums">{money(Math.max(0, totalTtc - verse))}</span></div>}
         </div>
         {essai && Object.keys(erreurs).length > 0 && <Alert severity="error" sx={{ borderRadius: '10px', py: 0 }}>Complétez les champs signalés avant d'enregistrer.</Alert>}
         {refusDevis && <Alert severity="error" sx={{ borderRadius: '10px', py: 0 }}>Un acompte reçu confirme la réservation : utilisez « Enregistrer », ou retirez l'acompte pour garder un devis.</Alert>}

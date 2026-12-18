@@ -19,7 +19,8 @@ import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { auj, chip, modeLabel, ouvrirPdf } from '../voyages/voyageShared'
 import { LogoExcel, LogoMode } from '../../ui/Logos'
 import { FactureDetails } from '../factures/FactureDetails'
-import { AnnulerPaiementForm, EncaisserForm, jour, MessageFacture, ModifierPaiementForm, type AEncaisser, type FactureLigne, type ModeleFacture, type PaiementLigne } from '../factures/factureShared'
+import { ChiffreAffaires, ChiffresAffairesDuMoment, type VueChiffres } from '../rapports/ChiffreAffaires'
+import { AnnulerPaiementForm, EncaisserForm, jour, MessageFacture, ModifierPaiementForm, type AEncaisser, type FactureLigne, type ModeleFacture, type PaiementLigne, mentionVersement } from '../factures/factureShared'
 
 const PER_PAGE = 20
 type Periode = 'jour' | 'mois' | 'prec' | 'tout' | 'perso'
@@ -49,6 +50,10 @@ export default function PaiementsPage() {
   const [au, setAu] = useUrlState('au', '')
   const [mode, setMode] = useUrlState<string>('mode', '')
   const [statut, setStatut] = useUrlState<string>('statut', '')
+  // Chiffre d'affaires par mois et par année : responsables, hors paiements d'une seule facture ou d'un client
+  const [vueDemandee, setVue] = useUrlState<VueChiffres | ''>('vue', '')
+  const chiffres = isAdmin && !cible
+  const vue = chiffres ? vueDemandee : ''
   const r = useRecherche(setPage)
   const [encaisser, setEncaisser] = useState(false)
   const [facture, setFacture] = useState<number | null>(null)
@@ -64,6 +69,7 @@ export default function PaiementsPage() {
     queryKey: ['paiements', 'liste', filtres, page, parPage],
     queryFn: async () => (await api.get('/paiements', { params: { ...filtres, page, per_page: parPage } })).data,
     placeholderData: keepPreviousData,
+    enabled: !vue,
   })
   const p = useMemo(() => normalizePaged(q.data), [q.data])
   const rows = (p.items ?? []) as PaiementLigne[]
@@ -127,6 +133,7 @@ export default function PaiementsPage() {
         return (
           <span className={cx('whitespace-nowrap font-semibold tabular-nums', x.statut !== 'recu' ? 'text-gray-500 dark:text-gray-400' : n < 0 ? 'text-[var(--ut-orange-texte)]' : 'text-emerald-700 dark:text-emerald-300', x.statut === 'annule' && 'line-through')}>
             {money(n)}
+            {x.versement_total && <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">{mentionVersement(x)}</span>}
           </span>
         )
       },
@@ -149,7 +156,18 @@ export default function PaiementsPage() {
   return (
     <div className="space-y-4">
       <EnteteListe Icone={Banknote} titre="Paiements" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: 'Paiements' }]}
-        resume={q.isLoading ? 'Chargement' : "Ce qui est entré en caisse, par qui et comment"} />
+        resume={vue ? "Ce que l'agence vend, gagne et encaisse" : q.isLoading ? 'Chargement' : "Ce qui est entré en caisse, par qui et comment"} />
+
+      {chiffres && (
+        <OngletsListe label="Paiements ou chiffre d'affaires" onglets={[
+          { cle: 'paiements', label: 'Paiements', actif: !vue, onClick: () => setVue('') },
+          { cle: 'mois', label: "Chiffre d'affaires par mois", actif: vue === 'mois', onClick: () => setVue('mois') },
+          { cle: 'annees', label: "Chiffre d'affaires par année", actif: vue === 'annees', onClick: () => setVue('annees') },
+        ]} />
+      )}
+
+      {vue ? <ChiffreAffaires vue={vue} setVue={setVue} /> : <>
+      {chiffres && <ChiffresAffairesDuMoment onVoir={setVue} />}
 
       <div className={cx(panneau, 'p-4')}>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
@@ -209,13 +227,14 @@ export default function PaiementsPage() {
           <PiedListe page={p.page} lastPage={p.lastPage} total={p.total ?? 0} perPage={parPage} onPage={setPage} onParPage={(n) => { setParPage(n); setPage(1) }} />
         </CarteListe>
       )}
+      </>}
 
       <Modal open={encaisser} onClose={() => setEncaisser(false)} title="Encaisser un paiement" widthClass="max-w-xl">{encaisser && <Encaisser clientId={clientId} onClose={() => setEncaisser(false)} />}</Modal>
       <Modal open={facture !== null} onClose={() => setFacture(null)} title="Facture" widthClass="max-w-2xl" guardUnsaved={false}>{facture !== null && <FactureDetails key={facture} id={facture} onClose={() => setFacture(null)} onRelancer={(f, modele) => { setFacture(null); setEcrireFacture({ f, modele: modele ?? 'invoiceReminder' }) }} />}</Modal>
       {ecrireFacture && <MessageFacture facture={ecrireFacture.f} modele={ecrireFacture.modele} onClose={() => setEcrireFacture(null)} />}
       {prevenir && (() => {
         const c = clientDe(prevenir)
-        return <MessageFacture modele="paymentReceived" paiement={{ id: prevenir.id, montant: Number(prevenir.montant) }} onClose={() => setPrevenir(null)}
+        return <MessageFacture modele="paymentReceived" paiement={{ id: prevenir.id, montant: Number(prevenir.versement_total ?? prevenir.montant) }} onClose={() => setPrevenir(null)}
           facture={{ id: prevenir.facture_id, numero: prevenir.facture?.numero ?? '', reste: null,
             client: { id: c?.id ?? null, nom: prevenir.client ?? c?.nom ?? null, prenom: c?.prenom ?? null, telephone: telephone(prevenir) } }} />
       })()}

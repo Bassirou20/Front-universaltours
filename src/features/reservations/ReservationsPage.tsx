@@ -14,7 +14,7 @@ import { useToast } from '../../ui/Toasts'
 import { Modal } from '../../ui/Modal'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { ActionsMenu } from '../../ui/ActionsMenu'
-import { BarreListe, BoutonListe, CarteListe, ChampChoix, dateCourte, Echeance, EnteteListe, JetonFiltre, menuCarte, OngletsListe, PiedListe, texteReste, textePaye, VideListe, type Onglet } from '../../ui/Liste'
+import { BarreListe, BoutonListe, CarteListe, ChampChoix, dateCourte, EnteteListe, JetonFiltre, menuCarte, OngletsListe, PiedListe, texteReste, textePaye, VideListe, type Onglet } from '../../ui/Liste'
 import { Tableau, type Colonne } from '../../ui/Tableau'
 import { LoadError } from '../../ui/LoadError'
 import { useRole } from '../../hooks/useRole'
@@ -204,10 +204,14 @@ export default function ReservationsPage() {
       },
     },
     {
-      cle: 'depart', titre: 'Date', tri: 'depart', sens: 'asc',
-      rendu: (x) => x.depart_le
-        ? <><span className="block whitespace-nowrap text-gray-800 dark:text-gray-200">{dateCourte(x.depart_le)}</span><Echeance iso={x.depart_le} /></>
-        : <span className="text-gray-500 dark:text-gray-400">Sans date</span>,
+      // Date de création de la réservation ; le départ n'est rappelé que si on trie par départ
+      cle: 'date', titre: 'Date', tri: 'recent', sens: 'desc',
+      rendu: (x) => (
+        <>
+          <span className="block whitespace-nowrap text-gray-800 dark:text-gray-200">{x.created_at ? dateCourte(x.created_at) : '—'}</span>
+          {tri === 'depart' && <span className="block whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">{x.depart_le ? `Départ ${dateCourte(x.depart_le, false)}` : 'Sans départ'}</span>}
+        </>
+      ),
     },
     {
       cle: 'montant', titre: 'Montant', mobile: 'droite',

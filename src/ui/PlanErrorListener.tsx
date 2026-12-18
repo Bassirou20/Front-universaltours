@@ -7,7 +7,7 @@ import { useToast } from './Toasts'
  * backend refuse une action pour cause de formule (403) :
  *
  *  - feature_not_in_plan : le module premium n'est pas inclus dans la formule
- *    (ex. Fournisseurs & dépenses hors Standard+) ;
+ *    (ex. Dossiers client en formule Basic) ;
  *  - user_limit_reached  : le quota d'utilisateurs actifs de la formule est
  *    atteint.
  *

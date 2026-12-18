@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { API_BASE } from '../../lib/axios'
 import { money } from '../../lib/helpers'
 import { normalizePhone } from '../../lib/whatsapp'
+import logoHironda from '../../assets/brand/hironda-mark.png'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles'
@@ -473,8 +474,9 @@ function EnTete({ agence, couleur, reference }: { agence: Agence | null; couleur
   return (
     <header className="flex items-center justify-between gap-3 border-b border-[#eceef2] px-5 py-3.5">
       <div className="flex items-center gap-2.5 min-w-0">
-        {agence?.logo_url && !casse
-          ? <img src={agence.logo_url} alt="" onError={() => setCasse(true)} className="h-9 max-w-[7rem] object-contain" />
+        {/* Tant que l'agence n'a pas mis son logo : celui de Hironda, à côté de son nom */}
+        {agence && !casse
+          ? <img src={agence.logo_url || logoHironda} alt="" onError={() => setCasse(true)} className="h-9 max-w-[7rem] object-contain" />
           : <span className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-xs font-semibold text-white" style={{ background: couleur }} aria-hidden="true">{(agence?.nom ?? '').split(/\s+/).map((m) => m[0]).join('').slice(0, 2).toUpperCase()}</span>}
         <span className="font-semibold truncate">{agence?.nom}</span>
       </div>

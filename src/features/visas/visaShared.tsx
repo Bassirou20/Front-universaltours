@@ -80,6 +80,9 @@ export type DemandeVisa = {
   /** TVA de l'agence sur ses frais de service, comprise dans le total */
   montant_tva?: number | null
   tva_taux?: number | null
+  /** Interne : jamais montré au client */
+  fournisseur_id?: number | null
+  fournisseur_nom?: string | null
   notes: string | null
   demandeurs: Demandeur[]
   demandeurs_count?: number

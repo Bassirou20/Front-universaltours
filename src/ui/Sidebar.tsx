@@ -81,7 +81,7 @@ export const Sidebar: React.FC<{
   const { agency, hasModule } = useAgency()
   const location = useLocation()
 
-  // Module premium « Fournisseurs & dépenses » (formule Standard+). On masque
+  // Module premium « Fournisseurs & dépenses » (toutes les formules). On masque
   // les liens correspondants quand la formule ne l'inclut pas — le backend
   // bloque de toute façon ces routes (middleware plan:suppliers_expenses).
   const canSuppliersExpenses = hasModule('suppliers_expenses')
@@ -156,7 +156,7 @@ export const Sidebar: React.FC<{
           { to: '/factures',  label: 'Factures',       icon: <FileText size={18} /> },
           { to: '/paiements', label: 'Paiements',      icon: <Banknote size={18} /> },
           { to: '/avoirs',    label: 'Avoirs clients', icon: <Wallet size={18} /> },
-          // Dépenses & fournisseurs : module premium, masqué hors formule Standard+.
+          // Dépenses & fournisseurs : module premium, inclus dans toutes les formules.
           ...(canSuppliersExpenses
             ? [
                 { to: '/depenses',     label: 'Dépenses',     icon: <TrendingDown size={18} /> },

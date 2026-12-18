@@ -1,15 +1,18 @@
 // src/lib/formules.ts
-// Les trois formules d'Hironda depuis le 2026-12-09 (Starter retirée).
-// Mêmes montants que config/billing.php côté API (BILLING_PRICE_*) : à garder alignés.
+// Les quatre formules d'Hironda depuis le 2026-12-18 : Basic, Pro, Premium, Entreprise.
+// Basic garde la clé « standard » (agences et paiements déjà enregistrés).
+// Mêmes montants et mêmes limites que config/billing.php côté API : à garder alignés.
 // Utilisé par la page d'accueil, la page Abonnement et l'espace super-admin.
 
-export type CleFormule = 'standard' | 'pro' | 'enterprise'
+export type CleFormule = 'standard' | 'pro' | 'premium' | 'enterprise'
 
 export type Formule = {
   cle: CleFormule
   nom: string
   /** Prix mensuel en XOF, null = sur devis. */
   prix: number | null
+  /** Utilisateurs actifs permis, null = illimité. */
+  utilisateurs: number | null
   accroche: string
   points: string[]
   miseEnAvant?: boolean
@@ -18,32 +21,43 @@ export type Formule = {
 export const FORMULES: Formule[] = [
   {
     cle: 'standard',
-    nom: 'Standard',
-    prix: 17800,
-    accroche: 'Tout pour démarrer, seul ou en petite équipe.',
+    nom: 'Basic',
+    prix: 15800,
+    utilisateurs: 1,
+    accroche: 'Pour un agent qui travaille seul.',
     points: [
-      "Jusqu'à 3 utilisateurs",
+      '1 utilisateur',
       'Réservations, voyages, visas et cotations',
       'Factures, devis, paiements et avoirs',
       'Fournisseurs et dépenses',
       'PDF à votre logo et vos couleurs',
       'Support prioritaire',
     ],
-    miseEnAvant: true,
   },
   {
     cle: 'pro',
     nom: 'Pro',
-    prix: 31200,
+    prix: 28950,
+    utilisateurs: 5,
+    accroche: 'Pour une agence avec une petite équipe.',
+    points: ["Jusqu'à 5 utilisateurs", 'Tout le plan Basic', 'Dossiers client et lien de suivi', 'Support WhatsApp prioritaire'],
+    miseEnAvant: true,
+  },
+  {
+    cle: 'premium',
+    nom: 'Premium',
+    prix: 45900,
+    utilisateurs: 10,
     accroche: 'Pour les agences établies et multi-sites.',
-    points: ['Utilisateurs illimités', 'Tout le plan Standard', 'Dossiers client et lien de suivi', 'Support WhatsApp prioritaire'],
+    points: ["Jusqu'à 10 utilisateurs", 'Tout le plan Pro'],
   },
   {
     cle: 'enterprise',
     nom: 'Entreprise',
     prix: null,
+    utilisateurs: null,
     accroche: 'Besoins spécifiques, intégrations, volumes.',
-    points: ['Tout le plan Pro', 'Accompagnement dédié', 'Intégrations sur mesure', 'Formation de vos équipes'],
+    points: ['Utilisateurs illimités', 'Tout le plan Premium', 'Accompagnement dédié', 'Intégrations sur mesure', 'Formation de vos équipes'],
   },
 ]
 
@@ -59,6 +73,6 @@ export const nomFormule = (cle?: string | null) => (cle ? NOM_FORMULE[cle] ?? cl
 /** Prix mensuel par formule (null = sur devis). */
 export const PRIX_FORMULE: Record<string, number | null> = Object.fromEntries(FORMULES.map((f) => [f.cle, f.prix]))
 
-/** « 17 800 » (espaces simples), ou « Sur devis ». */
+/** « 15 800 » (espaces simples), ou « Sur devis ». */
 export const prixFormule = (prix: number | null) =>
   prix == null ? 'Sur devis' : prix.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')

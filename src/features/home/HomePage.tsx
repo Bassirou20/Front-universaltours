@@ -72,7 +72,7 @@ const FONCTIONS: { icon: ReactNode; titre: string; texte: string }[] = [
   { icon: <Route size={20} />, titre: 'Voyages organisés', texte: 'Excursions, circuits, Oumrah : départs datés, places, inscriptions et bénéfice par départ.' },
   { icon: <Stamp size={20} />, titre: 'Demandes de visa', texte: 'Chaque demande avec ses pièces, son avancement et sa facture.' },
   { icon: <Calculator size={20} />, titre: 'Cotations', texte: 'Coûts ligne par ligne, prix par personne calculé, proposition PDF puis inscription du client.' },
-  { icon: <FolderOpen size={20} />, titre: 'Dossiers client', texte: "Billet, hôtel et visa d'un même voyage réunis : facturé, payé et reste à payer d'un coup d'œil. Formule Pro." },
+  { icon: <FolderOpen size={20} />, titre: 'Dossiers client', texte: "Billet, hôtel et visa d'un même voyage réunis : facturé, payé et reste à payer d'un coup d'œil. Dès la formule Pro." },
   { icon: <FileText size={20} />, titre: 'Factures et devis', texte: "En PDF à votre logo et à vos couleurs, avec un avoir en cas d'annulation." },
   { icon: <Banknote size={20} />, titre: 'Paiements', texte: 'Espèces, Wave, Orange Money, virement ou carte, en une ou plusieurs fois.' },
   { icon: <MessageCircle size={20} />, titre: 'Relances WhatsApp', texte: 'La liste des factures à relancer et un message prêt avec le reste à payer.' },
@@ -633,7 +633,7 @@ export default function HomePage() {
               Vos clients suivent leur dossier <strong className="font-semibold">depuis leur téléphone.</strong>
             </h2>
             <p className="mt-4 text-[15px] sm:text-[16px] text-[#555450] leading-relaxed">
-              Moins d'appels pour demander « où en est mon visa ? », et des justificatifs qui arrivent au bon endroit. Inclus dans la formule Pro.
+              Moins d'appels pour demander « où en est mon visa ? », et des justificatifs qui arrivent au bon endroit. Inclus dès la formule Pro.
             </p>
             <ul className="mt-8 space-y-5">
               {[
@@ -678,7 +678,7 @@ export default function HomePage() {
             titre={<>Une formule pour <strong className="font-semibold">chaque taille d'agence</strong></>}
             texte={`Commencez avec ${JOURS_ESSAI} jours d'essai gratuit, sans carte bancaire. Changez ou arrêtez à tout moment.`}
           />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 max-w-[960px] mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3">
             {PRICING_PLANS.map((plan) => (
               <div
                 key={plan.name}
@@ -747,7 +747,7 @@ export default function HomePage() {
             <Faq icon={<Upload size={16} />} question="Puis-je reprendre mes clients et mes ventes existants ?"
               answer="Oui. Vos clients et vos ventes s'importent depuis Excel : votre état des ventes actuel est reconnu tel quel, et un modèle est proposé sinon. L'état des ventes s'exporte aussi en Excel pour votre comptable." />
             <Faq icon={<Link2 size={16} />} question="Comment mes clients suivent-ils leur dossier ?"
-              answer="Avec la formule Pro, vous envoyez au client un lien par WhatsApp depuis sa réservation ou sa demande de visa. Il y voit l'avancement, ce qui est payé et ce qui reste à régler, et peut envoyer son reçu de paiement ou ses pièces. Un agent valide chaque justificatif avant qu'il soit encaissé. Le client ne voit jamais vos prix d'achat ni vos notes internes." />
+              answer="Dès la formule Pro, vous envoyez au client un lien par WhatsApp depuis sa réservation ou sa demande de visa. Il y voit l'avancement, ce qui est payé et ce qui reste à régler, et peut envoyer son reçu de paiement ou ses pièces. Un agent valide chaque justificatif avant qu'il soit encaissé. Le client ne voit jamais vos prix d'achat ni vos notes internes." />
             <Faq icon={<Banknote size={16} />} question="Quels modes de paiement sont pris en charge ?"
               answer="Espèces, Wave, Orange Money, virement et carte, en une ou plusieurs fois. La facture passe d'elle-même de « non payée » à « payée en partie » puis « payée », et le reste à payer est toujours à jour." />
             <Faq icon={<Lock size={16} />} question="Mes données sont-elles isolées des autres agences ?"
@@ -757,7 +757,7 @@ export default function HomePage() {
                 answer="Oui. Si votre compte Hironda utilise la même adresse que votre compte Google, le bouton « Continuer avec Google » vous connecte directement, sans mot de passe à retenir. Chaque collaborateur peut faire de même avec sa propre adresse." />
             )}
             <Faq icon={<Users size={16} />} question="Combien d'utilisateurs puis-je créer ?"
-              answer="Jusqu'à 3 en Standard, sans limite en Pro et Entreprise (10 pendant l'essai). Vous invitez vos collaborateurs, leur donnez un rôle (propriétaire, administrateur, agent) et pouvez désactiver un compte à tout moment." />
+              answer="Un seul en Basic, jusqu'à 5 en Pro, jusqu'à 10 en Premium, sans limite en Entreprise (10 pendant l'essai). Vous invitez vos collaborateurs, leur donnez un rôle (propriétaire, administrateur, agent) et pouvez désactiver un compte à tout moment." />
           </div>
 
           <div className="rounded-2xl border border-black/[0.08] bg-gradient-to-br from-[#fafaf9] via-white to-[#fafaf9] p-7 text-center">

@@ -6,7 +6,7 @@ import { useMutation, useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import {
-  Wallet, Plus, Eye, FileDown, MessageCircle, ArrowDownToLine, ArrowUpFromLine, Undo2, History, FileText, Pencil, Trash2,
+  Wallet, Plus, Eye, FileDown, MessageCircle, ArrowDownToLine, ArrowUpFromLine, Undo2, History, FileText, Pencil, Ban,
   Loader2, Check, ArrowRight, Hash, StickyNote,
 } from '../../ui/icons'
 import { Champ, ChampMontant, ErreurFormulaire, GrilleChamps, PiedFenetre, PiedFormulaire } from '../../ui/Champs'
@@ -14,7 +14,6 @@ import { api } from '../../lib/axios'
 import { cx, money, normalizeList, normalizePaged, fetchAllPaged } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { Modal } from '../../ui/Modal'
-import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { ActionsMenu } from '../../ui/ActionsMenu'
 import { BarreListe, BoutonListe, CarteListe, ChiffresListe, EnteteListe, JetonFiltre, OngletsListe, PiedListe, VideListe, type Onglet } from '../../ui/Liste'
 import { Tableau, type Colonne } from '../../ui/Tableau'
@@ -26,7 +25,7 @@ import { errorMessage, fullName } from '../visas/visaShared'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { auj, pluriel, SkeletonListe, useAvoirClient } from '../voyages/voyageShared'
 import { EncaisserForm, jour, useRafraichirArgent, type FactureLigne } from '../factures/factureShared'
-import { AvoirDetailModal, AvoirEditModal, RemboursementModal, envoyerWhatsApp, estRemboursement, ouvrirRecu, type AvoirLigne } from './AvoirActions'
+import { AnnulerAvoirModal, AvoirDetailModal, AvoirEditModal, RemboursementModal, envoyerWhatsApp, estAnnulable, estRemboursement, ouvrirRecu, type AvoirLigne } from './AvoirActions'
 import { LogoExcel } from '../../ui/Logos'
 
 const PER_PAGE = 15
@@ -35,6 +34,7 @@ const versSel = (c?: Client | null): ClientSel | null => (c ? { id: c.id, label:
 
 /** Ce que le mouvement représente, en mots simples. */
 function nature(a: AvoirLigne) {
+  if (a.annule_le) return { label: a.type === 'depot' ? 'Dépôt annulé' : estRemboursement(a) ? 'Remboursement annulé' : 'Utilisation annulée', teinte: 'text-gray-500 line-through dark:text-gray-400', signe: '' }
   if (a.type === 'depot') return { label: 'Dépôt', teinte: 'text-emerald-700 dark:text-emerald-300', signe: '+' }
   if (estRemboursement(a)) return { label: 'Rendu au client', teinte: 'text-amber-700 dark:text-amber-300', signe: '−' }
   return { label: a.facture?.numero ? `Facture ${a.facture.numero}` : 'Utilisé', teinte: 'text-gray-800 dark:text-gray-100', signe: '−' }
@@ -136,7 +136,7 @@ export default function AvoirsPage() {
   const [page, setPage] = useUrlNumber('page', 1)
   const [parPage, setParPage] = useUrlNumber('par', PER_PAGE)
   const r = useRecherche(setPage)
-  const [type, setType] = useUrlState<'' | 'depot' | 'utilisation'>('type', '')
+  const [type, setType] = useUrlState<'' | 'depot' | 'utilisation' | 'annule'>('type', '')
   const [clientId, setClientId] = useUrlState('client_id', '')
   const [clientLabel, setClientLabel] = useUrlState('client_label', '')
 
@@ -144,7 +144,7 @@ export default function AvoirsPage() {
   const [detail, setDetail] = useState<number | null>(null)
   const [corriger, setCorriger] = useState<AvoirLigne | null>(null)
   const [rendre, setRendre] = useState<{ client: Client; solde: number } | null>(null)
-  const [supprimer, setSupprimer] = useState<AvoirLigne | null>(null)
+  const [annuler, setAnnuler] = useState<AvoirLigne | null>(null)
   const [exporting, setExporting] = useState(false)
 
   const filtres = { search: r.search || undefined, type: type || undefined, client_id: clientId || undefined }
@@ -161,12 +161,6 @@ export default function AvoirsPage() {
   const p = useMemo(() => normalizePaged(q.data), [q.data])
   const rows = (p.items ?? []) as AvoirLigne[]
   const actif = !!(r.search || type || clientId)
-
-  const mSupprimer = useMutation({
-    mutationFn: (id: number) => api.delete(`/avoirs/${id}`),
-    onSuccess: () => { rafraichir(); toast.push({ title: 'Mouvement supprimé', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, 'Suppression impossible.'), tone: 'error' }),
-  })
 
   const err = (m: string) => toast.push({ title: m, tone: 'error' })
   const historique = (a: AvoirLigne) => { setClientId(String(a.client_id)); setClientLabel(fullName(a.client) || ''); setPage(1) }
@@ -185,8 +179,8 @@ export default function AvoirsPage() {
       const tout = await fetchAllPaged<AvoirLigne>('/avoirs', filtres)
       if (!tout.length) { toast.push({ title: 'Aucun mouvement à exporter.', tone: 'info' }); return }
       const esc = (v: unknown) => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
-      const lignes = tout.map((a) => [a.date_avoir || a.created_at?.slice(0, 10) || '', fullName(a.client), nature(a).label, Number(a.montant), Number(a.solde_apres), a.reference || '', a.notes || ''].map(esc).join(';'))
-      const csv = String.fromCharCode(0xFEFF) + [['Date', 'Client', 'Mouvement', 'Montant', 'Solde après', 'Référence', 'Notes'].join(';'), ...lignes].join('\r\n')
+      const lignes = tout.map((a) => [a.date_avoir || a.created_at?.slice(0, 10) || '', fullName(a.client), nature(a).label, Number(a.montant), a.annule_le ? '' : Number(a.solde_apres), a.reference || '', a.notes || '', a.annule_le ? `Annulé${a.motif_annulation ? ` : ${a.motif_annulation}` : ''}` : ''].map(esc).join(';'))
+      const csv = String.fromCharCode(0xFEFF) + [['Date', 'Client', 'Mouvement', 'Montant', 'Solde après', 'Référence', 'Notes', 'Annulation'].join(';'), ...lignes].join('\r\n')
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
       const lien = document.createElement('a'); lien.href = url; lien.download = `avoirs-${auj()}.csv`; lien.click(); URL.revokeObjectURL(url)
     } catch { err("L'export n'a pas abouti.") } finally { setExporting(false) }
@@ -194,7 +188,7 @@ export default function AvoirsPage() {
 
   const s = stats.data
   const vierge = !q.isLoading && !actif && rows.length === 0
-  const onglets: Onglet[] = ([['', 'Tous'], ['depot', 'Dépôts'], ['utilisation', 'Utilisés et rendus']] as const)
+  const onglets: Onglet[] = ([['', 'Tous'], ['depot', 'Dépôts'], ['utilisation', 'Utilisés et rendus'], ['annule', 'Annulés']] as const)
     .map(([v, l]) => ({ cle: v || 'tous', label: l, actif: type === v, onClick: () => { setType(v); setPage(1) } }))
   const nom = (a: AvoirLigne) => fullName(a.client) || `Client #${a.client_id}`
 
@@ -217,7 +211,7 @@ export default function AvoirsPage() {
         return (
           <>
             <span className={cx('block whitespace-nowrap font-semibold tabular-nums', n.teinte)}>{n.signe}{money(a.montant)}</span>
-            <span className="block whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">Solde {money(a.solde_apres)}</span>
+            <span className="block whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">{a.annule_le ? 'Annulé' : `Solde ${money(a.solde_apres)}`}</span>
           </>
         )
       },
@@ -226,16 +220,16 @@ export default function AvoirsPage() {
   const actionsLigne = (a: AvoirLigne) => (
     <ActionsMenu label={`Actions pour ${a.reference ?? nom(a)}`} items={[
       { label: 'Voir le détail', icon: <Eye size={15} />, onClick: () => setDetail(a.id) },
-      { label: 'Reçu (PDF)', icon: <FileDown size={15} />, onClick: () => ouvrirRecu(a, err) },
-      ...(a.client?.telephone ? [{ label: 'WhatsApp au client', icon: <MessageCircle size={15} />, onClick: () => envoyerWhatsApp(a, err) }] : []),
+      ...(!a.annule_le ? [{ label: 'Reçu (PDF)', icon: <FileDown size={15} />, onClick: () => ouvrirRecu(a, err) }] : []),
+      ...(a.client?.telephone && !a.annule_le ? [{ label: 'WhatsApp au client', icon: <MessageCircle size={15} />, onClick: () => envoyerWhatsApp(a, err) }] : []),
       { label: 'Nouveau dépôt', icon: <ArrowDownToLine size={15} />, onClick: () => setModale({ quoi: 'depot', client: versSel(a.client) }) },
       { label: 'Payer une facture avec le solde', icon: <ArrowUpFromLine size={15} />, onClick: () => setModale({ quoi: 'utiliser', client: versSel(a.client) }) },
       { label: 'Rendre au client', icon: <Undo2 size={15} />, onClick: () => ouvrirRendre(a) },
       { label: 'Mouvements du client', icon: <History size={15} />, onClick: () => historique(a) },
       ...(a.facture_id ? [{ label: 'Voir la facture', icon: <FileText size={15} />, onClick: () => navigate(`/factures?voir=${a.facture_id}`) }] : []),
-      ...(isAdmin ? [
+      ...(isAdmin && !a.annule_le ? [
         { label: 'Corriger', icon: <Pencil size={15} />, onClick: () => setCorriger(a) },
-        ...(!a.paiement_id ? [{ label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setSupprimer(a) }] : []),
+        ...(estAnnulable(a) ? [{ label: "Annuler l'opération", icon: <Ban size={15} />, tone: 'danger' as const, onClick: () => setAnnuler(a) }] : []),
       ] : []),
     ]} />
   )
@@ -277,7 +271,7 @@ export default function AvoirsPage() {
                 actions={<BoutonListe onClick={() => { r.effacer(); setType(''); setClientId(''); setClientLabel(''); setPage(1) }}>Effacer les filtres</BoutonListe>} />
             ) : (
               <Tableau label="Mouvements d'avoir" colonnes={colonnes} lignes={rows} cleLigne={(a) => a.id} chargement={q.isLoading} attente={q.isFetching && q.isPlaceholderData}
-                onLigne={(a) => setDetail(a.id)} actions={actionsLigne} />
+                onLigne={(a) => setDetail(a.id)} actions={actionsLigne} attenuee={(a) => !!a.annule_le} />
             )}
             <PiedListe page={p.page} lastPage={p.lastPage} total={p.total ?? 0} perPage={parPage} onPage={setPage} onParPage={(n) => { setParPage(n); setPage(1) }} />
           </>}
@@ -297,7 +291,7 @@ export default function AvoirsPage() {
         isAdmin={isAdmin}
         onClose={() => setDetail(null)}
         onEdit={setCorriger}
-        onDelete={setSupprimer}
+        onCancel={setAnnuler}
         onUse={(a) => setModale({ quoi: 'utiliser', client: versSel(a.client) })}
         onRefund={(a, solde) => a.client && setRendre({ client: a.client, solde })}
         onDeposit={(a) => setModale({ quoi: 'depot', client: versSel(a.client) })}
@@ -305,13 +299,7 @@ export default function AvoirsPage() {
       />
       <AvoirEditModal avoir={corriger} onClose={() => setCorriger(null)} />
       <RemboursementModal cible={rendre} onClose={() => { setRendre(null); rafraichir() }} />
-      <ConfirmDialog
-        open={!!supprimer}
-        title="Supprimer ce mouvement ?"
-        message={supprimer ? `${nature(supprimer).label} de ${money(supprimer.montant)} pour ${fullName(supprimer.client)}. Le solde du client est recalculé ; refusé si une utilisation s'appuie dessus.` : ''}
-        onCancel={() => setSupprimer(null)}
-        onConfirm={() => { const id = supprimer?.id; setSupprimer(null); if (id) mSupprimer.mutate(id) }}
-      />
+      <AnnulerAvoirModal avoir={annuler} onClose={() => setAnnuler(null)} />
     </div>
   )
 }

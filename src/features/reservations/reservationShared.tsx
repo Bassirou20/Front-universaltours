@@ -23,11 +23,14 @@ export function useEnregistrerResa() {
       const { acompte, ...corps } = payload
       const { data } = id ? await api.put(`/reservations/${id}`, corps) : await api.post('/reservations', devis ? { ...corps, as_devis: true } : corps)
       const r = data?.data ?? data
-      const avecAcompte = Number(acompte?.montant) > 0
+      const avecAcompte = Number(acompte?.montant) > 0 || acompte?.modes?.length > 0
       let refus: string | null = null
       if (avecAcompte && r?.id) {
         try {
-          await api.post(`/reservations/${r.id}/encaisser`, { montant: acompte.montant, mode_paiement: acompte.mode_paiement || 'especes', reference: acompte.reference || null, date_paiement: auj() })
+          await api.post(`/reservations/${r.id}/encaisser`, {
+            ...(acompte.modes?.length ? { modes: acompte.modes } : { montant: acompte.montant, mode_paiement: acompte.mode_paiement || 'especes', reference: acompte.reference || null }),
+            date_paiement: auj(),
+          })
         } catch (e) {
           refus = errorMessage(e, 'réessayez depuis la fiche.')
         }

@@ -14,7 +14,9 @@ import { api } from '../../lib/axios'
 import { money, normalizeList, formatDateLong } from '../../lib/helpers'
 import { useAgency } from '../../hooks/useAgency'
 import { tauxTexte, tvaSur } from '../../lib/tva'
+import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
 import { useAvoirClient } from '../voyages/voyageShared'
+import { ChampFournisseur, useFournisseurVente } from '../fournisseurs/ChampFournisseur'
 
 export type SejourKind = 'hotel' | 'voiture'
 
@@ -32,6 +34,9 @@ export type SejourDefaults = {
   notes?: string | null
   participants?: Array<{ nom?: string | null; prenom?: string | null; role?: string | null }>
   hotel_details?: Record<string, any> | null
+  /** Fournisseur (hôtel, réceptif, loueur) : interne, jamais montré au client. */
+  fournisseur_id?: number | null
+  fournisseur_nom?: string | null
   car_details?: Record<string, any> | null
   /** Dates reprises d'une prestation précédente (« ajouter une autre prestation »). */
   date_debut?: string | null
@@ -192,6 +197,13 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
   const avoirClient = useAvoirClient(client?.id)
   const avoir = avoirClient.solde
   const modes = avoirClient.options
+  const plusieurs = usePlusieursModes({ max: totalClient, avoir: avoirClient })
+  const verse = plusieurs.actif ? plusieurs.total : acompte
+  // Un autre client n'a pas le même avoir : on repart d'un seul mode
+  const oublierAvoir = () => { if (mode === 'avoir') setMode('especes'); if (plusieurs.lignes.some((x) => x.mode === 'avoir')) plusieurs.fermer() }
+
+  // ── Fournisseur (interne) : hôtel, réceptif ou loueur enregistré, ou un nouveau ──
+  const fournisseur = useFournisseurVente(kind, dv)
 
   // ── Validation ────────────────────────────────────────────────────────────
   const [triedSubmit, setTriedSubmit] = useState(false)
@@ -204,7 +216,9 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
   else if (start && isHotel && end <= start) errors.end = "Le départ doit être après l'arrivée."
   else if (start && !isHotel && end < start) errors.end = 'La restitution ne peut pas précéder la prise en charge.'
   if (total <= 0) errors.total = 'Indiquez un montant.'
-  if (acompte > totalClient) errors.acompte = "L'acompte dépasse le total."
+  if (fournisseur.erreur) errors.fournisseur = fournisseur.erreur
+  if (plusieurs.actif) { if (plusieurs.erreur) errors.acompte = plusieurs.erreur }
+  else if (acompte > totalClient) errors.acompte = "L'acompte dépasse le total."
   else if (mode === 'avoir' && acompte > 0 && avoirClient.chargement) errors.acompte = "L'avoir du client est en cours de vérification."
   else if (mode === 'avoir' && acompte > avoir) errors.acompte = `L'avoir disponible est de ${money(avoir)}.`
   const hasErrors = Object.keys(errors).length > 0
@@ -221,6 +235,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
       montant_taxes: frais,
       montant_total: total + frais,
       notes: notes.trim() || null,
+      ...fournisseur.payload,
       participants: names,
     }
     if (client) payload.client_id = client.id
@@ -246,7 +261,8 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
         numero_confirmation: confirmation.trim() || null,
       }
     }
-    if (acompte > 0) payload.acompte = { montant: acompte, mode_paiement: mode, reference: reference.trim() || undefined }
+    if (plusieurs.actif) { if (verse > 0) payload.acompte = { modes: plusieurs.corps() } }
+    else if (acompte > 0) payload.acompte = { montant: acompte, mode_paiement: mode, reference: reference.trim() || undefined }
     onSubmit(payload, { addOther })
   }
 
@@ -258,7 +274,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
     <form className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_270px]" onSubmit={(e) => { e.preventDefault(); submit(false) }} noValidate>
       <div className="min-w-0 space-y-4">
         <SectionFiche titre="Client" Icone={Users}>
-          <ClientPicker value={client} newClient={newClient} onSelect={(c) => { setClient(c); if (mode === 'avoir') setMode('especes') }} onNewClient={(c) => { setNewClient(c); if (mode === 'avoir') setMode('especes') }} error={show('client')} autoFocus={!isEdit && !client} label="Client qui paie *" />
+          <ClientPicker value={client} newClient={newClient} onSelect={(c) => { setClient(c); oublierAvoir() }} onNewClient={(c) => { setNewClient(c); oublierAvoir() }} error={show('client')} autoFocus={!isEdit && !client} label="Client qui paie *" />
         </SectionFiche>
 
         <SectionFiche titre={isHotel ? 'Séjour' : 'Location'} Icone={Icon}>
@@ -321,6 +337,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
 
         <SectionFiche titre="Montant" Icone={Receipt}>
           <GrilleChamps cols={avecFrais ? 3 : 2}>
+            <ChampFournisseur f={fournisseur} erreur={show('fournisseur')} className={avecFrais ? 'sm:col-span-3' : 'sm:col-span-2'} />
             <ChampMontant label={isHotel ? 'Prix par nuit et par chambre' : 'Prix par jour et par véhicule'}
               value={unitPrice || null} onChange={(n) => setPriceInput(Math.max(0, n ?? 0))} zeroVide />
             <ChampMontant label={avecFrais ? (isHotel ? 'Prix du séjour' : 'Prix de la location') : 'Total'} requis value={total || null} onChange={(n) => setManualTotal(Math.max(0, n ?? 0))} zeroVide erreur={show('total')}
@@ -337,10 +354,13 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
           <div className="mt-4">
             <Depliant label="Acompte et notes" ouvert={moreOpen} onBasculer={() => setMoreOpen((v) => !v)}>
               <GrilleChamps cols={3}>
+                {plusieurs.actif ? <PlusieursModes className="sm:col-span-3" p={plusieurs} /> : <>
                 <ChampMontant label="Acompte reçu" value={acompte || null} onChange={(n) => setAcompte(Math.max(0, n ?? 0))} zeroVide erreur={show('acompte')} />
                 <ChampListe label="Mode de paiement" Icone={Wallet} value={mode} onChange={setMode} options={modes}
                   aide={avoir > 0 && mode !== 'avoir' ? <span className="text-emerald-700 dark:text-emerald-300">Ce client a {money(avoir)} d'avoir.</span> : undefined} />
                 <Champ label="Référence du paiement" Icone={Hash} value={reference} onChange={setReference} />
+                <div className="-mt-2 sm:col-span-3"><LienPlusieursModes p={plusieurs} montant={acompte} mode={mode} /></div>
+                </>}
                 <Champ className="sm:col-span-3" label="Notes" Icone={StickyNote} lignes={2} value={notes} onChange={setNotes} />
               </GrilleChamps>
             </Depliant>
@@ -374,9 +394,9 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
             <span className="text-sm text-gray-600 dark:text-gray-300">Total</span>
             <span className="text-xl font-bold tabular-nums text-gray-900 dark:text-white">{money(totalClient)}</span>
           </div>
-          {acompte > 0 && (
+          {verse > 0 && (
             <div className="mt-1 flex items-baseline justify-between gap-2 text-xs text-gray-600 dark:text-gray-300">
-              <span>Reste à payer</span><span className="font-semibold tabular-nums">{money(Math.max(0, totalClient - acompte))}</span>
+              <span>Reste à payer</span><span className="font-semibold tabular-nums">{money(Math.max(0, totalClient - verse))}</span>
             </div>
           )}
         </div>

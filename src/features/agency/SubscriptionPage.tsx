@@ -14,7 +14,7 @@ import { FORMULES, nomFormule, prixFormule, type Formule } from '../../lib/formu
 /**
  * Page Abonnement / Tarifs (côté agence cliente).
  *
- * Trois formules : Standard et Pro se paient en ligne (POST /billing/checkout →
+ * Quatre formules : Basic, Pro et Premium se paient en ligne (POST /billing/checkout →
  * PayDunya en production, écran « Paiement de test » en local). La formule ne
  * change qu'une fois le paiement reçu. Entreprise se demande sur devis : la
  * demande arrive à la plateforme (POST /billing/devis-entreprise).
@@ -80,16 +80,16 @@ export default function SubscriptionPage() {
         </p>
       </div>
 
-      {/* ── Bandeau état courant ── */}
-      <StatusBanner
+      {/* ── Bandeau état courant ── (une fois l'agence chargée : sinon il annonçait un faux abonnement) */}
+      {agency && <StatusBanner
         isTrial={isTrial}
         trialExpired={trialExpired}
         daysLeft={daysLeft}
         currentPlan={currentPlan}
-      />
+      />}
 
       {/* ── Grille des formules ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {FORMULES.map((plan) => (
           <CarteFormule
             key={plan.cle}
@@ -97,6 +97,7 @@ export default function SubscriptionPage() {
             isCurrent={currentPlan === plan.cle}
             isActive={isActive}
             agencePayante={isActive && currentPlan !== 'trial'}
+            utilisateurs={agency?.plan_limits?.current_users ?? 0}
             enCours={pendingPlan === plan.cle}
             bloque={checkout.isPending}
             onPayer={() => checkout.mutate(plan.cle)}
@@ -147,11 +148,13 @@ export default function SubscriptionPage() {
 }
 
 // ── Carte d'une formule ──────────────────────────────────────────────────────
-function CarteFormule({ plan, isCurrent, isActive, agencePayante, enCours, bloque, onPayer, onDevis }: {
+function CarteFormule({ plan, isCurrent, isActive, agencePayante, utilisateurs, enCours, bloque, onPayer, onDevis }: {
   plan: Formule
   isCurrent: boolean
   isActive: boolean
   agencePayante: boolean
+  /** Utilisateurs actifs de l'agence aujourd'hui */
+  utilisateurs: number
   enCours: boolean
   bloque: boolean
   onPayer: () => void
@@ -226,6 +229,14 @@ function CarteFormule({ plan, isCurrent, isActive, agencePayante, enCours, bloqu
           </li>
         ))}
       </ul>
+
+      {/* Les comptes déjà là restent, mais l'agence ne pourra plus en ajouter : autant le savoir avant de payer */}
+      {plan.utilisateurs != null && utilisateurs > plan.utilisateurs && (
+        <p className="mt-4 flex items-start gap-1.5 text-xs text-[var(--ut-orange-texte)]">
+          <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+          <span>Vous avez {utilisateurs} utilisateurs actifs, cette formule en permet {plan.utilisateurs}.</span>
+        </p>
+      )}
 
       {action}
     </div>

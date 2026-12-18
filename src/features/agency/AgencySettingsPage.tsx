@@ -16,6 +16,7 @@ import { CaseACocher, Champ, ChampMontant, GrilleChamps, GroupeChamps } from '..
 import { SectionFiche } from '../../ui/Fiche'
 import { api } from '../../lib/axios'
 import { cx } from '../../lib/helpers'
+import logoHironda from '../../assets/brand/hironda-mark.png'
 import { nomFormule } from '../../lib/formules'
 import { useAuth } from '../../store/auth'
 import { useRole } from '../../hooks/useRole'
@@ -35,11 +36,11 @@ type Agency = {
   email_contact: string | null; phone: string | null; address: string | null; logo_url: string | null
   invoice_footer: string | null; legal_mentions: string | null
   paiement_mobile: string | null; paiement_virement: string | null; paiement_especes: string | null; paiement_whatsapp: string | null
-  tva_active?: boolean; tva_taux?: number
+  tva_active?: boolean; tva_taux?: number; facture_afficher_statut?: boolean
   primary_color: string; cotation_reglages?: CotationReglages; voyage_reglages?: VoyageReglages
   plan: string; status: string; has_cachet?: boolean
 }
-type Formulaire = Pick<Agency, 'name' | 'ref_prefix' | 'primary_color' | 'cotation_reglages' | 'voyage_reglages'> & { tva_active: boolean; tva_taux: number } & Record<
+type Formulaire = Pick<Agency, 'name' | 'ref_prefix' | 'primary_color' | 'cotation_reglages' | 'voyage_reglages'> & { tva_active: boolean; tva_taux: number; facture_afficher_statut: boolean } & Record<
   'email_contact' | 'phone' | 'address' | 'invoice_footer' | 'legal_mentions' | 'paiement_mobile' | 'paiement_virement' | 'paiement_especes' | 'paiement_whatsapp', string>
 
 const ETATS: Record<string, [string, string]> = {
@@ -67,7 +68,7 @@ const versFormulaire = (a: Agency): Formulaire => ({
   email_contact: a.email_contact ?? '', phone: a.phone ?? '', address: a.address ?? '',
   invoice_footer: a.invoice_footer ?? '', legal_mentions: a.legal_mentions ?? '',
   paiement_mobile: a.paiement_mobile ?? '', paiement_virement: a.paiement_virement ?? '', paiement_especes: a.paiement_especes ?? '', paiement_whatsapp: a.paiement_whatsapp ?? '',
-  tva_active: !!a.tva_active, tva_taux: Number(a.tva_taux ?? 18) || 18,
+  facture_afficher_statut: !!a.facture_afficher_statut, tva_active: !!a.tva_active, tva_taux: Number(a.tva_taux ?? 18) || 18,
   ...(a.cotation_reglages ? { cotation_reglages: a.cotation_reglages } : {}),
   ...(a.voyage_reglages ? { voyage_reglages: a.voyage_reglages } : {}),
 })
@@ -132,7 +133,7 @@ export default function AgencySettingsPage() {
   }
 
   const maj = <K extends keyof Formulaire>(k: K, v: Formulaire[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
-  const texte = (k: Exclude<keyof Formulaire, 'cotation_reglages' | 'voyage_reglages' | 'tva_active' | 'tva_taux'>) => ({ value: String(form[k] ?? ''), onChange: (v: string) => maj(k, v) })
+  const texte = (k: Exclude<keyof Formulaire, 'cotation_reglages' | 'voyage_reglages' | 'tva_active' | 'tva_taux' | 'facture_afficher_statut'>) => ({ value: String(form[k] ?? ''), onChange: (v: string) => maj(k, v) })
   const choisirLogo = (f: File | null) => {
     if (!f) return
     if (f.size > 2 * 1024 * 1024) return toast.push({ tone: 'error', title: 'Le fichier dépasse 2 Mo.' })
@@ -172,7 +173,7 @@ export default function AgencySettingsPage() {
         <div className="grid gap-6 md:grid-cols-2">
           <div className="flex items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#052468]/[0.16] bg-white dark:border-white/[0.16] dark:bg-white/[0.04]">
-              {agency.logo_url ? <img src={agency.logo_url} alt="Logo actuel de l'agence" className="h-full w-full object-contain" /> : <span className="text-xl font-bold text-gray-500">{agency.ref_prefix}</span>}
+              {agency.logo_url ? <img src={agency.logo_url} alt="Logo actuel de l'agence" className="h-full w-full object-contain" /> : <img src={logoHironda} alt="Logo de Hironda, affiché en attendant le vôtre" className="h-full w-full object-contain p-2" />}
             </div>
             <div className="min-w-0 space-y-2">
               <input ref={fichier} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { choisirLogo(e.target.files?.[0] ?? null); e.target.value = '' }} />
@@ -181,6 +182,7 @@ export default function AgencySettingsPage() {
                   startIcon={mLogo.isPending ? <CircularProgress size={16} color="inherit" /> : <Upload size={18} />}>{agency.logo_url ? 'Changer le logo' : 'Ajouter un logo'}</Button>
                 {agency.logo_url && <Button color="error" onClick={() => setRetirerLogo(true)} disabled={mSansLogo.isPending} startIcon={<Trash2 size={18} />} sx={{ minHeight: 40 }}>Retirer</Button>}
               </div>
+              {!agency.logo_url && <p className="text-xs text-gray-700 dark:text-gray-200">En attendant le vôtre, vos documents portent le logo de Hironda.</p>}
               <p className="text-xs text-gray-500 dark:text-gray-400">PNG, JPG ou WebP, 2 Mo au plus. Fond transparent de préférence.</p>
             </div>
           </div>
@@ -234,6 +236,10 @@ export default function AgencySettingsPage() {
               <Champ label="WhatsApp pour les preuves de paiement" Icone={MessageCircle} maxLength={150} placeholder="77 000 00 00" {...texte('paiement_whatsapp')} />
             </GrilleChamps>
           </GroupeChamps>
+          <GroupeChamps titre="État de la facture">
+            <CaseACocher label="Écrire « Payée », « Partiellement payée » ou « À régler » sur les factures" checked={form.facture_afficher_statut} onChange={(v) => maj('facture_afficher_statut', v)}
+              aide="Sans cette case, la facture montre seulement les montants : total, déjà versé, reste à payer. Une facture annulée ou en brouillon le dit toujours." />
+          </GroupeChamps>
           <GroupeChamps titre="TVA" aide="Elle porte sur les frais de l'agence seulement : le billet, l'hôtel ou le visa acheté reste hors TVA.">
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-start">
               <CaseACocher label="Appliquer la TVA à mes ventes" checked={form.tva_active} onChange={(v) => maj('tva_active', v)}
@@ -270,7 +276,7 @@ export default function AgencySettingsPage() {
       <ConfirmDialog
         open={retirerLogo}
         title="Retirer le logo ?"
-        message="Vos documents afficheront le nom de l'agence à la place."
+        message="Vos documents porteront le logo de Hironda, avec le nom de votre agence, jusqu'au prochain."
         confirmLabel="Retirer"
         onCancel={() => setRetirerLogo(false)}
         onConfirm={() => { setRetirerLogo(false); mSansLogo.mutate() }}

@@ -78,7 +78,7 @@ function BottomSheet({
               <div className="mt-2 text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</div>
             </div>
 
-            <div className="px-2 pb-2">
+            <div className="max-h-[75vh] overflow-y-auto px-2 pb-2">
               {items.map((it, idx) => (
                 <button
                   key={idx}
@@ -123,16 +123,17 @@ function BottomSheet({
 
 type DropdownPos = { top: number; left: number }
 
-function computeDropdownPos(btn: HTMLElement, menuHeight = 220): DropdownPos {
-  const r = btn.getBoundingClientRect()
-  const gap = 8
-  const spaceBelow = window.innerHeight - r.bottom
-  const spaceAbove = r.top
-  const openUp = spaceBelow < menuHeight && spaceAbove > spaceBelow
+const MARGE = 8
+const HAUTEUR_LIGNE = 36
 
-  const top = openUp ? Math.max(gap, r.top - menuHeight - gap) : Math.min(window.innerHeight - gap, r.bottom + gap)
-  const left = r.right
-  return { top, left }
+/** Sous le bouton s'il y a la place, sinon au-dessus, sinon calé en bas : jamais hors de l'écran. */
+function computeDropdownPos(btn: HTMLElement, menuHeight: number): DropdownPos {
+  const r = btn.getBoundingClientRect()
+  const h = Math.min(menuHeight, window.innerHeight - 2 * MARGE)
+  const dessous = r.bottom + MARGE
+  const dessus = r.top - MARGE - h
+  const top = dessous + h + MARGE <= window.innerHeight ? dessous : dessus >= MARGE ? dessus : window.innerHeight - h - MARGE
+  return { top: Math.max(MARGE, top), left: r.right }
 }
 
 export function ActionsMenu({
@@ -146,6 +147,7 @@ export function ActionsMenu({
 }) {
   const isMobile = useIsMobile(1024)
 
+  const nb = items.length
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<DropdownPos | null>(null)
 
@@ -184,7 +186,8 @@ export function ActionsMenu({
     if (!open || isMobile) return
     const btn = btnRef.current
     if (!btn) return
-    const recalc = () => setPos(computeDropdownPos(btn, 220))
+    // La vraie hauteur du menu, une fois affiché
+    const recalc = () => setPos(computeDropdownPos(btn, (menuRef.current?.scrollHeight ?? nb * HAUTEUR_LIGNE) + 2))
     recalc()
     window.addEventListener('resize', recalc)
     window.addEventListener('scroll', recalc, true)
@@ -192,7 +195,7 @@ export function ActionsMenu({
       window.removeEventListener('resize', recalc)
       window.removeEventListener('scroll', recalc, true)
     }
-  }, [open, isMobile])
+  }, [open, isMobile, nb])
 
   const toggle = () => {
     if (isMobile) {
@@ -201,7 +204,7 @@ export function ActionsMenu({
     }
     const btn = btnRef.current
     if (!btn) return
-    setPos(computeDropdownPos(btn, 220))
+    setPos(computeDropdownPos(btn, nb * HAUTEUR_LIGNE + 2))
     setOpen((v) => !v)
   }
 
@@ -243,8 +246,9 @@ export function ActionsMenu({
 
           <div
             ref={menuRef}
-            className="fixed z-[1401] w-max min-w-48 max-w-[18rem] rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-panel shadow-soft overflow-hidden"
+            className="fixed z-[1401] w-max min-w-48 max-w-[18rem] rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-panel shadow-soft overflow-y-auto"
             style={{
+              maxHeight: `calc(100vh - ${2 * MARGE}px)`,
               top: pos.top,
               left: pos.left,
               transform: 'translateX(-100%)',

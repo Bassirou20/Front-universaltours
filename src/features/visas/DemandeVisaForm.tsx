@@ -12,6 +12,7 @@ import { ActionLibelle, Champ, ChampListe, ChampMontant, GrilleChamps, PiedFormu
 import { money } from '../../lib/helpers'
 import { useAgency } from '../../hooks/useAgency'
 import { tauxTexte, tvaSur } from '../../lib/tva'
+import { ChampFournisseur, useFournisseurVente } from '../fournisseurs/ChampFournisseur'
 import { ClientPicker, type ClientSel, type NewClient } from './ClientPicker'
 import { TYPES_VISA, fullName, type DemandeVisa } from './visaShared'
 
@@ -64,6 +65,7 @@ export function DemandeVisaForm({ defaultValues: dv, submitting, onCancel, onSub
   const [depart, setDepart] = useState(day(dv?.date_voyage))
   const [retour, setRetour] = useState(day(dv?.date_retour))
   const [notes, setNotes] = useState(dv?.notes ?? '')
+  const fournisseur = useFournisseurVente('evisa', dv)
 
   // ── Demandeurs : un nom par ligne ─────────────────────────────────────────
   const [rows, setRows] = useState<Row[]>(() =>
@@ -105,8 +107,9 @@ export function DemandeVisaForm({ defaultValues: dv, submitting, onCancel, onSub
     if (!pays.trim()) e.pays = 'Indiquez le pays.'
     if (filled.length === 0) e.demandeurs = 'Ajoutez au moins un demandeur.'
     if (depart && retour && retour < depart) e.retour = 'Le retour précède le départ.'
+    if (fournisseur.erreur) e.fournisseur = fournisseur.erreur
     return e
-  }, [client, newClient, pays, filled.length, depart, retour])
+  }, [client, newClient, pays, filled.length, depart, retour, fournisseur.erreur])
   const show = (k: string) => (tried ? errors[k] : undefined)
 
   const submit = (ev: React.FormEvent) => {
@@ -119,6 +122,7 @@ export function DemandeVisaForm({ defaultValues: dv, submitting, onCancel, onSub
       date_voyage: depart || null,
       frais_consulaires: fraisConsulaires,
       frais_service: fraisService,
+      ...fournisseur.payload,
       demandeurs: filled.map((r) => ({
         ...(r.id ? { id: r.id } : {}),
         ...(r.orig && r.name.trim() === r.orig.full ? { prenom: r.orig.prenom, nom: r.orig.nom } : splitName(r.name)),
@@ -199,6 +203,10 @@ export function DemandeVisaForm({ defaultValues: dv, submitting, onCancel, onSub
             <div className="text-lg font-bold tabular-nums text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">{money(total)}</div>
             {tva > 0 && <div className="text-xs text-gray-600 dark:text-gray-400">Dont TVA {tauxTexte(taux!)} des frais de service : {money(tva)}</div>}
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ChampFournisseur f={fournisseur} erreur={show('fournisseur')} className="" />
         </div>
 
         {isEdit && <Champ label="Notes internes" Icone={StickyNote} lignes={2} value={notes} onChange={setNotes} />}

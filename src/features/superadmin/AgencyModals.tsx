@@ -37,7 +37,7 @@ export function ExtendModal({ agency, onClose }: { agency: Agency | null; onClos
 
   useEffect(() => {
     if (!agency) return
-    // Essai (ou ancienne formule Starter) → Standard, la première formule proposée.
+    // Essai (ou ancienne formule Starter) → Basic, la première formule proposée.
     setPlan(agency.plan === 'trial' || agency.plan === 'starter' ? 'standard' : agency.plan)
     setMonths(1)
     setAmountTouched(false)

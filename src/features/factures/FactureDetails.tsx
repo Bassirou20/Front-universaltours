@@ -19,7 +19,7 @@ import { SectionFiche, TuileFiche } from '../../ui/Fiche'
 import { errorMessage } from '../visas/visaShared'
 import { modeLabel, ouvrirPdf } from '../voyages/voyageShared'
 import { LogoMode } from '../../ui/Logos'
-import { AnnulerPaiementForm, EncaisserForm, EtatBadge, jour, ModifierPaiementForm, useRafraichirArgent, type FactureLigne, type PaiementLigne } from './factureShared'
+import { AnnulerPaiementForm, EncaisserForm, EtatBadge, jour, ModifierPaiementForm, useRafraichirArgent, type FactureLigne, type PaiementLigne, mentionVersement } from './factureShared'
 import { SaisieDate } from '../../ui/DatePickerInput'
 import { nomMembre } from '../../ui/Createur'
 import { EcheancesForm, EcheancesSection } from './echeancier'
@@ -138,6 +138,9 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
             {paiements.map((p) => {
               const n = Number(p.montant)
               const compte = p.statut === 'recu'
+              // Réglé en plusieurs modes : les autres lignes reçues du même versement
+              const freres = compte && p.versement ? paiements.filter((x) => x.versement === p.versement && x.statut === 'recu') : []
+              const mention = freres.length > 1 ? mentionVersement({ versement_total: freres.reduce((s, x) => s + Number(x.montant), 0), versement_modes: freres.length }) : ''
               const items = [
                 ...(compte ? [{ label: 'Reçu PDF', icon: <FileDown size={15} />, onClick: () => { ouvrirPdf(`/paiements/${p.id}/recu`).catch(() => toast.push({ title: "Le reçu n'a pas pu être ouvert.", tone: 'error' })) } }] : []),
                 ...(isAdmin && p.statut !== 'annule' && n > 0 && !rendus ? [
@@ -149,7 +152,7 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
                   <LogoMode mode={p.mode_paiement} taille={24} />
                   <div className="min-w-0 flex-1">
                     <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">{n < 0 ? (p.mode_paiement === 'avoir' ? 'Mis en avoir' : `Remboursé (${modeLabel(p.mode_paiement)})`) : modeLabel(p.mode_paiement)}{p.reference ? `, ${p.reference}` : ''}{STATUT[p.statut] && <span className="ml-2 text-xs font-semibold text-gray-500 dark:text-gray-400">{STATUT[p.statut]}</span>}</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400">{jour(p.date_paiement)}{p.user ? `, par ${[p.user.prenom, p.user.nom].filter(Boolean).join(' ')}` : ''}{(p.parts ?? 0) > 1 ? `, réparti sur ${p.parts} achats` : ''}{p.motif_annulation ? `. ${p.motif_annulation}` : p.notes ? `. ${p.notes}` : ''}</div>
+                    <div className="text-xs text-gray-500 dark:text-gray-400">{jour(p.date_paiement)}{p.user ? `, par ${[p.user.prenom, p.user.nom].filter(Boolean).join(' ')}` : ''}{mention && `, ${mention}`}{(p.parts ?? 0) > 1 ? `, réparti sur ${p.parts} achats` : ''}{p.motif_annulation ? `. ${p.motif_annulation}` : p.notes ? `. ${p.notes}` : ''}</div>
                   </div>
                   <span className={cx('whitespace-nowrap text-sm font-bold tabular-nums', !compte ? 'text-gray-500 line-through' : n < 0 ? 'text-red-700 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-300')}>{money(n)}</span>
                   {items.length > 0 && <ActionsMenu label="Actions du paiement" items={items} />}

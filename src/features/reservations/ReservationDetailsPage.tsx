@@ -155,11 +155,13 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
         </LignesInfos>
         {total > 0 && <LinearProgress variant="determinate" value={pct} color="success" aria-label={`Payé à ${pct} %`} sx={{ height: 6, borderRadius: 3 }} />}
 
-        {achat && (
+        {(achat || r.fournisseur_nom) && (
           <dl className="space-y-1 rounded-[10px] bg-[#F3F6FB] px-3 py-2.5 text-[0.8rem] dark:bg-[#151f35]" aria-label="Détail interne, jamais montré au client">
             {r.fournisseur_nom && <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>Fournisseur</dt><dd className="min-w-0 break-words text-right font-medium text-gray-800 dark:text-gray-100">{r.fournisseur_nom}</dd></div>}
-            <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>{libelleAchat}</dt><dd className="tabular-nums">{money(r.montant_sous_total)}</dd></div>
-            <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>Frais de l'agence</dt><dd className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{money(r.montant_taxes)}</dd></div>
+            {achat && <>
+              <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>{libelleAchat}</dt><dd className="tabular-nums">{money(r.montant_sous_total)}</dd></div>
+              <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>Frais de l'agence</dt><dd className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">{money(r.montant_taxes)}</dd></div>
+            </>}
             {tva > 0 && <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>TVA {r.tva_taux ? tauxTexte(r.tva_taux) : ''} des frais</dt><dd className="tabular-nums">{money(tva)}</dd></div>}
             <p className="text-gray-500 dark:text-gray-400">{tva > 0 ? "Interne : le client voit le prix et la TVA, jamais le prix d'achat ni les frais." : 'Interne : le client ne voit que le prix.'}</p>
           </dl>

@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
-import { Truck, Plus, Pencil, Trash2, Receipt, Mail, Phone, Globe, StickyNote, Layers } from '../../ui/icons'
+import { Truck, Plus, Pencil, Trash2, Receipt, Mail, Phone, Globe, StickyNote, Layers, Loader2, Upload } from '../../ui/icons'
 import { Champ, ChampListe, ErreurFormulaire, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { cx, money, normalizePaged } from '../../lib/helpers'
@@ -15,10 +15,12 @@ import { BarreListe, BoutonListe, CarteListe, ChampChoix, EnteteListe, PiedListe
 import { Tableau, type Colonne } from '../../ui/Tableau'
 import { LoadError } from '../../ui/LoadError'
 import { useUrlNumber, useUrlState } from '../../hooks/useUrlState'
-import { errorMessage } from '../visas/visaShared'
+import { LogoExcel } from '../../ui/Logos'
+import { downloadBlob, errorMessage } from '../visas/visaShared'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { pluriel } from '../voyages/voyageShared'
 import { LigneCreateur, type Createur } from '../../ui/Createur'
+import { ImportFournisseurs } from './ImportFournisseurs'
 import { LISTE_TYPES_FOURNISSEUR, TYPES_FOURNISSEUR, typeFournisseurDe, type TypeFournisseur } from './typesFournisseur'
 
 const PER_PAGE = 20
@@ -84,6 +86,8 @@ export default function FournisseursPage() {
   const [type, setType] = useUrlState('type', '')
   const [form, setForm] = useState<{ f: Fournisseur | null } | null>(null)
   const [supprimer, setSupprimer] = useState<Fournisseur | null>(null)
+  const [importer, setImporter] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   const q = useQuery({
     queryKey: ['fournisseurs', 'liste', { page, parPage, search: r.search, type }],
@@ -99,6 +103,16 @@ export default function FournisseursPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['fournisseurs'] }); toast.push({ title: 'Fournisseur supprimé', tone: 'success' }) },
     onError: (x) => toast.push({ title: errorMessage(x, 'Suppression impossible.'), tone: 'error' }),
   })
+
+  // Les fournisseurs affichés (recherche et type compris), en Excel
+  const exporter = async () => {
+    setExporting(true)
+    try {
+      const res = await api.get('/fournisseurs/export', { params: { search: r.search || undefined, type: type || undefined }, responseType: 'blob' })
+      downloadBlob(res.data, `fournisseurs-${new Date().toISOString().slice(0, 10)}.xlsx`)
+      toast.push({ title: 'Fichier Excel téléchargé', tone: 'success' })
+    } catch { toast.push({ title: "L'export n'a pas abouti.", tone: 'error' }) } finally { setExporting(false) }
+  }
 
   const vierge = !q.isLoading && !r.search && !type && rows.length === 0
   const vide = <span className="text-gray-500">—</span>
@@ -167,10 +181,17 @@ export default function FournisseursPage() {
 
       {q.isError ? <LoadError what="les fournisseurs" onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des fournisseurs" n={q.isLoading ? undefined : p.total ?? 0}
-          actions={<BoutonListe principal Icone={Plus} onClick={() => setForm({ f: null })}>Nouveau fournisseur</BoutonListe>}>
+          actions={<>
+            {!vierge && <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exporter} disabled={exporting}>Exporter</BoutonListe>}
+            <BoutonListe Icone={Upload} onClick={() => setImporter(true)}>Importer</BoutonListe>
+            <BoutonListe principal Icone={Plus} onClick={() => setForm({ f: null })}>Nouveau fournisseur</BoutonListe>
+          </>}>
           {vierge ? (
             <VideListe Icone={Truck} titre="Aucun fournisseur pour le moment." texte="Ajoutez les compagnies, assureurs, hôtels et autres à qui vous achetez : ils seront proposés dans les ventes de leur type et dans les dépenses."
-              actions={<BoutonListe principal Icone={Plus} onClick={() => setForm({ f: null })}>Nouveau fournisseur</BoutonListe>} />
+              actions={<>
+                <BoutonListe principal Icone={Plus} onClick={() => setForm({ f: null })}>Nouveau fournisseur</BoutonListe>
+                <BoutonListe Icone={Upload} onClick={() => setImporter(true)}>Importer depuis Excel</BoutonListe>
+              </>} />
           ) : <>
             <BarreListe nbFiltres={type ? 1 : 0} onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
               recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Nom, email ou téléphone" />}
@@ -196,6 +217,9 @@ export default function FournisseursPage() {
       <Modal open={!!form} onClose={() => setForm(null)} title={form?.f ? `Modifier ${form.f.nom}` : 'Nouveau fournisseur'} widthClass="max-w-lg">
         {form?.f?.createur && <div className="mb-4"><LigneCreateur createur={form.f.createur} le={form.f.created_at} verbe="Ajouté" /></div>}
         {form && <FournisseurForm key={form.f?.id ?? 'nouveau'} f={form.f} onDone={() => setForm(null)} onCancel={() => setForm(null)} />}
+      </Modal>
+      <Modal open={importer} onClose={() => setImporter(false)} title="Importer des fournisseurs" widthClass="max-w-lg">
+        {importer && <ImportFournisseurs onClose={() => setImporter(false)} />}
       </Modal>
       <ConfirmDialog
         open={!!supprimer}

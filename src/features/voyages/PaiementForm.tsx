@@ -7,6 +7,7 @@ import { api } from '../../lib/axios'
 import { money } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { errorMessage } from '../visas/visaShared'
+import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
 import { useAvoirClient, useRafraichir, type Inscription } from './voyageShared'
 
 type Props = { id: number; clientId?: number | null; reste: number; onDone: (i: Inscription) => void; onCancel: () => void; onErreur?: () => void }
@@ -30,17 +31,21 @@ export function PaiementForm({ id, clientId, reste, onDone, onCancel, onErreur }
   const avoirEnRoute = mode === 'avoir' && a.chargement
   const max = mode === 'avoir' ? Math.min(reste, avoir) : reste
   const trop = !avoirEnRoute && (montant ?? 0) > max
+  const plusieurs = usePlusieursModes({ max: reste, avoir: a })
+  const aVerser = plusieurs.actif ? plusieurs.total : montant ?? 0
+  const bloque = plusieurs.actif ? plusieurs.total <= 0 || !!plusieurs.erreur : !montant || trop || avoirEnRoute
 
   const m = useMutation({
-    mutationFn: async () => (await api.post(`/inscriptions/${id}/encaisser`, { montant, mode_paiement: mode, reference: reference.trim() || null })).data as Inscription,
-    onSuccess: (i) => { rafraichir(); toast.push({ title: i.reste > 0 ? `${money(montant)} encaissés, reste ${money(i.reste)}` : 'Inscription entièrement payée', tone: 'success' }); onDone(i) },
+    mutationFn: async () => (await api.post(`/inscriptions/${id}/encaisser`, plusieurs.actif ? { modes: plusieurs.corps() } : { montant, mode_paiement: mode, reference: reference.trim() || null })).data as Inscription,
+    onSuccess: (i) => { rafraichir(); toast.push({ title: i.reste > 0 ? `${money(aVerser)} encaissés, reste ${money(i.reste)}` : 'Inscription entièrement payée', tone: 'success' }); onDone(i) },
     onError: (e) => { setErreur(errorMessage(e, "Le paiement n'a pas pu être enregistré.")); onErreur?.() },
   })
   const moitie = Math.round(reste / 2)
 
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); if (!montant || trop || avoirEnRoute || m.isPending) return; setErreur(''); m.mutate() }}>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); if (bloque || m.isPending) return; setErreur(''); m.mutate() }}>
       <div className="space-y-4">
+        {plusieurs.actif ? <PlusieursModes p={plusieurs} /> : <>
         <ChampMontant label="Montant" grand autoFocus value={montant} onChange={setMontant}
           actions={<>
             {reste >= 2 && <ActionLibelle onClick={() => setMontant(Math.min(moitie, max))}>La moitié</ActionLibelle>}
@@ -52,11 +57,13 @@ export function PaiementForm({ id, clientId, reste, onDone, onCancel, onErreur }
           onChange={(v) => { setMode(v); if (v === 'avoir') setPlafonne(false) }}
           aide={avoirEnRoute ? "Recherche de l'avoir du client…"
             : avoir > 0 && mode !== 'avoir' ? <span className="text-emerald-700 dark:text-emerald-300">Ce client a {money(avoir)} d'avoir à utiliser.</span> : undefined} />
+        <LienPlusieursModes p={plusieurs} montant={montant} mode={mode} />
         <Champ label="Référence" Icone={Hash} placeholder="Facultatif" maxLength={100} value={reference} onChange={setReference} />
+        </>}
         <ErreurFormulaire>{erreur}</ErreurFormulaire>
       </div>
-      <PiedFormulaire onAnnuler={onCancel} annuler="Fermer" enCours={m.isPending} desactive={!montant || trop || avoirEnRoute} orange IconeAction={Check}
-        libelle={`Encaisser ${money(montant ?? 0)}`} />
+      <PiedFormulaire onAnnuler={onCancel} annuler="Fermer" enCours={m.isPending} desactive={bloque} orange IconeAction={Check}
+        libelle={`Encaisser ${money(aVerser)}`} />
     </form>
   )
 }

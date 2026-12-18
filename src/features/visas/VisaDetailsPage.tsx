@@ -15,8 +15,9 @@ import StepButton from '@mui/material/StepButton'
 import Stepper from '@mui/material/Stepper'
 import {
   ChevronLeft, Stamp, Pencil, Trash2, FileDown, Globe, Calendar, CalendarCheck, CreditCard,
-  Check, Ban, Users, StickyNote, Clock, RotateCcw,
+  Check, Ban, Users, StickyNote, Clock, RotateCcw, Building2,
 } from '../../ui/icons'
+import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
 import { api } from '../../lib/axios'
 import { money, formatDateShort, formatDateLong, cx } from '../../lib/helpers'
 import { tauxTexte } from '../../lib/tva'
@@ -104,16 +105,18 @@ function Encaissement({ d }: { d: DemandeVisa }) {
   const avoirEnRoute = mode === 'avoir' && a.chargement
   const max = mode === 'avoir' && !a.chargement ? Math.min(reste, a.solde) : reste
   const trop = !avoirEnRoute && montant > max + 0.5
+  const plusieurs = usePlusieursModes({ max: reste, avoir: a })
+  const bloque = plusieurs.actif ? plusieurs.total <= 0 || !!plusieurs.erreur : montant <= 0 || trop || avoirEnRoute
 
   const m = useMutation({
     mutationFn: async () => (await api.post(`/demandes-visa/${d.id}/encaisser`, {
-      montant, mode_paiement: mode, reference: reference.trim() || null, date_paiement: new Date().toISOString().slice(0, 10),
+      ...(plusieurs.actif ? { modes: plusieurs.corps() } : { montant, mode_paiement: mode, reference: reference.trim() || null }), date_paiement: new Date().toISOString().slice(0, 10),
     })).data as DemandeVisa,
     onSuccess: (next) => {
       qc.setQueryData(visaKeys.one(d.id), next)
       qc.invalidateQueries({ queryKey: visaKeys.list })
       rafraichir()
-      setOpen(false); setMontant(0); setReference('')
+      setOpen(false); setMontant(0); setReference(''); plusieurs.fermer()
       toast.push({ title: 'Paiement enregistré', tone: 'success' })
     },
     onError: (err) => toast.push({ title: errorMessage(err, "Le paiement n'a pas pu être enregistré."), tone: 'error' }),
@@ -169,7 +172,8 @@ function Encaissement({ d }: { d: DemandeVisa }) {
 
         {reste > 0 && d.statut !== 'annule' && (open ? (
           <form noValidate className="space-y-4 rounded-xl border border-[#052468]/[0.1] p-3 dark:border-white/[0.1]"
-            onSubmit={(e) => { e.preventDefault(); if (montant > 0 && !trop && !avoirEnRoute && !m.isPending) m.mutate() }}>
+            onSubmit={(e) => { e.preventDefault(); if (!bloque && !m.isPending) m.mutate() }}>
+            {plusieurs.actif ? <PlusieursModes p={plusieurs} /> : <>
             <ChampMontant label="Montant" requis autoFocus zeroVide value={montant} onChange={(v) => setMontant(v ?? 0)}
               actions={<ActionLibelle onClick={() => setMontant(Math.round(max))}>{mode === 'avoir' && max < reste ? "Tout l'avoir" : 'Tout le reste'}</ActionLibelle>}
               erreur={trop && (mode === 'avoir' ? `L'avoir disponible est de ${money(a.solde)}.` : 'Le montant dépasse le reste à payer.')} />
@@ -178,9 +182,11 @@ function Encaissement({ d }: { d: DemandeVisa }) {
                 aide={avoirEnRoute ? "Recherche de l'avoir du client…" : a.solde > 0 && mode !== 'avoir' ? `Ce client a ${money(a.solde)} d'avoir à utiliser.` : undefined} />
               <Champ label="Référence" placeholder="Facultatif" value={reference} onChange={setReference} />
             </div>
+            <LienPlusieursModes p={plusieurs} montant={montant} mode={mode} />
+            </>}
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outlined" onClick={() => setOpen(false)} disabled={m.isPending} sx={{ minHeight: 42 }}>Annuler</Button>
-              <Button type="submit" variant="contained" color="primary" disabled={m.isPending || montant <= 0 || trop || avoirEnRoute} sx={{ minHeight: 42 }}
+              <Button variant="outlined" onClick={() => { setOpen(false); plusieurs.fermer() }} disabled={m.isPending} sx={{ minHeight: 42 }}>Annuler</Button>
+              <Button type="submit" variant="contained" color="primary" disabled={m.isPending || bloque} sx={{ minHeight: 42 }}
                 startIcon={m.isPending ? <CircularProgress size={16} color="inherit" /> : <Check size={18} />}>
                 Enregistrer
               </Button>
@@ -342,6 +348,7 @@ export default function VisaDetailsPage() {
               <Info Icone={Calendar} label="Départ" valeur={d.date_voyage ? formatDateLong(d.date_voyage) : null} />
               <Info Icone={CalendarCheck} label="Retour" valeur={d.date_retour ? formatDateLong(d.date_retour) : null} />
               {d.duree_sejour && <Info Icone={Clock} label="Séjour" valeur={d.duree_sejour} />}
+              {d.fournisseur_nom && <Info Icone={Building2} label="Fournisseur (interne)" valeur={d.fournisseur_nom} />}
               {d.notes && <Info Icone={StickyNote} label="Notes" valeur={<span className="whitespace-pre-line">{d.notes}</span>} />}
             </InfosFiche>
           </SectionFiche>

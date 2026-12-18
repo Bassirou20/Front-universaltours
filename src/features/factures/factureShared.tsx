@@ -13,8 +13,10 @@ import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
 import { errorMessage } from '../visas/visaShared'
 import { auj, modeLabel, MODES, ouvrirPdf, useAvoirClient } from '../voyages/voyageShared'
 import { Etat as EtatListe, type TonEtat } from '../../ui/Liste'
+import { LogoMode } from '../../ui/Logos'
 import type { Createur } from '../../ui/Createur'
 import type { Echeance, ResumeEcheancier } from './echeancier'
+import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from './PlusieursModes'
 
 export type Etat = 'impayee' | 'partielle' | 'payee' | 'annulee' | 'brouillon'
 export type FactureLigne = {
@@ -46,7 +48,11 @@ export type PaiementLigne = {
   user?: { prenom: string | null; nom: string } | null; facture?: { id: number; numero: string } | null
   /** Paiement réparti sur les achats d'un dossier : un seul versement, plusieurs parts. */
   lot?: string | null; parts?: number; telephone?: string | null
+  /** Versement réglé en plusieurs modes : une ligne par mode, un seul reçu pour le total. */
+  versement?: string | null; versement_total?: number; versement_modes?: number
 }
+/** « sur 450 000 XOF en 2 modes », pour relier les lignes d'un même versement. */
+export const mentionVersement = (p: Pick<PaiementLigne, 'versement_total' | 'versement_modes'>) => p.versement_total ? `sur ${money(p.versement_total)} en ${p.versement_modes} modes` : ''
 /** Ce qu'il faut savoir d'une facture pour encaisser. */
 export type AEncaisser = Pick<FactureLigne, 'id' | 'numero' | 'reste' | 'client'>
 
@@ -71,7 +77,7 @@ export function useRafraichirArgent() {
   const qc = useQueryClient()
   return () => {
     for (const k of ['factures', 'factures-light', 'paiements', 'clients', 'client-resume', 'client-reservations', 'client-solde-avoir', 'reservations', 'reservation',
-      'demandes-visa', 'demande-visa', 'inscriptions', 'departs', 'voyages', 'avoirs', 'avoir-detail', 'depenses', 'dashboard', 'notifications', 'dossiers', 'rappels']) qc.invalidateQueries({ queryKey: [k] })
+      'demandes-visa', 'demande-visa', 'inscriptions', 'departs', 'voyages', 'avoirs', 'avoir-detail', 'depenses', 'dashboard', 'notifications', 'dossiers', 'rappels', 'rapports']) qc.invalidateQueries({ queryKey: [k] })
   }
 }
 
@@ -108,7 +114,10 @@ export function MessageFacture({ facture, modele, paiement, onClose }: {
   )
 }
 
-/** Encaisser en une étape : le reste est déjà rempli, on choisit le mode et on valide. */
+/**
+ * Encaisser en une étape : le reste est déjà rempli, on choisit le mode et on valide.
+ * Le client paie une partie par avoir, une en espèces, une par Wave ? Plusieurs modes, un seul reçu.
+ */
 export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'especes' }: { facture: AEncaisser; onDone: () => void; onCancel: () => void; modeInitial?: string }) {
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
@@ -130,19 +139,28 @@ export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'espece
   const [attente, setAttente] = useState(false)
   const [plus, setPlus] = useState(false)
   const [erreur, setErreur] = useState('')
-  const [fait, setFait] = useState<{ id: number; montant: number; mode: string; reste: number; attente: boolean } | null>(null)
+  const [fait, setFait] = useState<{ id: number; montant: number; modes: { mode: string; montant: number; attente: boolean }[]; reste: number; attente: boolean } | null>(null)
+  const plusieurs = usePlusieursModes({ max: facture.reste, avoir: a })
   const [prevenir, setPrevenir] = useState(false)
   const max = mode === 'avoir' ? Math.min(facture.reste, avoir) : facture.reste
   const trop = !avoirEnRoute && (montant ?? 0) > max + 0.5
+  const bloque = plusieurs.actif ? plusieurs.total <= 0 || !!plusieurs.erreur : !montant || trop || avoirEnRoute
+  const aVerser = plusieurs.actif ? plusieurs.total : montant ?? 0
 
   const m = useMutation({
     mutationFn: async () => (await api.post(`/factures/${facture.id}/paiements`, {
-      montant, mode_paiement: mode, date_paiement: date || null, reference: reference.trim() || null, notes: notes.trim() || null, statut: attente ? 'en_attente' : 'recu',
+      date_paiement: date || null, notes: notes.trim() || null,
+      ...(plusieurs.actif ? { modes: plusieurs.corps() } : { montant, mode_paiement: mode, reference: reference.trim() || null, statut: attente ? 'en_attente' : 'recu' }),
     })).data,
     onSuccess: (d) => {
+      const modes = plusieurs.actif
+        ? plusieurs.corps().map((x) => ({ mode: x.mode_paiement, montant: x.montant, attente: x.statut === 'en_attente' }))
+        : [{ mode, montant: montant ?? 0, attente }]
+      const recus = modes.filter((x) => !x.attente)
+      const total = (recus.length ? recus : modes).reduce((s, x) => s + x.montant, 0)
       rafraichir()
-      toast.push({ title: attente ? 'Paiement noté en attente' : `${money(montant)} encaissés`, tone: 'success' })
-      setFait({ id: d.paiement.id, montant: Number(d.paiement.montant), mode, reste: Number(d.remaining), attente })
+      toast.push({ title: recus.length ? `${money(total)} encaissés` : 'Paiement noté en attente', tone: 'success' })
+      setFait({ id: d.paiement.id, montant: total, modes, reste: Number(d.remaining), attente: !recus.length })
     },
     onError: (e) => setErreur(errorMessage(e, "Le paiement n'a pas pu être enregistré.")),
   })
@@ -155,7 +173,17 @@ export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'espece
             <CheckCircle2 size={30} />
           </span>
           <p className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">{money(fait.montant)}</p>
-          <p className="text-sm text-gray-600 dark:text-gray-300">{facture.client?.nom ?? facture.numero}, {modeLabel(fait.mode)}</p>
+          <p className="text-sm text-gray-600 dark:text-gray-300">{facture.client?.nom ?? facture.numero}{fait.modes.length === 1 ? `, ${modeLabel(fait.modes[0].mode)}` : ''}</p>
+          {fait.modes.length > 1 && (
+            <ul className="my-2 w-full max-w-xs space-y-1 text-left text-sm">
+              {fait.modes.map((x, i) => (
+                <li key={i} className="flex items-center justify-between gap-3">
+                  <span className="inline-flex min-w-0 items-center gap-2 text-gray-600 dark:text-gray-300"><LogoMode mode={x.mode} taille={18} />{modeLabel(x.mode)}{x.attente && !fait.attente ? ', à confirmer' : ''}</span>
+                  <span className={cx('shrink-0 font-semibold tabular-nums', x.attente ? 'text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-gray-100')}>{money(x.montant)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           <p className={cx('text-sm font-semibold', fait.reste > 0.5 ? 'text-[var(--ut-orange-texte)] dark:text-[#fdba74]' : 'text-emerald-700 dark:text-emerald-300')}>{fait.attente ? 'À confirmer quand l\'argent arrive' : fait.reste > 0.5 ? `Reste ${money(fait.reste)}` : 'Facture soldée'}</p>
         </div>
         <PiedFenetre>
@@ -168,12 +196,13 @@ export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'espece
     )
   }
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); if (!montant || trop || avoirEnRoute || m.isPending) return; setErreur(''); m.mutate() }}>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); if (bloque || m.isPending) return; setErreur(''); m.mutate() }}>
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F3F6FB] px-4 py-3 dark:bg-[#151f35]">
           <span className="min-w-0 text-sm text-gray-600 dark:text-gray-300"><span className="font-semibold text-gray-900 dark:text-gray-100">{facture.client?.nom ?? 'Facture'}</span>, {facture.numero}</span>
           <span className="text-sm text-gray-600 dark:text-gray-300">Reste <strong className="tabular-nums text-[var(--ut-orange-texte)] dark:text-[#fdba74]">{money(facture.reste)}</strong></span>
         </div>
+        {plusieurs.actif ? <PlusieursModes p={plusieurs} avecAttente /> : <>
         <ChampMontant label="Montant" grand autoFocus value={montant} onChange={setMontant}
           actions={<>
             {facture.reste >= 2 && <ActionLibelle onClick={() => setMontant(Math.min(Math.round(facture.reste / 2), max))}>La moitié</ActionLibelle>}
@@ -185,20 +214,22 @@ export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'espece
           onChange={(v) => { setMode(v); if (v === 'avoir') { setAttente(false); setPlafonne(false) } }}
           aide={avoirEnRoute ? "Recherche de l'avoir du client…"
             : avoir > 0 && mode !== 'avoir' ? <span className="text-emerald-700 dark:text-emerald-300">Ce client a {money(avoir)} d'avoir à utiliser.</span> : undefined} />
-        <Depliant label="Date, référence et note" ouvert={plus} onBasculer={() => setPlus(!plus)}>
+        <LienPlusieursModes p={plusieurs} montant={montant} mode={mode} />
+        </>}
+        <Depliant label={plusieurs.actif ? 'Date et note' : 'Date, référence et note'} ouvert={plus} onBasculer={() => setPlus(!plus)}>
           <div className="space-y-3">
             <GrilleChamps>
               <Champ label="Reçu le" type="date" max={auj()} value={date} onChange={setDate} />
-              <Champ label="Référence" Icone={Hash} maxLength={100} placeholder="N° de transaction, chèque…" value={reference} onChange={setReference} />
-              <Champ className="sm:col-span-2" label="Note interne" Icone={StickyNote} maxLength={500} value={notes} onChange={setNotes} />
+              {!plusieurs.actif && <Champ label="Référence" Icone={Hash} maxLength={100} placeholder="N° de transaction, chèque…" value={reference} onChange={setReference} />}
+              <Champ className={plusieurs.actif ? undefined : 'sm:col-span-2'} label="Note interne" Icone={StickyNote} maxLength={500} value={notes} onChange={setNotes} />
             </GrilleChamps>
-            {mode !== 'avoir' && <CaseACocher label="Pas encore arrivé" aide="Virement ou chèque en attente : à confirmer quand l'argent arrive." checked={attente} onChange={setAttente} />}
+            {mode !== 'avoir' && !plusieurs.actif && <CaseACocher label="Pas encore arrivé" aide="Virement ou chèque en attente : à confirmer quand l'argent arrive." checked={attente} onChange={setAttente} />}
           </div>
         </Depliant>
         <ErreurFormulaire>{erreur}</ErreurFormulaire>
       </div>
-      <PiedFormulaire onAnnuler={onCancel} enCours={m.isPending} desactive={!montant || trop || avoirEnRoute} orange IconeAction={Check}
-        libelle={attente ? 'Noter en attente' : `Encaisser ${money(montant ?? 0)}`} />
+      <PiedFormulaire onAnnuler={onCancel} enCours={m.isPending} desactive={bloque} orange IconeAction={Check}
+        libelle={(plusieurs.actif ? aVerser > 0 && plusieurs.lignes.every((x) => x.attente || !x.montant) : attente) ? 'Noter en attente' : `Encaisser ${money(aVerser)}`} />
     </form>
   )
 }

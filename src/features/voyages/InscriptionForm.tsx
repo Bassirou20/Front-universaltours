@@ -11,6 +11,7 @@ import { api } from '../../lib/axios'
 import { money, normalizeList } from '../../lib/helpers'
 import { errorMessage } from '../visas/visaShared'
 import { ClientPicker, type ClientSel, type NewClient } from '../visas/ClientPicker'
+import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
 import { auj, dateFr, pluriel, Quantite, useRafraichir, useAvoirClient, vk, type Depart, type DepartDetail, type Inscription, type Voyage } from './voyageShared'
 
 type Props = { departId?: number; voyageId?: number; choixInitial?: number; client?: ClientSel | null; onDone: (i: Inscription) => void; onCancel: () => void }
@@ -64,6 +65,9 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
   const quantites = (tarifs ?? []).reduce((s, t) => s + (q[t.id] ?? 0), 0)
   const brut = (tarifs ?? []).reduce((s, t) => s + (q[t.id] ?? 0) * t.prix, 0)
   const total = Math.max(0, brut - (remise ?? 0))
+  const plusieurs = usePlusieursModes({ max: total, avoir: avoirClient })
+  const verse = plusieurs.actif ? plusieurs.total : acompte ?? 0
+  const oublierAvoir = () => { if (mode === 'avoir') setMode('especes'); if (plusieurs.lignes.some((x) => x.mode === 'avoir')) plusieurs.fermer() }
   const attente = complet || (d?.restantes !== null && d?.restantes !== undefined && personnes > d.restantes)
 
   const m = useMutation({
@@ -83,7 +87,7 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
         depart_id: dep, client_id: clientId, cle: cle.current, liste_attente: attente,
         lignes: Object.entries(q).filter(([, n]) => n > 0).map(([tarif_id, quantite]) => ({ tarif_id: Number(tarif_id), quantite })),
         remise: remise ?? 0, notes: notes.trim() || null,
-        ...(acompte && !attente ? { acompte: { montant: acompte, mode_paiement: mode } } : {}),
+        ...(verse > 0 && !attente ? { acompte: plusieurs.actif ? { modes: plusieurs.corps() } : { montant: acompte, mode_paiement: mode } } : {}),
       })).data as Inscription
     },
     onSuccess: (i) => {
@@ -104,9 +108,10 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
     if (choix === AUTRE && (!voyageAutre || !dateAutre)) return setErreur('Choisissez le voyage et la date.')
     if (!quantites) return setErreur('Ajoutez au moins une personne.')
     if ((remise ?? 0) > brut) return setErreur('La remise dépasse le prix.')
-    if ((acompte ?? 0) > total) return setErreur("L'acompte dépasse le montant à payer.")
-    if (acompte && mode === 'avoir' && avoirClient.chargement) return setErreur("L'avoir du client est en cours de vérification.")
-    if (acompte && mode === 'avoir' && acompte > avoir) return setErreur(`L'avoir disponible est de ${money(avoir)}.`)
+    if (plusieurs.actif && plusieurs.erreur && !attente) return setErreur(plusieurs.erreur)
+    if (verse > total) return setErreur("L'acompte dépasse le montant à payer.")
+    if (!plusieurs.actif && acompte && mode === 'avoir' && avoirClient.chargement) return setErreur("L'avoir du client est en cours de vérification.")
+    if (!plusieurs.actif && acompte && mode === 'avoir' && acompte > avoir) return setErreur(`L'avoir disponible est de ${money(avoir)}.`)
     setErreur('')
     m.mutate()
   }
@@ -115,7 +120,7 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
   return (
     <form onSubmit={valider} noValidate>
       <div className="space-y-5">
-        <ClientPicker value={client} newClient={nouveau} onSelect={(c) => { setClient(c); if (mode === 'avoir') setMode('especes') }} onNewClient={(c) => { clientCree.current = null; setNouveau(c) }} autoFocus={!clientInitial} />
+        <ClientPicker value={client} newClient={nouveau} onSelect={(c) => { setClient(c); oublierAvoir() }} onNewClient={(c) => { clientCree.current = null; setNouveau(c); oublierAvoir() }} autoFocus={!clientInitial} />
 
         {departId ? (
           <div className="flex items-center gap-3 rounded-xl bg-[#F3F6FB] px-4 py-3 dark:bg-[#151f35]">
@@ -164,15 +169,16 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
           <Alert severity="warning" sx={{ borderRadius: '10px' }}>Pas assez de places sur ce départ. Le client sera mis en liste d'attente, sans facture ni paiement.</Alert>
         )}
 
-        {tarifs && !attente && (
+        {tarifs && !attente && (plusieurs.actif ? <PlusieursModes p={plusieurs} /> : (
           <GrilleChamps>
             <ChampMontant label="Acompte reçu" placeholder="Facultatif" value={acompte} onChange={setAcompte}
               actions={total > 0 && acompte !== total ? <ActionLibelle onClick={() => setAcompte(mode === 'avoir' ? Math.min(total, avoir) : total)}>Tout payer</ActionLibelle> : undefined} />
             <ChampListe label="Mode de paiement" Icone={Wallet} value={mode} onChange={setMode} disabled={!acompte}
               options={avoirClient.options}
               aide={avoir > 0 && mode !== 'avoir' ? <span className="text-emerald-700 dark:text-emerald-300">Ce client a {money(avoir)} d'avoir.</span> : undefined} />
+            {total > 0 && <div className="-mt-2 sm:col-span-2"><LienPlusieursModes p={plusieurs} montant={acompte} mode={mode} /></div>}
           </GrilleChamps>
-        )}
+        ))}
         <Depliant label="Remise et note" ouvert={ouvertRemise} onBasculer={() => setOuvertRemise(!ouvertRemise)}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
             <ChampMontant label="Remise" value={remise} onChange={setRemise} zeroVide />
@@ -185,7 +191,7 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
         gauche={(
           <div>
             <div className="text-xl font-bold tabular-nums text-gray-900 dark:text-gray-100">{money(total)}</div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">{pluriel(personnes, 'place')}{acompte && !attente ? `, reste ${money(Math.max(0, total - acompte))}` : ''}</div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">{pluriel(personnes, 'place')}{verse > 0 && !attente ? `, reste ${money(Math.max(0, total - verse))}` : ''}</div>
           </div>
         )} />
     </form>
