@@ -15,7 +15,6 @@ import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { EnteteFiche, menuFiche, SectionFiche } from '../../ui/Fiche'
 import { Etat } from '../../ui/Liste'
-import { errorMessage } from '../visas/visaShared'
 import { carte, Categorie, dateFr, delai, DepartBadge, Places, useRafraichir, useRetour, vk, type Depart, type Voyage } from './voyageShared'
 import { VoyageForm } from './VoyageForm'
 import { DepartForm } from './DepartForm'
@@ -23,6 +22,7 @@ import { InscriptionModal } from './InscriptionModal'
 import { AnnonceModal } from './AnnonceModal'
 import { AffichesSection } from './affiches'
 import { nomMembre } from '../../ui/Createur'
+import { toastErreur } from '../../lib/erreurs'
 
 const CONTENUS = [
   { titre: 'Ce qui est inclus', cle: 'inclus', Icone: CheckCircle2 },
@@ -46,12 +46,12 @@ export default function VoyageDetailsPage() {
   const m = useMutation({
     mutationFn: async (a: 'supprimer' | 'actif') => (a === 'supprimer' ? api.delete(`/voyages/${id}`) : api.put(`/voyages/${id}`, { actif: !v!.actif })),
     onSuccess: (_, a) => { rafraichir(); toast.push({ title: a === 'supprimer' ? 'Voyage supprimé' : v!.actif ? 'Voyage retiré de la vente' : 'Voyage remis en vente', tone: 'success' }); if (a === 'supprimer') navigate('/voyages') },
-    onError: (e) => toast.push({ title: errorMessage(e, "L'action a échoué."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le voyage n'a pas pu être modifié", e)),
   })
 
   if (q.isError) return (q.error as any)?.response?.status === 404
     ? <div className={cx(carte, 'p-10 text-center text-sm text-gray-600 dark:text-gray-300')}>Ce voyage n'existe plus. <button className="font-semibold underline" onClick={() => navigate('/voyages')}>Retour aux voyages</button></div>
-    : <LoadError what="ce voyage" onRetry={() => q.refetch()} />
+    : <LoadError what="ce voyage" erreur={q.error} onRetry={() => q.refetch()} />
   if (!v) return <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />)}</div>
 
   const aVenir = (v.departs ?? []).filter((d) => !d.passe && d.statut !== 'annule')

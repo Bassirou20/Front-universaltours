@@ -6,6 +6,7 @@ import { CheckCircle2, KeyRound, Mail, Send } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { Champ, ErreurFormulaire } from '../../ui/Champs'
 import { CadreAuth, TitreAuth } from './CadreAuth'
+import { phraseErreur } from '../../lib/erreurs'
 
 const emailValide = (v: string) => /^\S+@\S+\.\S+$/.test(v)
 
@@ -27,7 +28,7 @@ export default function ForgotPasswordPage() {
       await api.post('/password/forget', { email: email.trim() })
       setEnvoye(email.trim())
     } catch (err: any) {
-      setErreur(err?.response?.data?.message || "La demande n'a pas pu être envoyée. Réessayez dans un instant.")
+      setErreur(phraseErreur(err, "La demande n'a pas pu être envoyée."))
     } finally {
       setEnvoi(false)
     }

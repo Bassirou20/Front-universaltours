@@ -10,10 +10,11 @@ import { cx, money, normalizePaged, useDebouncedValue } from '../../lib/helpers'
 import { LoadError } from '../../ui/LoadError'
 import { Pagination } from '../../ui/Pagination'
 import { useToast } from '../../ui/Toasts'
-import { errorMessage, fullName } from '../visas/visaShared'
+import { fullName } from '../visas/visaShared'
 import { Recherche } from '../voyages/VoyagesPage'
 import { pluriel } from '../voyages/voyageShared'
 import { jour, useRafraichirArgent, type FactureLigne } from './factureShared'
+import { toastErreur } from '../../lib/erreurs'
 
 type Ligne = { id: number; reference: string; montant_total: string; created_at: string; client: { nom: string; prenom: string | null } | null }
 export const useNonFacturees = (search = '', page = 1, perPage = 1) => useQuery({
@@ -33,13 +34,13 @@ export function NonFacturees({ onFacture, onClose }: { onFacture: (f: FactureLig
   const m = useMutation({
     mutationFn: async (id: number) => (await api.post('/factures', { reservation_id: id })).data as FactureLigne,
     onSuccess: (f) => { rafraichir(); toast.push({ title: `Facture ${f.numero} créée`, tone: 'success' }); onFacture(f) },
-    onError: (e) => toast.push({ title: errorMessage(e, "La facture n'a pas pu être créée."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La facture n'a pas pu être créée", e)),
   })
   return (
     <div className="space-y-3">
       <p className="text-sm text-gray-600 dark:text-gray-300">Ces réservations sont confirmées mais n'ont pas de facture : elles ne comptent pas dans votre reste à encaisser. Créez la facture de celles que le client doit payer.</p>
       <Recherche value={saisie} onChange={(s) => { setSaisie(s); setPage(1) }} placeholder="Client ou référence" />
-      {q.isError ? <LoadError what="les réservations" onRetry={() => q.refetch()} /> : q.isLoading ? <p className="py-6 text-center text-sm text-gray-500">Chargement…</p> : rows.length === 0 ? (
+      {q.isError ? <LoadError what="les réservations" erreur={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <p className="py-6 text-center text-sm text-gray-500">Chargement…</p> : rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-gray-600 dark:text-gray-300"><CheckCircle2 size={22} className="mx-auto mb-2 text-emerald-600" />{saisie ? 'Aucune réservation ne correspond.' : 'Toutes vos réservations confirmées sont facturées.'}</p>
       ) : (
         <>

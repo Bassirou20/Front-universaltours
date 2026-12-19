@@ -7,6 +7,7 @@ import { useToast } from '../../ui/Toasts'
 import { Modal } from '../../ui/Modal'
 import { Champ, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { User, Mail, Phone, Building2, MessageSquare, Send, CheckCircle2 } from '../../ui/icons'
+import { toastErreur } from '../../lib/erreurs'
 
 type Form = {
   nom: string
@@ -74,10 +75,7 @@ export default function AccessRequestModal({
     },
     onError: (err: any) => {
       const status = err?.response?.status
-      const msg = err?.response?.data?.message
-      if (status === 429) {
-        toast.push({ title: msg || 'Trop de demandes envoyées. Réessayez dans quelques minutes.', tone: 'error' })
-      } else if (status === 422) {
+      if (status === 422) {
         // Erreurs de validation
         const apiErrors = err?.response?.data?.errors as Record<string, string[]> | undefined
         if (apiErrors) {
@@ -87,9 +85,9 @@ export default function AccessRequestModal({
           }
           setErrors(fieldErrors)
         }
-        toast.push({ title: 'Certains champs sont à corriger.', tone: 'error' })
+        toast.push(toastErreur("Votre demande n'est pas encore partie", err))
       } else {
-        toast.push({ title: msg || "La demande n'est pas partie. Vérifiez votre connexion et réessayez.", tone: 'error' })
+        toast.push(toastErreur("Votre demande n'est pas partie", err))
       }
     },
   })

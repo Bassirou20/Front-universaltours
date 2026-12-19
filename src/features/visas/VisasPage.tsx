@@ -17,9 +17,10 @@ import { useToast } from '../../ui/Toasts'
 import { DemandeVisaForm } from './DemandeVisaForm'
 import { useSaveDemandeVisa, visaKeys } from './visaApi'
 import {
-  STATUTS, EtapeVisa, fullName, typeVisaLabel, errorMessage,
+  STATUTS, EtapeVisa, fullName, typeVisaLabel, 
   type DemandeVisa, type Demandeur, type VisaStatut,
 } from './visaShared'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 15
 
@@ -241,7 +242,7 @@ export default function VisasPage() {
                 <option value="depart">Départ le plus proche</option>
               </ChampChoix>
             )} />
-          {q.isError ? <LoadError what="les demandes de visa" onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
+          {q.isError ? <LoadError what="les demandes de visa" erreur={q.error} onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
             <VideListe Icone={Stamp} titre="Aucune demande ne correspond." texte="Essayez un autre mot, ou retirez des filtres."
               actions={<BoutonListe onClick={resetFilters}>Effacer les filtres</BoutonListe>} />
           ) : (
@@ -263,7 +264,7 @@ export default function VisasPage() {
               toast.push({ title: `Demande ${demande.reference} créée — complétez passeports et pièces sur la fiche`, tone: 'success' })
               navigate(`/visas/${demande.id}`)
             },
-            onError: (err) => toast.push({ title: errorMessage(err, "La demande n'a pas pu être enregistrée."), tone: 'error' }),
+            onError: (err) => toast.push(toastErreur("La demande n'a pas pu être enregistrée", err)),
           })}
         />
       </Modal>

@@ -15,10 +15,10 @@ import { Modal } from '../../ui/Modal'
 import { SectionFiche } from '../../ui/Fiche'
 import { Etat } from '../../ui/Liste'
 import { useToast } from '../../ui/Toasts'
-import { errorMessage } from '../visas/visaShared'
 import { BonForm, PrestationForm, StatutForm } from './PrestationForm'
 import { actives, CATEGORIES_PRESTATION, joursOption, parFournisseur, STATUTS, statutDe, type Prestation } from './prestationShared'
 import { auj, dateFr, ouvrirPdf, pluriel, useRafraichir, type DepartDetail } from './voyageShared'
+import { toastErreur } from '../../lib/erreurs'
 
 type Fenetre = { type: 'ajouter' } | { type: 'modifier' | 'bon' | 'supprimer'; p: Prestation } | { type: 'statut'; ps: Prestation[]; titre: string } | null
 
@@ -36,7 +36,7 @@ function Ligne({ p, modifiable, onFenetre }: { p: Prestation; modifiable: boolea
   const j = joursOption(p, auj())
   const presse = j !== null && j <= 3
   const bon = () => (p.bon_numero
-    ? ouvrirPdf(`/prestations/${p.id}/bon`).catch(() => toast.push({ title: "Le bon d'échange n'a pas pu être ouvert.", tone: 'error' }))
+    ? ouvrirPdf(`/prestations/${p.id}/bon`).catch((e) => toast.push(toastErreur("Le bon d'échange n'a pas pu être ouvert", e)))
     : onFenetre({ type: 'bon', p }))
   return (
     <li className="flex items-start gap-3 px-4 py-3">
@@ -85,12 +85,12 @@ export function PrestationsOnglet({ d }: { d: DepartDetail }) {
   const reprendre = useMutation({
     mutationFn: async (source: 'couts' | 'precedent') => (await api.post(`/departs/${d.id}/prestations/reprendre`, { source })).data as { ajoutees: number },
     onSuccess: (r) => { rafraichir(); toast.push({ title: r.ajoutees ? `${pluriel(r.ajoutees, 'prestation')} à réserver` : 'Rien à reprendre', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, 'La reprise a échoué.'), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Les prestations n'ont pas pu être reprises", e)),
   })
   const supprimer = useMutation({
     mutationFn: async (p: Prestation) => api.delete(`/prestations/${p.id}`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Prestation retirée', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "La prestation n'a pas pu être retirée."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La prestation n'a pas pu être retirée", e)),
   })
   const charge = reprendre.isPending ? <CircularProgress size={16} color="inherit" /> : undefined
   const boutonCouts = (

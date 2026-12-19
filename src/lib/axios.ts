@@ -5,14 +5,26 @@ import axios from "axios"
 export const API_BASE =
   (import.meta as any).env.VITE_API_BASE_URL || ((import.meta as any).env.DEV ? "http://127.0.0.1:8000/api" : "/api")
 
+declare module "axios" {
+  interface AxiosRequestConfig {
+    /** Demande faite avec le seul cookie de connexion, sans le jeton gardé dans le navigateur. */
+    sansJeton?: boolean
+  }
+}
+
 export const api = axios.create({
   baseURL: API_BASE,
+  // La connexion voyage dans un cookie que le JavaScript ne peut pas lire (hironda.com → api.hironda.com)
+  withCredentials: true,
 })
 
 const STORAGE_KEY = "ut_auth"
 
+// Adresses où un refus (401) se dit dans la page : mauvais mot de passe, compte Google refusé…
+const SANS_RENVOI = ["/login", "/login/double", "/auth/google", "/signup", "/signup/google"]
+
+/** Jeton gardé dans le navigateur : seulement quand le cookie protégé n'est pas possible (ancienne adresse, essais). */
 function readToken(): string | null {
-  // Source de vérité = ut_auth (JSON)
   const raw = localStorage.getItem(STORAGE_KEY)
   if (raw) {
     try {
@@ -63,7 +75,9 @@ const PLAN_ERROR_CODES = ["feature_not_in_plan", "user_limit_reached"]
 // Intercepteur pour mettre le Bearer (+ X-Agency-Id en mode impersonate)
 api.interceptors.request.use((config) => {
   config.headers = config.headers ?? {}
-  const token = readToken()
+  // Réservé à ce site : un autre site ne peut pas envoyer cet en-tête, donc pas se servir du cookie
+  if (navigator.cookieEnabled) (config.headers as any)["X-Hironda"] = "1"
+  const token = config.sansJeton ? null : readToken()
   if (token) {
     ;(config.headers as any).Authorization = `Bearer ${token}`
   }
@@ -77,19 +91,27 @@ api.interceptors.request.use((config) => {
 // 401 -> logout + redirection login ; 403 « formule » -> event ut:plan-error
 api.interceptors.response.use(
   (r) => r,
-  (err) => {
+  async (err) => {
     const status = err?.response?.status
+    // Un PDF ou un Excel refusé arrive sous forme de fichier : on y lit la raison
+    if (err?.response?.data instanceof Blob && err.response.data.type.includes('json')) {
+      try { err.response.data = JSON.parse(await err.response.data.text()) } catch { /* illisible : le statut suffit */ }
+    }
     if (status === 401) {
+      if (err.config?.sansJeton || SANS_RENVOI.includes(err.config?.url)) return Promise.reject(err)
       localStorage.removeItem(STORAGE_KEY)
       localStorage.removeItem("auth_token") // nettoyage legacy
       setImpersonatedAgency(null)
-      delete (api.defaults.headers.common as any).Authorization
       location.href = "/login"
     } else if (status === 403) {
       const data = err.response?.data
       if (data?.code === 'trial_expired' || data?.code === 'subscription_expired') {
         // Accès échu : AppNotices recharge l'agence et affiche le bandeau bloquant.
         window.dispatchEvent(new CustomEvent('ut:trial-expired', { detail: { code: data.code } }))
+      }
+      if (data?.code === 'mot_de_passe_provisoire' && location.pathname !== '/profile') {
+        // Mot de passe remis par un responsable : à remplacer avant d'ouvrir les données
+        location.href = '/profile?force_pwd=1'
       }
       if (data?.code === 'email_not_verified') {
         // Enregistrement refusé faute d'email confirmé : AppNotices l'explique.

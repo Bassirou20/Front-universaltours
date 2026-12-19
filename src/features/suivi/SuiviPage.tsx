@@ -240,7 +240,7 @@ function Justificatif({ token, reste, maj, bloque }: { token: string; reste: num
       return (await http.post(`/suivi/${token}/justificatifs`, fd)).data as Suivi
     },
     onSuccess: (n) => { maj(n); setOuvert(false); setFichier(null); setMontant(''); setErreur(null) },
-    onError: (e) => setErreur(messageErreur(e, "L'envoi a échoué. Vérifiez votre connexion et réessayez.")),
+    onError: (e) => setErreur(messageErreur(e, "Votre reçu n'a pas pu être envoyé.")),
   })
 
   if (!ouvert) {
@@ -306,7 +306,7 @@ function Pieces({ p, visaId, peutEnvoyer, token, maj, bloque, imbrique }: {
       return (await http.post(`/suivi/${token}/pieces`, fd)).data as Suivi
     },
     onSuccess: maj,
-    onError: (e, { c }) => setErreur({ cle: cleDe(c), texte: messageErreur(e, "L'envoi a échoué. Réessayez.") }),
+    onError: (e, { c }) => setErreur({ cle: cleDe(c), texte: messageErreur(e, "Votre document n'a pas pu être envoyé.") }),
     onSettled: () => setCible(null),
   })
 

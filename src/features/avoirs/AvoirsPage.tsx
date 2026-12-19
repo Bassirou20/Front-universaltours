@@ -27,6 +27,7 @@ import { auj, pluriel, SkeletonListe, useAvoirClient } from '../voyages/voyageSh
 import { EncaisserForm, jour, useRafraichirArgent, type FactureLigne } from '../factures/factureShared'
 import { AnnulerAvoirModal, AvoirDetailModal, AvoirEditModal, RemboursementModal, envoyerWhatsApp, estAnnulable, estRemboursement, ouvrirRecu, type AvoirLigne } from './AvoirActions'
 import { LogoExcel } from '../../ui/Logos'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 15
 type Client = NonNullable<AvoirLigne['client']>
@@ -162,7 +163,7 @@ export default function AvoirsPage() {
   const rows = (p.items ?? []) as AvoirLigne[]
   const actif = !!(r.search || type || clientId)
 
-  const err = (m: string) => toast.push({ title: m, tone: 'error' })
+  const err = toast.push
   const historique = (a: AvoirLigne) => { setClientId(String(a.client_id)); setClientLabel(fullName(a.client) || ''); setPage(1) }
   const ouvrirRendre = async (a: AvoirLigne) => {
     if (!a.client) return
@@ -170,7 +171,7 @@ export default function AvoirsPage() {
       const solde = Number((await api.get(`/clients/${a.client_id}/solde-avoir`)).data?.solde ?? 0)
       if (solde <= 0) return toast.push({ title: `${fullName(a.client)} n'a plus d'avoir à rendre.`, tone: 'info' })
       setRendre({ client: a.client, solde })
-    } catch { err('Solde indisponible.') }
+    } catch (e) { err(toastErreur("Le solde de l'avoir n'a pas pu être vérifié", e)) }
   }
 
   const exporter = async () => {
@@ -183,7 +184,7 @@ export default function AvoirsPage() {
       const csv = String.fromCharCode(0xFEFF) + [['Date', 'Client', 'Mouvement', 'Montant', 'Solde après', 'Référence', 'Notes', 'Annulation'].join(';'), ...lignes].join('\r\n')
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }))
       const lien = document.createElement('a'); lien.href = url; lien.download = `avoirs-${auj()}.csv`; lien.click(); URL.revokeObjectURL(url)
-    } catch { err("L'export n'a pas abouti.") } finally { setExporting(false) }
+    } catch (e) { err(toastErreur("Le fichier des avoirs n'a pas pu être préparé", e)) } finally { setExporting(false) }
   }
 
   const s = stats.data
@@ -247,7 +248,7 @@ export default function AvoirsPage() {
         ]} />
       )}
 
-      {q.isError ? <LoadError what="les avoirs" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les avoirs" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des mouvements" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<>
             <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exporter} disabled={exporting}>Exporter</BoutonListe>

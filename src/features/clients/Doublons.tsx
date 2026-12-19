@@ -12,10 +12,11 @@ import { cx } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { LoadError } from '../../ui/LoadError'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
-import { errorMessage, type ClientLite } from '../visas/visaShared'
+import { type ClientLite } from '../visas/visaShared'
 import { ClientPicker, type ClientSel } from '../visas/ClientPicker'
 import { pluriel } from '../voyages/voyageShared'
 import { RAISON, useRafraichirClients, type GroupeDoublons } from './clientShared'
+import { toastErreur } from '../../lib/erreurs'
 
 export const useDoublons = (actif: boolean) => useQuery({
   queryKey: ['clients', 'doublons'],
@@ -45,7 +46,7 @@ function Fusion({ fiches, prudent, onFait, autres }: { fiches: Fiche[]; prudent?
   const m = useMutation({
     mutationFn: async () => { for (const f of aFusionner) await api.post(`/clients/${garde}/fusionner`, { absorber: f.id }) },
     onSuccess: () => { toast.push({ title: 'Fiches fusionnées', tone: 'success' }); onFait() },
-    onError: (e) => toast.push({ title: errorMessage(e, "La fusion n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Les fiches n'ont pas pu être fusionnées", e)),
     onSettled: () => rafraichir(),
   })
   return (
@@ -86,9 +87,9 @@ export function DoublonsListe() {
   const ignorer = useMutation({
     mutationFn: (cle: string) => api.post('/clients/doublons/ignorer', { cle }),
     onSuccess: () => rafraichir(),
-    onError: (e) => toast.push({ title: errorMessage(e, "L'opération n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Votre choix n'a pas pu être enregistré", e)),
   })
-  if (q.isError) return <LoadError what="les fiches semblables" onRetry={() => q.refetch()} />
+  if (q.isError) return <LoadError what="les fiches semblables" erreur={q.error} onRetry={() => q.refetch()} />
   if (q.isLoading) return <p className="py-8 text-center text-sm text-gray-500">Chargement…</p>
   if (!q.data?.length) return <p className="py-10 text-center text-sm text-gray-600 dark:text-gray-300"><CheckCircle2 size={22} className="mx-auto mb-2 text-emerald-600" />Aucune fiche en double.</p>
   return (

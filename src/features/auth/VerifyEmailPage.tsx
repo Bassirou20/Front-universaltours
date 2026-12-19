@@ -7,12 +7,13 @@ import { CheckCircle2, LayoutGrid, LogIn, UserPlus, XCircle } from '../../ui/ico
 import { api } from '../../lib/axios'
 import { useAuth } from '../../store/auth'
 import { CadreAuth, TitreAuth } from './CadreAuth'
+import { causeErreur } from '../../lib/erreurs'
 
 type Status = 'verifying' | 'success' | 'error'
 
 export default function VerifyEmailPage() {
   const { token } = useParams<{ token: string }>()
-  const { token: authToken } = useAuth()
+  const { connecte, refreshMe } = useAuth()
   const [status, setStatus] = useState<Status>('verifying')
   const [message, setMessage] = useState('')
   // Le lien ne sert qu'une fois : en développement (React.StrictMode) l'effet se lance
@@ -31,11 +32,13 @@ export default function VerifyEmailPage() {
       .then((r) => {
         setStatus('success')
         setMessage(r.data.message || 'Votre adresse email est confirmée.')
+        if (connecte) refreshMe()
       })
       .catch((e) => {
         setStatus('error')
-        setMessage(e?.response?.data?.message || 'Ce lien ne marche plus : il a expiré ou a déjà servi.')
+        setMessage(causeErreur(e, 'Ce lien ne marche plus : il a expiré ou a déjà servi.'))
       })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
 
   if (status === 'verifying') return (
@@ -51,7 +54,7 @@ export default function VerifyEmailPage() {
   if (status === 'success') return (
     <CadreAuth retour={false}>
       <TitreAuth Icone={CheckCircle2} titre="Email confirmé" ton="vert">{message}</TitreAuth>
-      {authToken
+      {connecte
         ? <Button component={Link} to="/dashboard" fullWidth variant="contained" startIcon={<LayoutGrid size={18} />} sx={{ minHeight: 44 }}>Ouvrir le tableau de bord</Button>
         : <Button component={Link} to="/login" fullWidth variant="contained" startIcon={<LogIn size={18} />} sx={{ minHeight: 44 }}>Se connecter</Button>}
     </CadreAuth>

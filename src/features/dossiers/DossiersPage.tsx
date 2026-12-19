@@ -21,6 +21,7 @@ import { errorMessage } from '../visas/visaShared'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { dateFr, pluriel, SkeletonListe } from '../voyages/voyageShared'
 import { contenuTexte, dk, ElementLigne, IconeElement, nomClient, nomDossier, useRafraichirDossiers, type DossierDetail, type DossierResume, type Suggestion } from './dossierShared'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 /** Un regroupement proposé, dans le panneau de la liste. */
@@ -57,16 +58,16 @@ function Propositions({ onOuvrir }: { onOuvrir: (id: number) => void }) {
   const regrouper = useMutation({
     mutationFn: async (g: Suggestion) => (await api.post('/dossiers', { client_id: g.client!.id, elements: g.elements.map((e) => ({ type: e.type, id: e.id })) })).data as DossierDetail,
     onSuccess: (d) => { rafraichir(); toast.push({ title: `Dossier créé : ${nomDossier(d)}`, tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le regroupement n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Les achats n'ont pas pu être regroupés", e)),
   })
   const ignorer = useMutation({
     mutationFn: async (cle: string) => api.post('/dossiers/suggestions/ignorer', { cle }),
     onSuccess: () => rafraichir(),
-    onError: (e) => toast.push({ title: errorMessage(e, "L'action n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Votre choix n'a pas pu être enregistré", e)),
   })
   const occupe = regrouper.isPending || ignorer.isPending
 
-  if (q.isError) return <LoadError what="les regroupements proposés" onRetry={() => q.refetch()} />
+  if (q.isError) return <LoadError what="les regroupements proposés" erreur={q.error} onRetry={() => q.refetch()} />
   if (q.isLoading) return <SkeletonListe rows={3} />
   const groupes = q.data?.groupes ?? []
   const lienCree = regrouper.data && (
@@ -193,7 +194,7 @@ export default function DossiersPage() {
           <>
             <BarreListe onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
               recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Client, nom du dossier, référence" />} />
-            {q.isError ? <LoadError what="les dossiers" onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
+            {q.isError ? <LoadError what="les dossiers" erreur={q.error} onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
               r.search ? (
                 <VideListe Icone={FolderOpen} titre="Aucun dossier ne correspond." texte="Essayez le nom du client ou la référence."
                   actions={<BoutonListe onClick={r.effacer}>Effacer la recherche</BoutonListe>} />

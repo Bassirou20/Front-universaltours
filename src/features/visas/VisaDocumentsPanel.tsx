@@ -18,9 +18,10 @@ import { Modal } from '../../ui/Modal'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { visaKeys } from './visaApi'
 import {
-  DOC_TYPE_LABEL, DOC_STATUT_LABEL, DOC_STATUT_TONE, fullName, formatBytes, downloadBlob, errorMessage,
+  DOC_TYPE_LABEL, DOC_STATUT_LABEL, DOC_STATUT_TONE, fullName, formatBytes, downloadBlob, 
   type DemandeVisa, type DocStatut, type DocType, type VisaDoc,
 } from './visaShared'
+import { toastErreur, toastTropLourd } from '../../lib/erreurs'
 
 const MAX_BYTES = 5 * 1024 * 1024
 
@@ -55,7 +56,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
       await api.post(`/demandes-visa/${demande.id}/documents`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
     },
     onSuccess: () => { refresh(); toast.push({ title: 'Pièce ajoutée', tone: 'success' }) },
-    onError: (err) => toast.push({ title: errorMessage(err, "Échec de l'envoi."), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("Le document n'a pas pu être ajouté", err)),
   })
 
   const mPatch = useMutation({
@@ -63,7 +64,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
     onMutate: ({ id }) => setBusyId(id),
     onSettled: () => setBusyId(null),
     onSuccess: refresh,
-    onError: (err) => toast.push({ title: errorMessage(err, 'Mise à jour impossible.'), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("Votre réponse sur le document n'a pas pu être enregistrée", err)),
   })
 
   const mDelete = useMutation({
@@ -71,7 +72,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
     onMutate: (id) => setBusyId(id),
     onSettled: () => setBusyId(null),
     onSuccess: () => { refresh(); toast.push({ title: 'Pièce supprimée', tone: 'success' }) },
-    onError: () => toast.push({ title: 'Suppression impossible.', tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le document n'a pas pu être supprimé", e)),
   })
 
   const fetchBlob = async (doc: VisaDoc) => {
@@ -81,7 +82,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
   const download = async (doc: VisaDoc) => {
     setBusyId(doc.id)
     try { downloadBlob(await fetchBlob(doc), (doc.original_name || `piece-${doc.id}`).replace(/[^\w\-.]+/g, '_')) }
-    catch { toast.push({ title: 'Téléchargement impossible.', tone: 'error' }) }
+    catch (e) { toast.push(toastErreur("Le document n'a pas pu être téléchargé", e)) }
     finally { setBusyId(null) }
   }
   const openPreview = async (doc: VisaDoc) => {
@@ -89,7 +90,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
     try {
       const url = URL.createObjectURL(await fetchBlob(doc))
       setPreview((p) => { if (p) URL.revokeObjectURL(p.url); return { doc, url } })
-    } catch { toast.push({ title: 'Aperçu impossible.', tone: 'error' }) }
+    } catch (e) { toast.push(toastErreur("Le document n'a pas pu être affiché", e)) }
     finally { setBusyId(null) }
   }
   const closePreview = () => setPreview((p) => { if (p) URL.revokeObjectURL(p.url); return null })
@@ -118,7 +119,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
                   const f = e.target.files?.[0]
                   e.target.value = ''
                   if (!f) return
-                  if (f.size > MAX_BYTES) { toast.push({ title: 'Le fichier ne doit pas dépasser 5 Mo.', tone: 'error' }); return }
+                  if (f.size > MAX_BYTES) { toast.push(toastTropLourd(f, MAX_BYTES / 1024 / 1024)); return }
                   mUpload.mutate(f)
                 }} />
               <Button variant="contained" fullWidth onClick={() => fileRef.current?.click()} disabled={mUpload.isPending} sx={{ minHeight: 40, whiteSpace: 'nowrap' }}

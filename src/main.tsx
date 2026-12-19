@@ -4,6 +4,9 @@ import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+// Police servie par notre site : les visites ne sont pas connues de Google
+import '@fontsource-variable/figtree/wght.css'
+import '@fontsource-variable/figtree/wght-italic.css'
 import './index.css'
 import { AuthProvider } from './store/auth'
 import { ToastProvider } from './ui/Toasts'
@@ -26,7 +29,8 @@ const qc = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: 30_000,
-      retry: 1,
+      // Refus ou fiche supprimée (4xx) : réessayer ne change rien, on dit tout de suite pourquoi
+      retry: (n, e: any) => n < 1 && !(e?.response?.status >= 400 && e?.response?.status < 500),
       retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
     },
     mutations: {

@@ -11,7 +11,7 @@ import { SectionFiche } from '../../ui/Fiche'
 import { api } from '../../lib/axios'
 import { useToast } from '../../ui/Toasts'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
-import { errorMessage } from '../visas/visaShared'
+import { toastErreur, toastTropLourd } from '../../lib/erreurs'
 
 const TAILLE_MAX = 5 * 1024 * 1024
 
@@ -44,17 +44,17 @@ export function CachetSection({ aCachet, nomAgence }: { aCachet: boolean; nomAge
       return (await api.post('/agency/me/cachet', fd, { headers: { 'Content-Type': 'multipart/form-data' } })).data
     },
     onSuccess: () => { rafraichir(); toast.push({ tone: 'success', title: 'Cachet enregistré', description: 'Il apparaît maintenant sur vos documents.' }) },
-    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "Le cachet n'a pas pu être enregistré.") }),
+    onError: (e) => toast.push(toastErreur("Le cachet n'a pas pu être enregistré", e)),
   })
   const mRetirer = useMutation({
     mutationFn: async () => (await api.delete('/agency/me/cachet')).data,
     onSuccess: () => { rafraichir(); toast.push({ tone: 'success', title: 'Cachet retiré' }) },
-    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "Le cachet n'a pas pu être retiré.") }),
+    onError: (e) => toast.push(toastErreur("Le cachet n'a pas pu être retiré", e)),
   })
 
   const choisir = (f: File | null) => {
     if (!f) return
-    if (f.size > TAILLE_MAX) return toast.push({ tone: 'error', title: 'La photo dépasse 5 Mo.' })
+    if (f.size > TAILLE_MAX) return toast.push(toastTropLourd(f, 5))
     mEnvoyer.mutate(f)
   }
 

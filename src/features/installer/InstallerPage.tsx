@@ -11,6 +11,7 @@ import { ArrowRight, CheckCircle2, Copy, Download, MessageCircle, Monitor, Smart
 import { useToast } from '../../ui/Toasts'
 import { appareil, installer, useInstallation, type Appareil } from '../../lib/installation'
 import logo from '../../assets/brand/hironda-mark.png'
+import { toastCopie } from '../../lib/erreurs'
 
 // Toujours en clair, même si l'appli est en thème sombre
 const themeClair = creerTheme(false)
@@ -69,7 +70,7 @@ export default function InstallerPage() {
       await navigator.clipboard.writeText(lien)
       toast.push({ tone: 'success', title: 'Lien copié' })
     } catch {
-      toast.push({ tone: 'error', title: 'Le lien n\'a pas pu être copié', description: lien })
+      toast.push(toastCopie(lien))
     }
   }
   // Flèches gauche et droite entre les onglets (motif des onglets accessibles)

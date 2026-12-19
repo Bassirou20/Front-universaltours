@@ -38,6 +38,7 @@ import { AnnonceModal } from './AnnonceModal'
 import { PrestationsOnglet } from './PrestationsOnglet'
 import { VoyageursOnglet } from './VoyageursOnglet'
 import { actives } from './prestationShared'
+import { TOAST_NUMERO_INVALIDE, TOAST_SANS_TELEPHONE, toastCopie, toastErreur } from '../../lib/erreurs'
 
 const CATEGORIES_COUT = [
   { value: 'transport', label: 'Transport' }, { value: 'hotel_externe', label: 'Hôtel' }, { value: 'billet_externe', label: 'Billet' }, { value: 'autre', label: 'Autre' },
@@ -80,7 +81,7 @@ function DocumentsDepart({ id }: { id: number }) {
   const [pdf, setPdf] = useState(false)
   const ouvrir = async (url: string) => {
     setAncre(null); setPdf(true)
-    try { await ouvrirPdf(url) } catch { toast.push({ title: "Le document n'a pas pu être ouvert.", tone: 'error' }) }
+    try { await ouvrirPdf(url) } catch (e) { toast.push(toastErreur("Le document n'a pas pu être ouvert", e)) }
     setPdf(false)
   }
   const choix = [
@@ -135,12 +136,12 @@ export default function DepartDetailsPage() {
       toast.push({ title: a.type === 'annuler' ? 'Départ annulé' : a.type === 'supprimer' ? 'Départ supprimé' : a.type === 'confirmer' ? 'Place confirmée' : d!.statut === 'ferme' ? 'Inscriptions ouvertes' : 'Inscriptions fermées', tone: 'success' })
       if (a.type === 'supprimer') navigate(`/voyages/${d!.voyage_id}`)
     },
-    onError: (e) => toast.push({ title: errorMessage(e, "L'action a échoué."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le départ n'a pas pu être modifié", e)),
   })
 
   if (q.isError) return (q.error as any)?.response?.status === 404
     ? <div className={cx(carte, 'p-10 text-center text-sm text-gray-600 dark:text-gray-300')}>Ce départ n'existe plus. <button className="font-semibold underline" onClick={() => navigate('/departs')}>Voir les départs</button></div>
-    : <LoadError what="ce départ" onRetry={() => q.refetch()} />
+    : <LoadError what="ce départ" erreur={q.error} onRetry={() => q.refetch()} />
   if (!d) return <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />)}</div>
 
   const inscrits = d.inscriptions.filter((i) => i.statut === 'inscrit')
@@ -156,14 +157,14 @@ export default function DepartDetailsPage() {
     && (!recherche.trim() || sansAccent([i.client?.nom, i.client?.telephone, i.reference, ...i.voyageurs].filter(Boolean).join(' ')).includes(sansAccent(recherche.trim()))))
   const copierNumeros = async () => {
     const n = [...new Set(inscrits.map((i) => i.client?.telephone).filter(Boolean))]
-    if (!n.length) return toast.push({ title: "Aucun inscrit n'a de téléphone.", tone: 'error' })
+    if (!n.length) return toast.push({ title: "Aucun inscrit n'a de numéro de téléphone", description: 'Ajoutez les numéros dans les fiches clients, puis réessayez.', tone: 'warning' })
     try { await navigator.clipboard.writeText(n.join('\n')); toast.push({ title: `${pluriel(n.length, 'numéro')} copié${n.length > 1 ? 's' : ''}`, tone: 'success' }) }
-    catch { toast.push({ title: 'Copie impossible depuis ce navigateur.', tone: 'error' }) }
+    catch { toast.push(toastCopie(n.join(', '))) }
   }
   const relancer = (i: InscriptionLigne) => {
-    if (!i.client?.telephone) return toast.push({ title: "Ce client n'a pas de téléphone.", tone: 'error' })
+    if (!i.client?.telephone) return toast.push(TOAST_SANS_TELEPHONE)
     const ok = openWhatsApp(i.client.telephone, `Bonjour ${i.client.nom.split(' ')[0]}, il reste ${money(i.reste)} à régler pour « ${d.voyage?.nom} » du ${dateFr(d.date_depart)} (${i.reference}). Merci de nous indiquer quand le règlement pourra être fait.`)
-    if (!ok) toast.push({ title: "Le numéro du client n'est pas valide pour WhatsApp.", tone: 'error' })
+    if (!ok) toast.push(TOAST_NUMERO_INVALIDE)
   }
   const ligne = (i: InscriptionLigne, extra?: React.ReactNode, large = false) => (
     <li key={i.id} className="flex items-center gap-2 pr-2 hover:bg-[#052468]/[0.025] dark:hover:bg-white/[0.03]">

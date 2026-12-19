@@ -7,9 +7,11 @@ import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import { CheckCircle2, Eye, EyeOff, KeyRound, Lock, LogIn } from '../../ui/icons'
 import { api } from '../../lib/axios'
+import { REGLE_MOT_DE_PASSE, motDePasseValide } from '../../lib/motDePasse'
 import { Champ, ErreurFormulaire } from '../../ui/Champs'
 import { PasswordStrength } from '../../ui/PasswordStrength'
 import { CadreAuth, TitreAuth } from './CadreAuth'
+import { phraseErreur } from '../../lib/erreurs'
 
 function MotDePasse({ label, value, onChange, erreur, aide, autoFocus, children }: {
   label: string; value: string; onChange: (v: string) => void; erreur?: string | false; aide?: string; autoFocus?: boolean; children?: React.ReactNode
@@ -45,7 +47,7 @@ export default function ResetPasswordPage() {
   const [envoi, setEnvoi] = useState(false)
   const [fait, setFait] = useState(false)
   const [erreur, setErreur] = useState('')
-  const erreurMdp = mdp.length < 8 ? '8 caractères ou plus.' : ''
+  const erreurMdp = motDePasseValide(mdp) ? '' : REGLE_MOT_DE_PASSE
   const erreurMdp2 = mdp2 !== mdp ? 'Les deux mots de passe ne sont pas les mêmes.' : ''
 
   useEffect(() => {
@@ -64,9 +66,7 @@ export default function ResetPasswordPage() {
       await api.post('/password/reset', { email, token, password: mdp, password_confirmation: mdp2 })
       setFait(true)
     } catch (err: any) {
-      setErreur(err?.response?.data?.message || (invitation
-        ? 'Cette invitation ne marche plus : elle a expiré ou a déjà servi. Demandez au responsable de votre agence de vous renvoyer un lien.'
-        : 'Ce lien ne marche plus : il a expiré ou a déjà servi.'))
+      setErreur(err?.response?.data?.errors?.password?.[0] || phraseErreur(err, "Le mot de passe n'a pas pu être enregistré."))
     } finally {
       setEnvoi(false)
     }
@@ -85,8 +85,8 @@ export default function ResetPasswordPage() {
     <CadreAuth>
       <TitreAuth Icone={KeyRound} titre={invitation ? 'Bienvenue dans l’équipe' : 'Nouveau mot de passe'}>
         {invitation
-          ? <>Choisissez votre mot de passe pour vous connecter avec <strong>{email}</strong> : au moins 8 caractères, que vous n'utilisez pas ailleurs.</>
-          : <>Choisissez un mot de passe d'au moins 8 caractères, que vous n'utilisez pas ailleurs.</>}
+          ? <>Choisissez votre mot de passe pour vous connecter avec <strong>{email}</strong>. Prenez-en un que vous n'utilisez pas ailleurs.</>
+          : <>Choisissez un mot de passe que vous n'utilisez pas ailleurs.</>}
       </TitreAuth>
       {!lienValide && (
         <Alert severity="warning" sx={{ borderRadius: '10px', mb: 2 }}>
@@ -94,7 +94,7 @@ export default function ResetPasswordPage() {
         </Alert>
       )}
       <form noValidate onSubmit={envoyer} className="space-y-4">
-        <MotDePasse label={invitation ? 'Mot de passe' : 'Nouveau mot de passe'} autoFocus value={mdp} onChange={setMdp} erreur={tente && erreurMdp} aide="8 caractères ou plus.">
+        <MotDePasse label={invitation ? 'Mot de passe' : 'Nouveau mot de passe'} autoFocus value={mdp} onChange={setMdp} erreur={tente && erreurMdp} aide={REGLE_MOT_DE_PASSE}>
           <PasswordStrength password={mdp} />
         </MotDePasse>
         <MotDePasse label="Le même, une seconde fois" value={mdp2} onChange={setMdp2} erreur={tente && erreurMdp2} />

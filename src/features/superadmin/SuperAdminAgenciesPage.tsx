@@ -26,8 +26,9 @@ import { AgencyDetailDrawer } from './AgencyDetailDrawer'
 import { ExtendModal, EditAgencyModal, SecretModal, DeleteAgencyModal, type Secret } from './AgencyModals'
 import {
   AgencyLogo, StatusBadge, PlanBadge, AlerteBadge, STATUTS, PLANS,
-  useQuitterAgence, errMessage, dateCourte, type Agency,
+  useQuitterAgence, dateCourte, type Agency,
 } from './saShared'
+import { toastErreur } from '../../lib/erreurs'
 
 type ListResponse = {
   counts?: Record<string, number>
@@ -105,22 +106,22 @@ export default function SuperAdminAgenciesPage() {
 
   // ── Mutations ──
   const invalidate = () => qc.invalidateQueries({ queryKey: ['super-admin'] })
-  const onErr = (fallback: string) => (e: unknown) => toast.push({ tone: 'error', title: errMessage(e, fallback) })
+  const onErr = (fallback: string) => (e: unknown) => toast.push(toastErreur(fallback, e))
 
   const suspendMut = useMutation({
     mutationFn: async (id: number) => (await api.patch(`/super-admin/agencies/${id}/suspend`)).data,
     onSuccess: (d) => { toast.push({ tone: 'success', title: d.message }); invalidate() },
-    onError: onErr('Modification impossible.'),
+    onError: onErr("L'agence n'a pas pu être suspendue ou rouverte"),
   })
   const restoreMut = useMutation({
     mutationFn: async (id: number) => (await api.post(`/super-admin/agencies/${id}/restore`)).data,
     onSuccess: (d) => { toast.push({ tone: 'success', title: d.message || 'Agence restaurée.' }); invalidate() },
-    onError: onErr('Restauration impossible.'),
+    onError: onErr("L'agence n'a pas pu être restaurée"),
   })
   const resetPwdMut = useMutation({
     mutationFn: async (id: number) => (await api.post(`/super-admin/agencies/${id}/reset-owner-password`)).data,
     onSuccess: (d) => setSecret({ titre: 'Nouveau mot de passe temporaire', nom: d.owner_name, email: d.owner_email, password: d.temp_password }),
-    onError: onErr('Réinitialisation impossible.'),
+    onError: onErr("Le mot de passe du propriétaire n'a pas pu être changé"),
   })
 
   // ── Actions ──
@@ -185,8 +186,8 @@ export default function SuperAdminAgenciesPage() {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
-    } catch {
-      toast.push({ tone: 'error', title: "Échec de l'export CSV" })
+    } catch (e) {
+      toast.push(toastErreur("Le fichier des agences n'a pas pu être préparé", e))
     } finally {
       setExporting(false)
     }
@@ -263,7 +264,7 @@ export default function SuperAdminAgenciesPage() {
       <EnteteListe Icone={Building2} titre="Agences" fil={[{ label: "Vue d'ensemble", to: '/super-admin/dashboard' }, { label: 'Agences' }]}
         resume={corbeille ? 'Agences supprimées, restaurables' : total > 0 ? `${pluriel(total, 'agence')} sur la plateforme` : 'Toutes les agences de la plateforme'} />
 
-      {q.isError ? <LoadError what="les agences" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les agences" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre={corbeille ? 'Corbeille' : 'Liste des agences'} n={q.isLoading ? undefined : paged.total}
           actions={<>
             <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exportCsv} disabled={exporting}>Exporter</BoutonListe>

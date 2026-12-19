@@ -13,6 +13,7 @@ import { cx } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { Skeleton } from '../../ui/Skeleton'
 import { prixFormule } from '../../lib/formules'
+import { toastErreur } from '../../lib/erreurs'
 
 type PaiementTest = {
   reference: string
@@ -39,8 +40,6 @@ export default function PaiementTestPage() {
     retry: false,
   })
 
-  const erreur = (e: any, defaut: string) => e?.response?.data?.message || defaut
-
   const payer = useMutation({
     mutationFn: async () => (await api.post(`/billing/test/${reference}/payer`)).data,
     // On relit l'agence AVANT de revenir : la page Abonnement affiche tout de suite la nouvelle formule.
@@ -48,7 +47,7 @@ export default function PaiementTestPage() {
       await qc.invalidateQueries({ queryKey: ['agency', 'me'] })
       navigate('/agency/abonnement?payment=success', { replace: true })
     },
-    onError: (e) => toast.push({ tone: 'error', title: erreur(e, 'Le paiement de test a échoué.') }),
+    onError: (e) => toast.push(toastErreur("Le paiement de test n'a pas marché", e)),
   })
 
   const annuler = useMutation({
@@ -57,7 +56,7 @@ export default function PaiementTestPage() {
       toast.push({ tone: 'info', title: "Paiement annulé : votre formule n'a pas changé." })
       navigate('/agency/abonnement', { replace: true })
     },
-    onError: (e) => toast.push({ tone: 'error', title: erreur(e, "Impossible d'annuler ce paiement de test.") }),
+    onError: (e) => toast.push(toastErreur("Ce paiement de test n'a pas pu être annulé", e)),
   })
 
   const p = q.data

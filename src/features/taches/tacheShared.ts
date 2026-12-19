@@ -5,7 +5,7 @@ import { api } from '../../lib/axios'
 import type { Createur } from '../../ui/Createur'
 import { joursAvant } from '../../ui/Liste'
 import { useToast } from '../../ui/Toasts'
-import { errorMessage } from '../visas/visaShared'
+import { toastErreur } from '../../lib/erreurs'
 
 export type SujetType = 'cotation' | 'depart' | 'inscription' | 'reservation' | 'visa' | 'dossier'
 /** Tâches créées toutes seules (Paramètres de l'agence > Tâches automatiques). */
@@ -60,12 +60,12 @@ export function useActionsTache() {
   const cocher = useMutation({
     mutationFn: async ({ t, faite }: { t: Tache; faite: boolean }) => (await api.post(`/taches/${t.id}/faite`, { faite })).data as Tache,
     onSuccess: relire,
-    onError: (e) => { relire(); toast.push({ tone: 'error', title: errorMessage(e, "La tâche n'a pas pu être enregistrée.") }) },
+    onError: (e) => { relire(); toast.push(toastErreur("La tâche n'a pas pu être enregistrée", e)) },
   })
   const supprimer = useMutation({
     mutationFn: async (t: Tache) => { await api.delete(`/taches/${t.id}`) },
     onSuccess: () => { relire(); toast.push({ tone: 'success', title: 'Tâche supprimée' }) },
-    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "La tâche n'a pas pu être supprimée.") }),
+    onError: (e) => toast.push(toastErreur("La tâche n'a pas pu être supprimée", e)),
   })
   return { cocher, supprimer, relire }
 }

@@ -336,7 +336,7 @@ export default function Dashboard() {
 
       {!loading && k && <OnboardingChecklist clientsTotal={k.clients_total} hasReservation={k.has_reservations} />}
 
-      {q.isError && <LoadError what="le tableau de bord" onRetry={() => q.refetch()} />}
+      {q.isError && <LoadError what="le tableau de bord" erreur={q.error} onRetry={() => q.refetch()} />}
 
       {/* 4 chiffres */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">

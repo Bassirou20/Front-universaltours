@@ -21,6 +21,7 @@ import { LogoExcel, LogoMode } from '../../ui/Logos'
 import { FactureDetails } from '../factures/FactureDetails'
 import { ChiffreAffaires, ChiffresAffairesDuMoment, type VueChiffres } from '../rapports/ChiffreAffaires'
 import { AnnulerPaiementForm, EncaisserForm, jour, MessageFacture, ModifierPaiementForm, type AEncaisser, type FactureLigne, type ModeleFacture, type PaiementLigne, mentionVersement } from '../factures/factureShared'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 type Periode = 'jour' | 'mois' | 'prec' | 'tout' | 'perso'
@@ -82,9 +83,9 @@ export default function PaiementsPage() {
   const exporter = async () => {
     setExporting(true)
     try { downloadBlob((await api.get('/paiements/export', { params: filtres, responseType: 'blob' })).data, `paiements-${auj()}.xlsx`) }
-    catch { toast.push({ title: "L'export n'a pas abouti.", tone: 'error' }) } finally { setExporting(false) }
+    catch (e) { toast.push(toastErreur("Le fichier Excel des paiements n'a pas pu être préparé", e)) } finally { setExporting(false) }
   }
-  const recu = (id: number) => ouvrirPdf(`/paiements/${id}/recu`).catch(() => toast.push({ title: "Le reçu n'a pas pu être ouvert.", tone: 'error' }))
+  const recu = (id: number) => ouvrirPdf(`/paiements/${id}/recu`).catch((e) => toast.push(toastErreur("Le reçu n'a pas pu être ouvert", e)))
   // Client de la facture ; pour un dossier, celui du dossier (le serveur donne son téléphone)
   const clientDe = (x: PaiementLigne) => { const f = x.facture as any; return f?.reservation?.client ?? f?.demande_visa?.client ?? f?.inscription?.client ?? f?.dossier?.client ?? null }
   const telephone = (x: PaiementLigne) => x.telephone ?? clientDe(x)?.telephone ?? null
@@ -187,7 +188,7 @@ export default function PaiementsPage() {
         )}
       </div>
 
-      {q.isError ? <LoadError what="les paiements" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les paiements" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des paiements" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<>
             <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exporter} disabled={exporting}>Exporter</BoutonListe>
@@ -268,7 +269,7 @@ function Encaisser({ clientId, onClose }: { clientId: number | null; onClose: ()
   return (
     <div className="space-y-4">
       <ChampRecherche autoFocus label="Facture à encaisser" placeholder="Nom du client, téléphone ou numéro de facture" value={saisie} onChange={setSaisie} />
-      {q.isError ? <LoadError what="les factures" onRetry={() => q.refetch()} /> : q.isLoading ? <p className="py-6 text-center text-sm text-gray-500">Chargement…</p> : rows.length === 0 ? (
+      {q.isError ? <LoadError what="les factures" erreur={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <p className="py-6 text-center text-sm text-gray-500">Chargement…</p> : rows.length === 0 ? (
         <p className="py-6 text-center text-sm text-gray-600 dark:text-gray-300">{search ? 'Aucune facture à régler ne correspond.' : 'Aucune facture à régler.'}</p>
       ) : (
         <ul className={cx('divide-y divide-[#052468]/[0.07] overflow-hidden rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]', q.isPlaceholderData && 'opacity-60')}>

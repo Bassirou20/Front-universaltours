@@ -21,6 +21,7 @@ import { FactureDetails } from './FactureDetails'
 import { NonFacturees, useNonFacturees } from './NonFacturees'
 import { EtatPoint, jour, MessageFacture, type FactureLigne } from './factureShared'
 import { LogoExcel } from '../../ui/Logos'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 type Filtre = '' | 'a_regler' | 'a_relancer' | 'impayee' | 'partielle' | 'payee' | 'annulee' | 'brouillon'
@@ -81,9 +82,9 @@ export default function FacturesPage() {
   const exporter = async () => {
     setExporting(true)
     try { downloadBlob((await api.get('/factures/export', { params: filtres, responseType: 'blob' })).data, `factures-${new Date().toISOString().slice(0, 10)}.xlsx`) }
-    catch { toast.push({ title: "L'export n'a pas abouti.", tone: 'error' }) } finally { setExporting(false) }
+    catch (e) { toast.push(toastErreur("Le fichier Excel des factures n'a pas pu être préparé", e)) } finally { setExporting(false) }
   }
-  const pdf = (f: FactureLigne) => ouvrirPdf(`/factures/${f.id}/pdf`).catch(() => toast.push({ title: 'PDF indisponible.', tone: 'error' }))
+  const pdf = (f: FactureLigne) => ouvrirPdf(`/factures/${f.id}/pdf`).catch((e) => toast.push(toastErreur("La facture PDF n'a pas pu être ouverte", e)))
   const payable = (f: FactureLigne) => f.reste > 0.5 && !(f.dossier.annule && f.nature !== 'penalite')
 
   const nbFiltres = (du ? 1 : 0) + (au ? 1 : 0)
@@ -172,7 +173,7 @@ export default function FacturesPage() {
         ]} />
       )}
 
-      {q.isError ? <LoadError what="les factures" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les factures" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des factures" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<>
             <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exporter} disabled={exporting}>Exporter</BoutonListe>

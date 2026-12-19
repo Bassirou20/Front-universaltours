@@ -11,6 +11,7 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles'
 import { Mail, MessageCircle, Phone, RefreshCw } from '../../ui/icons'
+import { causeErreur, sansReponse } from '../../lib/erreurs'
 
 export type AgencePublique = {
   nom: string; logo_url: string | null; couleur: string; telephone: string | null; email: string | null; adresse: string | null
@@ -24,12 +25,13 @@ export const http = axios.create({ baseURL: API_BASE })
 
 export const dateFr = (d: string) => new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 
+/** Lu par le client de l'agence, qui ne connaît pas Hironda : on le renvoie vers son agence. */
 export function messageErreur(e: any, defaut: string): string {
-  const errs = e?.response?.data?.errors
-  const premier = errs ? (Object.values(errs).flat()[0] as string | undefined) : undefined
-  if (e?.response?.status === 413) return 'Le fichier dépasse 10 Mo.'
-  if (e?.response?.status === 429) return 'Trop de tentatives. Patientez une minute puis réessayez.'
-  return premier || e?.response?.data?.message || defaut
+  const quoi = defaut.replace(/\s*\.\s*$/, '')
+  if (e?.response?.status === 413) return `${quoi}. Le fichier est trop lourd : 10 Mo au maximum.`
+  if (e?.response?.status >= 500) return `${quoi}. Le problème ne vient pas de vous : réessayez dans quelques minutes, ou appelez votre agence.`
+  if (sansReponse(e)) return `${quoi}. ${navigator.onLine === false ? "Vous n'êtes pas connecté à internet." : 'La connexion est trop faible ou a été coupée.'} Vérifiez votre réseau, puis réessayez.`
+  return causeErreur(e, `${quoi}. Réessayez, ou appelez votre agence.`)
 }
 
 /** Couleur lisible en texte blanc ; sinon le marine par défaut. */

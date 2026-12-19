@@ -4,7 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { api } from '../../lib/axios'
 import { cx, normalizePaged } from '../../lib/helpers'
 import { LoadError } from '../../ui/LoadError'
-import { Activity, ArrowRight, Check, ChevronDown, CreditCard, Eye, Link2, LogIn, LogOut, MessageSquare, Pencil, Plus, Trash2, Upload } from '../../ui/icons'
+import { Activity, ArrowRight, Check, ChevronDown, CreditCard, Download, Eye, KeyRound, Link2, LogIn, LogOut, MessageSquare, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2, Upload } from '../../ui/icons'
 import { BarreListe, BoutonListe, CarteListe, DateFiltre, EnteteListe, dateCourte, OngletsListe, PiedListe, VideListe, type Onglet, type TonEtat } from '../../ui/Liste'
 import { useUrlState, useUrlNumber } from '../../hooks/useUrlState'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
@@ -59,6 +59,12 @@ const ACTIONS: Record<string, { Icone: typeof Plus; ton: TonEtat }> = {
   deleted: { Icone: Trash2, ton: 'rouge' },
   login: { Icone: LogIn, ton: 'marine' },
   logout: { Icone: LogOut, ton: 'gris' },
+  login_echec: { Icone: ShieldAlert, ton: 'rouge' },
+  password_change: { Icone: KeyRound, ton: 'marine' },
+  double_activee: { Icone: ShieldCheck, ton: 'vert' },
+  double_retiree: { Icone: ShieldAlert, ton: 'orange' },
+  export: { Icone: Download, ton: 'marine' },
+  document_ouvert: { Icone: Eye, ton: 'marine' },
   suivi_lien: { Icone: Link2, ton: 'orange' },
   suivi_desactive: { Icone: Link2, ton: 'gris' },
   suivi_ouvert: { Icone: Eye, ton: 'orange' },
@@ -84,6 +90,7 @@ const FILTRES: [string, string][] = [
   ['updated', 'Modifications'],
   ['deleted', 'Suppressions'],
   ['login', 'Connexions'],
+  ['export', 'Téléchargements'],
 ]
 
 type Phrase = { avant: string; objet?: string; apres?: string }
@@ -103,6 +110,8 @@ function phrase(log: ActivityLog): Phrase {
 }
 
 function acteur(log: ActivityLog): string {
+  // Le compte visé est connu, pas la personne qui a essayé
+  if (log.action === 'login_echec') return 'Essai de connexion'
   if (log.user) return [log.user.prenom, log.user.nom].filter(Boolean).join(' ') || log.user.email
   return log.action.startsWith('suivi_') ? 'Le client, depuis son lien de suivi' : 'Automatique'
 }
@@ -158,7 +167,7 @@ function Ligne({ log }: { log: ActivityLog }) {
   const a = ACTIONS[log.action] ?? ACTIONS.updated
   const p = phrase(log)
   const nb = log.changes ? Object.keys(log.changes).length : 0
-  const connexion = log.action === 'login' || log.action === 'logout'
+  const connexion = ['login', 'logout', 'login_echec', 'export', 'document_ouvert'].includes(log.action)
   return (
     <li className="relative flex items-start gap-3 px-3 py-3 transition-colors hover:bg-[#052468]/[0.025] dark:hover:bg-white/[0.03]">
       <span className={cx('mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full', TEINTES[a.ton])}><a.Icone size={16} /></span>
@@ -233,7 +242,7 @@ export default function ActivitesPage() {
       <EnteteListe Icone={Activity} titre="Journal d'activité" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: "Journal d'activité" }]}
         resume="Ce que votre équipe a fait dans l'application, et quand" />
 
-      {q.isError ? <LoadError what="le journal d'activité" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="le journal d'activité" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des actions" n={q.isLoading ? undefined : p.total ?? 0}>
           <OngletsListe label="Type d'action" onglets={onglets} />
           <BarreListe nbFiltres={nbFiltres} libelleFiltres={membre.champ ? 'Filtres' : 'Dates'} onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}

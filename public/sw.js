@@ -5,7 +5,7 @@
 // Il ne garde AUCUN fichier de l'appli en cache : chaque ouverture charge la dernière
 // version mise en ligne, donc pas de risque de rester sur une ancienne version.
 // Seules la page « hors connexion » et son icône sont gardées.
-const CACHE = 'hironda-hors-ligne-v1'
+const CACHE = 'hironda-hors-ligne-v2'
 const PAGE_HORS_LIGNE = '/hors-ligne.html'
 
 self.addEventListener('install', (event) => {

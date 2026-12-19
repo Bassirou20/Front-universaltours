@@ -1,0 +1,18 @@
+# Chaque lundi et à chaque envoi : une brique utilisée a-t-elle une faille connue ?
+name: Failles connues
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '0 7 * * 1'
+permissions:
+  contents: read
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high

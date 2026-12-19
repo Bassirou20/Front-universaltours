@@ -189,7 +189,7 @@ function Reponse({ p, token, cle, choisi, plusieurs, apercu, relire }: {
     mutationFn: async () => (await http.post(`/proposition/${token}/accepter`, { nom: nom.trim(), formule: choisi?.cle ?? null, montant: choisi?.total, accord: coche })).data as Page,
     onSuccess: (n) => { qc.setQueryData(cle, n); basculer(null) },
     onError: async (e: any) => {
-      const texte = messageErreur(e, "Votre accord n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.")
+      const texte = messageErreur(e, "Votre accord n'a pas pu être envoyé.")
       // Le prix a changé pendant la lecture : on montre le nouveau avant de redemander son accord
       if (e?.response?.status === 409) { setCoche(false); await relire() }
       setErreur(texte)
@@ -198,7 +198,7 @@ function Reponse({ p, token, cle, choisi, plusieurs, apercu, relire }: {
   const demander = useMutation({
     mutationFn: async () => (await http.post(`/proposition/${token}/questions`, { message: message.trim() })).data as Page,
     onSuccess: (n) => { qc.setQueryData(cle, n); setMessage(''); basculer(null) },
-    onError: (e) => setErreur(messageErreur(e, "Votre question n'a pas pu être envoyée. Réessayez.")),
+    onError: (e) => setErreur(messageErreur(e, "Votre question n'a pas pu être envoyée.")),
   })
 
   const envoyees = p.questions.length > 0 && (

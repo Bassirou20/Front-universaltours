@@ -145,7 +145,7 @@ export default function RappelsPage() {
       <EnteteListe Icone={AlarmClock} titre="Rappels"
         resume="Ce qu'il faut faire avant les départs. Chaque matin, l'équipe est prévenue s'il y a du nouveau." />
 
-      {q.isError && <LoadError what="les rappels" onRetry={() => q.refetch()} />}
+      {q.isError && <LoadError what="les rappels" erreur={q.error} onRetry={() => q.refetch()} />}
 
       {q.isLoading && (
         <div className="space-y-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28 w-full rounded-2xl" />)}</div>

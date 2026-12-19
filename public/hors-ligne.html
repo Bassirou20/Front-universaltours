@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#052468" />
+  <!-- Nouvel essai tout seul, sans script (la politique de sécurité du site les interdit ici) -->
+  <meta http-equiv="refresh" content="15" />
   <title>Pas de connexion, Hironda</title>
   <style>
     * { box-sizing: border-box; }
@@ -20,11 +22,11 @@
     img { width: 56px; height: 56px; }
     h1 { margin: 18px 0 8px; font-size: 1.25rem; color: #052468; }
     p { margin: 0 0 22px; font-size: 0.95rem; line-height: 1.55; color: #4b5563; }
-    button {
-      min-height: 44px; padding: 0 22px; border: 0; border-radius: 10px; cursor: pointer;
-      font: inherit; font-weight: 700; color: #fff; background: #052468;
+    a {
+      display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 10px;
+      text-decoration: none; font-weight: 700; color: #fff; background: #052468;
     }
-    button:focus-visible { outline: 3px solid #265EF2; outline-offset: 2px; }
+    a:focus-visible { outline: 3px solid #265EF2; outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -32,11 +34,7 @@
     <img src="/icons/icon-192.png" alt="Hironda" />
     <h1>Pas de connexion internet</h1>
     <p>Hironda a besoin d'internet pour afficher vos dossiers. Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.</p>
-    <button type="button" onclick="location.reload()">Réessayer</button>
+    <a href="">Réessayer</a>
   </main>
-  <script>
-    // La connexion revient : on recharge tout seul
-    window.addEventListener('online', function () { location.reload() })
-  </script>
 </body>
 </html>

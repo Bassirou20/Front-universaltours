@@ -14,12 +14,12 @@ import { useRole } from '../../hooks/useRole'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { LoadError } from '../../ui/LoadError'
 import { useToast } from '../../ui/Toasts'
-import { errorMessage } from '../visas/visaShared'
 import { Montant } from '../cotations/Montant'
 import { Recherche } from '../voyages/VoyagesPage'
 import { carte, chip, MODES_SANS_AVOIR, modeLabel, pluriel, rangee, SkeletonListe } from '../voyages/voyageShared'
 import { jour, useRafraichirArgent } from './factureShared'
 import { LogoExcel } from '../../ui/Logos'
+import { toastErreur } from '../../lib/erreurs'
 
 type Etat = 'payee' | 'due' | 'partielle'
 type Ligne = { kind: 'reservation' | 'visa'; id: number; reference: string; date: string | null; montant: number; type: string; voyageur: string | null; detail: string | null; indication: string | null }
@@ -79,12 +79,12 @@ export default function TriPage() {
       rafraichir()
       toast.push({ title: `${pluriel(r.faites.length, 'vente')} ${r.faites.length > 1 ? 'enregistrées' : 'enregistrée'}`, tone: r.refusees.length ? 'warning' : 'success' })
     },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le tri n'a pas pu être enregistré."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le tri n'a pas pu être enregistré", e)),
   })
   const defaire = useMutation({
     mutationFn: async () => (await api.post('/factures/trier/defaire', { factures: dernier!.factures })).data as { defaites: number },
     onSuccess: (r) => { setDernier(null); rafraichir(); toast.push({ title: `${pluriel(r.defaites, 'vente')} à trier de nouveau`, tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le tri n'a pas pu être défait."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le tri n'a pas pu être défait", e)),
   })
 
   const total = q.data?.total ?? 0
@@ -104,7 +104,7 @@ export default function TriPage() {
       )}
       {refus.length > 0 && <ul role="alert" className="rounded-xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-3 py-2 text-sm text-red-800 dark:text-red-200">{refus.map((x, i) => <li key={i}>{x}</li>)}</ul>}
 
-      {q.isError ? <LoadError what="les ventes" onRetry={() => q.refetch()} /> : q.isLoading ? <div className={carte}><SkeletonListe rows={8} /></div> : total === 0 ? (
+      {q.isError ? <LoadError what="les ventes" erreur={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? <div className={carte}><SkeletonListe rows={8} /></div> : total === 0 ? (
         <div className={cx(carte, 'p-10 text-center')}><CheckCircle2 size={28} className="mx-auto mb-2 text-emerald-600" /><p className="text-sm font-medium text-gray-700 dark:text-gray-200">Toutes vos ventes confirmées ont une facture.</p></div>
       ) : (
         <>

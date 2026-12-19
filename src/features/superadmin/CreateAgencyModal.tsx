@@ -9,8 +9,9 @@ import { api } from '../../lib/axios'
 import { JOURS_ESSAI } from '../../lib/essai'
 import { useToast } from '../../ui/Toasts'
 import { Champ, ChampListe, Depliant, GrilleChamps, GroupeChamps, PiedFormulaire } from '../../ui/Champs'
-import { PLANS, errMessage } from './saShared'
+import { PLANS } from './saShared'
 import type { Secret } from './AgencyModals'
+import { toastErreur } from '../../lib/erreurs'
 
 type Props = {
   open: boolean
@@ -77,7 +78,7 @@ export function CreateAgencyModal({ open, onClose, onCreated }: Props) {
         password: d.temp_password,
       }, d.agency?.id)
     },
-    onError: (e) => toast.push({ tone: 'error', title: errMessage(e, "Impossible de créer l'agence.") }),
+    onError: (e) => toast.push(toastErreur("L'agence n'a pas pu être créée", e)),
   })
 
   const envoyer = () => {

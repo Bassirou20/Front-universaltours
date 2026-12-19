@@ -25,7 +25,7 @@ import { Etat } from '../../ui/Liste'
 import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
 import { useRole } from '../../hooks/useRole'
 import { useAgency } from '../../hooks/useAgency'
-import { errorMessage, fullName } from '../visas/visaShared'
+import { fullName } from '../visas/visaShared'
 import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
 import { dateFr, modeLabel, ouvrirPdf, pluriel } from '../voyages/voyageShared'
 import { LogoMode } from '../../ui/Logos'
@@ -38,6 +38,7 @@ import { BilletForm } from './BilletForm'
 import { StatutResa, estAnnulee, resumePrestation, typeDe, useEnregistrerResa, voyageurs } from './reservationShared'
 import { DossierBloc } from '../dossiers/dossierShared'
 import { nomMembre } from '../../ui/Createur'
+import { toastErreur } from '../../lib/erreurs'
 
 const CLASSES: Record<string, string> = { economique: 'Économique', business: 'Affaires', premiere: 'Première' }
 const PENALITES: Record<string, string> = { annulation: 'Annulation', modification: 'Modification', no_show: 'Absence au départ', autre: 'Autre' }
@@ -144,7 +145,7 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
   const achat = (['billet_avion', 'assurance'].includes(String(r.type)) && Number(r.montant_sous_total) > 0) || Number(r.montant_taxes) > 0
   const tva = Number(r.montant_tva) || 0
   const libelleAchat = r.type === 'hotel' ? 'Prix du séjour' : r.type === 'voiture' ? 'Prix de la location' : "Prix d'achat"
-  const pdf = (f: any) => ouvrirPdf(`/factures/${f.id}/pdf`).catch(() => toast.push({ title: "La facture n'a pas pu être ouverte.", tone: 'error' }))
+  const pdf = (f: any) => ouvrirPdf(`/factures/${f.id}/pdf`).catch((e) => toast.push(toastErreur("La facture n'a pas pu être ouverte", e)))
 
   return (
     <SectionFiche titre="Facturation" Icone={CreditCard}>
@@ -246,17 +247,17 @@ export default function ReservationDetailsPage() {
   const mConfirmer = useMutation({
     mutationFn: () => api.post(`/reservations/${id}/confirmer`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Réservation confirmée, facture émise', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, 'La réservation n\'a pas pu être confirmée.'), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La réservation n'a pas pu être confirmée", e)),
   })
   const mFacturer = useMutation({
     mutationFn: () => api.post(`/reservations/${id}/factures`, {}),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Facture créée', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "La facture n'a pas pu être créée."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La facture n'a pas pu être créée", e)),
   })
   const mSupprimer = useMutation({
     mutationFn: () => api.delete(`/reservations/${id}`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Réservation supprimée', tone: 'success' }); navigate('/reservations') },
-    onError: (e) => toast.push({ title: errorMessage(e, 'Suppression impossible.'), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La réservation n'a pas pu être supprimée", e)),
   })
 
   const retour = (
@@ -266,7 +267,7 @@ export default function ReservationDetailsPage() {
   )
   if (q.isError) {
     const absente = (q.error as any)?.response?.status === 404
-    return <div className="space-y-4">{retour}{absente ? <p className="text-sm text-gray-600 dark:text-gray-300">Cette réservation n'existe pas ou a été supprimée.</p> : <LoadError what="la réservation" onRetry={() => q.refetch()} />}</div>
+    return <div className="space-y-4">{retour}{absente ? <p className="text-sm text-gray-600 dark:text-gray-300">Cette réservation n'existe pas ou a été supprimée.</p> : <LoadError what="la réservation" erreur={q.error} onRetry={() => q.refetch()} />}</div>
   }
   if (q.isLoading || !r) {
     return (
@@ -287,11 +288,11 @@ export default function ReservationDetailsPage() {
   const penalites: any[] = Array.isArray(r.penalites) ? r.penalites : []
   const resume = resumePrestation(r)
   const facturesActives: any[] = (Array.isArray(r.factures) ? r.factures : []).filter((f: any) => f.statut !== 'annule' && f.statut !== 'brouillon')
-  const pdfDevis = () => ouvrirPdf(`/reservations/${r.id}/devis-pdf`).catch(() => toast.push({ title: "Le devis n'a pas pu être ouvert.", tone: 'error' }))
+  const pdfDevis = () => ouvrirPdf(`/reservations/${r.id}/devis-pdf`).catch((e) => toast.push(toastErreur("Le devis n'a pas pu être ouvert", e)))
 
   // Bon d'échange à remettre à l'hôtel ou au loueur, une fois la réservation confirmée
   const avecBon = sejour && r.statut === 'confirmee'
-  const pdfBon = () => ouvrirPdf(`/reservations/${r.id}/bon`).catch(() => toast.push({ title: "Le bon d'échange n'a pas pu être ouvert.", tone: 'error' }))
+  const pdfBon = () => ouvrirPdf(`/reservations/${r.id}/bon`).catch((e) => toast.push(toastErreur("Le bon d'échange n'a pas pu être ouvert", e)))
 
   const sujetTache = { type: 'reservation' as const, id: Number(r.id), client: client?.id ? { id: Number(client.id), label: fullName(client) } : null }
   const menu = [

@@ -15,7 +15,8 @@ import { money } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { CartesChoix, Champ, ChampListe, ChampMontant, GrilleChamps, GroupeChamps, Pastilles, PiedFenetre, PiedFormulaire } from '../../ui/Champs'
 import { LigneInfo, LignesInfos } from '../../ui/Fiche'
-import { PLANS, PLAN_PRICE, STATUS_LABEL, errMessage, type Agency } from './saShared'
+import { PLANS, PLAN_PRICE, STATUS_LABEL, type Agency } from './saShared'
+import { toastErreur } from '../../lib/erreurs'
 
 const DUREES = [1, 3, 6, 12]
 
@@ -64,7 +65,7 @@ export function ExtendModal({ agency, onClose }: { agency: Agency | null; onClos
       plan, months, amount, note: note.trim() || null,
     })).data,
     onSuccess: (d) => { toast.push({ tone: 'success', title: d.message || 'Abonnement prolongé.' }); invalidate(); onClose() },
-    onError: (e) => toast.push({ tone: 'error', title: errMessage(e, "Impossible d'enregistrer le paiement.") }),
+    onError: (e) => toast.push(toastErreur("Le paiement de l'agence n'a pas pu être enregistré", e)),
   })
 
   const echeanceActuelle = agency?.next_billing_at ? new Date(agency.next_billing_at) : null
@@ -141,7 +142,7 @@ export function EditAgencyModal({ agency, onClose }: { agency: Agency | null; on
       next_billing_at: f.next_billing_at || null,
     })).data,
     onSuccess: (d) => { toast.push({ tone: 'success', title: d.message || 'Agence mise à jour.' }); invalidate(); onClose() },
-    onError: (e) => toast.push({ tone: 'error', title: errMessage(e, "Impossible d'enregistrer les modifications.") }),
+    onError: (e) => toast.push(toastErreur("L'agence n'a pas pu être modifiée", e)),
   })
 
   return (
@@ -241,7 +242,7 @@ export function DeleteAgencyModal({ agency, onClose }: { agency: Agency | null; 
   const m = useMutation({
     mutationFn: async () => (await api.delete(`/super-admin/agencies/${agency!.id}`)).data,
     onSuccess: (d) => { toast.push({ tone: 'success', title: d.message || 'Agence placée dans la corbeille.' }); invalidate(); onClose() },
-    onError: (e) => toast.push({ tone: 'error', title: errMessage(e, 'Suppression impossible.') }),
+    onError: (e) => toast.push(toastErreur("L'agence n'a pas pu être supprimée", e)),
   })
   const ok = !!agency && saisie.trim().toLowerCase() === agency.name.trim().toLowerCase()
 

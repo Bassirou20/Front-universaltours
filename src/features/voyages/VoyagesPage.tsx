@@ -61,7 +61,7 @@ export default function VoyagesPage() {
     <div className="space-y-4">
       <VoyagesEntete sousTitre="Excursions, circuits, Oumrah : vos programmes et leurs dates" />
 
-      {q.isError ? <LoadError what="les voyages" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les voyages" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des programmes" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<BoutonListe principal Icone={Plus} onClick={() => setForm(true)}>Nouveau voyage</BoutonListe>}>
           {vierge ? (

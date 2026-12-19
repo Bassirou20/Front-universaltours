@@ -18,6 +18,7 @@ import type { IconComponent } from '../../ui/icons/make'
 import { errorMessage } from '../visas/visaShared'
 import { dateFr } from '../voyages/voyageShared'
 import type { Createur } from '../../ui/Createur'
+import { toastErreur } from '../../lib/erreurs'
 
 export type TypeElement = 'reservation' | 'visa' | 'inscription'
 export type ElementDossier = {
@@ -154,7 +155,7 @@ export function DossierBloc({ type, id, clientId, dossier, className }: {
   const retirer = useMutation({
     mutationFn: async () => api.delete(`/dossiers/${dossier!.id}/elements/${type}/${id}`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Retiré du dossier', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le retrait n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("L'achat n'a pas pu être retiré du dossier", e)),
   })
   // Dossiers client : formule Pro et plus. Rien à ranger ailleurs qu'en Pro.
   if (!clientId || !hasModule('dossiers')) return null
@@ -195,7 +196,7 @@ function ChoisirDossier({ type, id, clientId, onDone }: { type: TypeElement; id:
       ? (await api.post(`/dossiers/${dossierId}/elements`, { elements: [{ type, id }] })).data
       : (await api.post('/dossiers', { client_id: clientId, titre: titre.trim() || null, elements: [{ type, id }] })).data,
     onSuccess: (d: DossierDetail) => { rafraichir(); toast.push({ title: `Rangé dans ${nomDossier(d)}`, tone: 'success' }); onDone() },
-    onError: (e) => setErreur(errorMessage(e, "Le rangement n'a pas abouti.")),
+    onError: (e) => setErreur(errorMessage(e, "L'achat n'a pas pu être rangé dans le dossier.")),
   })
   const dossiers = q.data ?? []
 

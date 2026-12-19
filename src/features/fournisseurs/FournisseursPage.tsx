@@ -22,6 +22,7 @@ import { pluriel } from '../voyages/voyageShared'
 import { LigneCreateur, type Createur } from '../../ui/Createur'
 import { ImportFournisseurs } from './ImportFournisseurs'
 import { LISTE_TYPES_FOURNISSEUR, TYPES_FOURNISSEUR, typeFournisseurDe, type TypeFournisseur } from './typesFournisseur'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 type Fournisseur = {
@@ -101,7 +102,7 @@ export default function FournisseursPage() {
   const mSupprimer = useMutation({
     mutationFn: (id: number) => api.delete(`/fournisseurs/${id}`),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['fournisseurs'] }); toast.push({ title: 'Fournisseur supprimé', tone: 'success' }) },
-    onError: (x) => toast.push({ title: errorMessage(x, 'Suppression impossible.'), tone: 'error' }),
+    onError: (x) => toast.push(toastErreur("Le fournisseur n'a pas pu être supprimé", x)),
   })
 
   // Les fournisseurs affichés (recherche et type compris), en Excel
@@ -111,7 +112,7 @@ export default function FournisseursPage() {
       const res = await api.get('/fournisseurs/export', { params: { search: r.search || undefined, type: type || undefined }, responseType: 'blob' })
       downloadBlob(res.data, `fournisseurs-${new Date().toISOString().slice(0, 10)}.xlsx`)
       toast.push({ title: 'Fichier Excel téléchargé', tone: 'success' })
-    } catch { toast.push({ title: "L'export n'a pas abouti.", tone: 'error' }) } finally { setExporting(false) }
+    } catch (e) { toast.push(toastErreur("Le fichier Excel des fournisseurs n'a pas pu être préparé", e)) } finally { setExporting(false) }
   }
 
   const vierge = !q.isLoading && !r.search && !type && rows.length === 0
@@ -179,7 +180,7 @@ export default function FournisseursPage() {
       <EnteteListe Icone={Truck} titre="Fournisseurs" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: 'Fournisseurs' }]}
         resume="Les compagnies, assureurs, hôtels et autres à qui vous achetez, classés par type" />
 
-      {q.isError ? <LoadError what="les fournisseurs" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les fournisseurs" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des fournisseurs" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<>
             {!vierge && <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exporter} disabled={exporting}>Exporter</BoutonListe>}

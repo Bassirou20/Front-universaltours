@@ -11,14 +11,14 @@ import { APP_NAME } from '../../lib/routeMeta'
  * Propose un retour adapté : tableau de bord si connecté, accueil sinon.
  */
 export default function NotFoundPage() {
-  const { token } = useAuth()
+  const { connecte } = useAuth()
   const { pathname } = useLocation()
 
   useEffect(() => {
     document.title = `Page introuvable – ${APP_NAME}`
   }, [])
 
-  const home = token
+  const home = connecte
     ? { to: '/dashboard', label: 'Retour au tableau de bord' }
     : { to: '/', label: "Retour à l'accueil" }
 

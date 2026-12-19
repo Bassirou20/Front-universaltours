@@ -57,7 +57,9 @@ export default function PrivacyPage() {
       <LegalSection n={5} title="Sécurité">
         <p>
           Nous mettons en œuvre des mesures techniques et organisationnelles adaptées :
-          chiffrement des mots de passe, transmission sécurisée (HTTPS), contrôle des accès par
+          mots de passe jamais enregistrés en clair, transmission sécurisée (HTTPS), chiffrement des
+          numéros de passeport, des documents et des sauvegardes, double vérification à la connexion,
+          alerte par e-mail lors d'une connexion depuis un nouvel appareil, contrôle des accès par
           rôle, journalisation des actions sensibles et gestion des sessions actives. Aucune
           méthode n'étant infaillible, nous ne pouvons garantir une sécurité absolue, mais nous nous
           engageons à réagir rapidement à tout incident.

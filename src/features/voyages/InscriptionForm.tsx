@@ -97,7 +97,7 @@ export function InscriptionForm({ departId, voyageId, choixInitial, client: clie
     onError: (e: any) => {
       if (e?.response?.data?.code === 'complet') setComplet(true)
       qDepart.refetch()
-      setErreur(errorMessage(e, "L'inscription n'a pas pu être enregistrée. Vérifiez la connexion, puis réessayez : elle ne sera pas créée deux fois."))
+      setErreur(errorMessage(e, "L'inscription n'a pas pu être enregistrée. Vous pouvez réessayer sans risque, elle ne sera pas créée deux fois."))
     },
   })
   const valider = (e: React.FormEvent) => {

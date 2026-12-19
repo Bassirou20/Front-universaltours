@@ -66,7 +66,7 @@ export function ReprendreProgramme({ sauf, dejaDesJours, onClose, onPrendre }: {
       ) : (
         <div className="space-y-3">
           <Champ label="Chercher" Icone={Search} autoFocus value={saisie} onChange={setSaisie} placeholder="Saloum, lac Rose, pirogue…" aide="Dans les programmes de vos voyages et de vos cotations." />
-          {q.isError ? <LoadError what="les programmes" onRetry={() => q.refetch()} />
+          {q.isError ? <LoadError what="les programmes" erreur={q.error} onRetry={() => q.refetch()} />
             : q.isLoading ? <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
               : (q.data ?? []).length === 0 ? (
                 <p className="rounded-xl bg-[#F3F6FB] px-4 py-5 text-center text-sm text-gray-600 dark:bg-[#151f35] dark:text-gray-400">

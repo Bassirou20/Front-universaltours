@@ -1,6 +1,6 @@
 // src/features/auth/LoginPage.tsx — connexion : formulaire Material à gauche, aperçu de l'application à droite
 import React, { useEffect, useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import Alert from '@mui/material/Alert'
 import AlertTitle from '@mui/material/AlertTitle'
 import Button from '@mui/material/Button'
@@ -9,7 +9,7 @@ import IconButton from '@mui/material/IconButton'
 import {
   Eye, EyeOff, LogIn, Mail, Lock, CalendarCheck, Check, CreditCard, FileText, LayoutGrid, Search, Users,
 } from '../../ui/icons'
-import { useAuth } from '../../store/auth'
+import { useAuth, type ReponseConnexion } from '../../store/auth'
 import { api } from '../../lib/axios'
 import { prechargerEnFond } from '../../lib/pages'
 import { JOURS_ESSAI } from '../../lib/essai'
@@ -17,12 +17,14 @@ import { Champ } from '../../ui/Champs'
 import logo from '../../assets/brand/hironda-mark.png'
 import { GoogleButton, SeparateurOu, googleActif } from './GoogleButton'
 import { RetourAccueil } from './CadreAuth'
+import { CodeConnexion } from './CodeConnexion'
+import { phraseErreur } from '../../lib/erreurs'
 
 const emailValide = (email: string) => /^\S+@\S+\.\S+$/.test(email)
 
-type ReponseGoogle = {
-  token?: string
-  user?: Parameters<ReturnType<typeof useAuth>['setSession']>[1]
+type ReponseGoogle = ReponseConnexion & {
+  double?: boolean
+  defi?: string
   nouveau?: boolean
   message?: string
   profil?: { email: string; prenom: string; nom: string }
@@ -31,6 +33,7 @@ type ReponseGoogle = {
 export default function LoginPage() {
   const { login, setSession, refreshMe } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [mdp, setMdp] = useState('')
   const [voir, setVoir] = useState(false)
@@ -38,6 +41,8 @@ export default function LoginPage() {
   const [envoi, setEnvoi] = useState(false)
   const [googleEnCours, setGoogleEnCours] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Mot de passe accepté, code de l'application attendu (double vérification)
+  const [defi, setDefi] = useState<string | null>(() => (location.state as { defi?: string } | null)?.defi ?? null)
 
   // Pendant la saisie, le tableau de bord se télécharge : il s'ouvre aussitôt après la connexion
   useEffect(() => prechargerEnFond(['/dashboard'], 800), [])
@@ -68,9 +73,10 @@ export default function LoginPage() {
     setError(null)
     setEnvoi(true)
     try {
-      const ok = await login(email.trim(), mdp)
-      if (!ok) {
-        setError('Vérifiez votre email et votre mot de passe.')
+      const r = await login(email.trim(), mdp)
+      if (!r.ok) {
+        if (r.defi) setDefi(r.defi)
+        else setError(r.message ?? "L'adresse e-mail ou le mot de passe n'est pas le bon. Vérifiez les deux, ou cliquez sur « Mot de passe oublié ? ».")
         return
       }
       await apresConnexion()
@@ -85,8 +91,11 @@ export default function LoginPage() {
     setGoogleEnCours(true)
     try {
       const { data } = await api.post<ReponseGoogle>('/auth/google', { credential })
-      if (data.token) {
-        setSession(data.token, data.user ?? null)
+      if (data.double && data.defi) {
+        setDefi(data.defi)
+        return
+      }
+      if (setSession(data)) {
         await apresConnexion()
         return
       }
@@ -94,9 +103,9 @@ export default function LoginPage() {
         navigate('/signup', { state: { google: { credential, ...data.profil } } })
         return
       }
-      setError('La connexion avec Google a échoué. Réessayez.')
+      setError("Google n'a pas confirmé votre compte. Réessayez, ou connectez-vous avec votre e-mail et votre mot de passe.")
     } catch (e: any) {
-      setError(e?.response?.data?.message || 'La connexion avec Google a échoué. Réessayez.')
+      setError(phraseErreur(e, "La connexion avec Google n'a pas marché."))
     } finally {
       setGoogleEnCours(false)
     }
@@ -119,6 +128,11 @@ export default function LoginPage() {
             </span>
           </Link>
 
+          {defi ? (
+            <CodeConnexion defi={defi}
+              onConnecte={async (r) => { if (setSession(r)) await apresConnexion() }}
+              onRetour={(message) => { setDefi(null); setMdp(''); setTente(false); setError(message ?? null) }} />
+          ) : (<>
           <h1 className="text-[26px] font-bold tracking-[-0.02em] leading-[1.15] mb-2 text-gray-900 dark:text-white">
             Bon retour parmi nous.
           </h1>
@@ -174,6 +188,7 @@ export default function LoginPage() {
               Créer mon agence : {JOURS_ESSAI} jours gratuits
             </Button>
           </div>
+          </>)}
 
           <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
             <Lock size={13} aria-hidden="true" />

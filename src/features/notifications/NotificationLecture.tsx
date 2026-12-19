@@ -22,6 +22,7 @@ import { LigneInfo, LignesInfos } from '../../ui/Fiche'
 import { Etat } from '../../ui/Liste'
 import { useMarkNotificationRead, type AppNotification, type NotifAction } from '../../hooks/useNotifications'
 import { NotifIcon, notifMeta, timeAgo } from './notifMeta'
+import { TOAST_NUMERO_INVALIDE } from '../../lib/erreurs'
 
 type Tone = 'green' | 'red' | 'amber' | 'navy' | null | undefined
 type Contexte = {
@@ -112,7 +113,7 @@ export function NotificationLecture({ id, onRetour, onPrecedente, onSuivante, on
     const prenom = (c.client.nom || '').split(' ')[0]
     const ok = openWhatsApp(c.client.telephone,
       `Bonjour${prenom ? ' ' + prenom : ''}, nous vous rappelons qu'il reste ${money(c.facture.reste)} à régler sur la facture ${c.facture.numero}. Merci de nous indiquer quand le règlement pourra être effectué.`)
-    if (!ok) toast.push({ title: "Le numéro du client n'est pas valide pour WhatsApp.", tone: 'error' })
+    if (!ok) toast.push(TOAST_NUMERO_INVALIDE)
   }
   const severite = c?.etat?.tone ? SEVERITE[c.etat.tone] : null
   const de = n && c ? expediteur(n, c) : null
@@ -145,7 +146,7 @@ export function NotificationLecture({ id, onRetour, onPrecedente, onSuivante, on
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Elle a été supprimée ou remplacée par une plus récente.</p>
           </div>
         ) : q.isError ? (
-          <LoadError what="cette notification" onRetry={() => q.refetch()} />
+          <LoadError what="cette notification" erreur={q.error} onRetry={() => q.refetch()} />
         ) : !n || !c || !de ? (
           <div className="space-y-3" aria-label="Chargement">{[0, 1, 2, 3].map((i) => <div key={i} className="h-10 rounded-lg bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />)}</div>
         ) : (

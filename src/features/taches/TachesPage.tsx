@@ -63,7 +63,7 @@ export default function TachesPage() {
         <BarreListe onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
           recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Tâche, note, client" />} />
 
-        {q.isError ? <LoadError what="les tâches" onRetry={() => q.refetch()} />
+        {q.isError ? <LoadError what="les tâches" erreur={q.error} onRetry={() => q.refetch()} />
           : q.isLoading ? <div className="space-y-2 pb-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 w-full rounded-xl" />)}</div>
             : taches.length === 0 ? (
               r.search ? <VideListe Icone={ListChecks} titre="Aucune tâche ne correspond." texte="Essayez un autre mot." actions={<BoutonListe onClick={r.effacer}>Effacer la recherche</BoutonListe>} />

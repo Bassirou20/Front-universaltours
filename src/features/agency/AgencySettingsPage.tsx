@@ -24,13 +24,13 @@ import { useToast } from '../../ui/Toasts'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { LoadError } from '../../ui/LoadError'
 import { Skeleton } from '../../ui/Skeleton'
-import { errorMessage } from '../visas/visaShared'
 import { pastille } from '../factures/factureShared'
 import { CotationReglagesSection } from '../cotations/CotationReglagesSection'
 import type { CotationReglages } from '../cotations/types'
 import { TacheReglagesSection, type TacheReglages } from '../taches/TacheReglagesSection'
 import { VoyageReglagesSection, type VoyageReglages } from '../voyages/VoyageReglagesSection'
 import { CachetSection } from './CachetSection'
+import { toastErreur, toastTropLourd } from '../../lib/erreurs'
 
 type Agency = {
   id: number; name: string; slug: string; ref_prefix: string
@@ -115,21 +115,21 @@ export default function AgencySettingsPage() {
     // Un taux vidé alors que la TVA est coupée ne doit pas bloquer l'enregistrement
     mutationFn: async (f: Formulaire) => (await api.patch('/agency/me', { ...f, tva_taux: f.tva_taux > 0 ? f.tva_taux : 18 })).data,
     onSuccess: () => { rafraichir(); toast.push({ tone: 'success', title: 'Paramètres enregistrés' }) },
-    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "Les paramètres n'ont pas pu être enregistrés.") }),
+    onError: (e) => toast.push(toastErreur("Les paramètres n'ont pas pu être enregistrés", e)),
   })
   const mLogo = useMutation({
     mutationFn: async (f: File) => { const fd = new FormData(); fd.append('logo', f); return (await api.post('/agency/me/logo', fd, { headers: { 'Content-Type': 'multipart/form-data' } })).data },
     onSuccess: () => { rafraichir(); toast.push({ tone: 'success', title: 'Logo enregistré' }) },
-    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "Le logo n'a pas pu être enregistré.") }),
+    onError: (e) => toast.push(toastErreur("Le logo n'a pas pu être enregistré", e)),
   })
   const mSansLogo = useMutation({
     mutationFn: async () => (await api.delete('/agency/me/logo')).data,
     onSuccess: () => { rafraichir(); toast.push({ tone: 'success', title: 'Logo retiré' }) },
-    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "Le logo n'a pas pu être retiré.") }),
+    onError: (e) => toast.push(toastErreur("Le logo n'a pas pu être retiré", e)),
   })
 
   if (!user || !isAdmin) return null
-  if (q.isError) return <LoadError what="les paramètres de l'agence" onRetry={() => q.refetch()} />
+  if (q.isError) return <LoadError what="les paramètres de l'agence" erreur={q.error} onRetry={() => q.refetch()} />
   if (q.isLoading || !agency || !form) {
     return <div className="space-y-4"><Skeleton className="h-10 w-72" /><Skeleton className="h-40 w-full" /><Skeleton className="h-56 w-full" /></div>
   }
@@ -138,7 +138,7 @@ export default function AgencySettingsPage() {
   const texte = (k: Exclude<keyof Formulaire, 'cotation_reglages' | 'voyage_reglages' | 'tache_reglages' | 'tva_active' | 'tva_taux' | 'facture_afficher_statut'>) => ({ value: String(form[k] ?? ''), onChange: (v: string) => maj(k, v) })
   const choisirLogo = (f: File | null) => {
     if (!f) return
-    if (f.size > 2 * 1024 * 1024) return toast.push({ tone: 'error', title: 'Le fichier dépasse 2 Mo.' })
+    if (f.size > 2 * 1024 * 1024) return toast.push(toastTropLourd(f, 2))
     mLogo.mutate(f)
   }
   const couleur = form.primary_color

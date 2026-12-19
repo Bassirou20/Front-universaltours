@@ -5,10 +5,10 @@ import { Plane, Hotel, Car, Shield, Stamp, PartyPopper, Package, ClipboardList, 
 import { api } from '../../lib/axios'
 import { cx } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
-import { errorMessage } from '../visas/visaShared'
 import { auj } from '../voyages/voyageShared'
 import { pastille, useRafraichirArgent } from '../factures/factureShared'
 import { Etat, type TonEtat } from '../../ui/Liste'
+import { causeErreur, toastErreur } from '../../lib/erreurs'
 
 /**
  * Créer ou modifier une réservation, puis encaisser l'acompte saisi dans le formulaire.
@@ -32,7 +32,7 @@ export function useEnregistrerResa() {
             date_paiement: auj(),
           })
         } catch (e) {
-          refus = errorMessage(e, 'réessayez depuis la fiche.')
+          refus = causeErreur(e)
         }
       }
       return { r, modif: !!id, devis, avecAcompte, refus }
@@ -44,9 +44,9 @@ export function useEnregistrerResa() {
         title: modif ? 'Réservation enregistrée' : devis ? 'Devis enregistré : confirmez-le quand le client accepte' : avecAcompte && !refus ? 'Réservation créée, acompte encaissé' : 'Réservation créée',
         tone: 'success',
       })
-      if (refus) toast.push({ title: `Acompte non enregistré : ${refus}`, tone: 'error' })
+      if (refus) toast.push({ title: "La réservation est créée, mais pas l'acompte", description: `${refus} Enregistrez-le ensuite depuis la fiche de la réservation.`, tone: 'error' })
     },
-    onError: (e) => toast.push({ title: errorMessage(e, "La réservation n'a pas pu être enregistrée."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La réservation n'a pas pu être enregistrée", e)),
   })
 }
 

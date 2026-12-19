@@ -67,15 +67,22 @@ const CONFIG: Record<Tone, {
   },
 }
 
+/** Le temps de lire : une erreur avec sa cause reste plus longtemps qu'un simple « Enregistré ». */
+function dureeLecture({ title, description = '', tone }: Toast) {
+  const base = tone === 'error' || tone === 'warning' ? 5000 : 3000
+  return Math.min(16_000, Math.max(4500, base + (title.length + description.length) * 45))
+}
+
 function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: number) => void }) {
   const tone     = toast.tone ?? 'info'
-  const duration = toast.duration ?? 4500
+  const duration = toast.duration ?? dureeLecture(toast)
   const cfg      = CONFIG[tone]
   const [sortie, setSortie] = useState(false)
 
   return (
     <div
-      className="ut-toast w-[340px] overflow-hidden rounded-2xl border border-white/10 bg-[#1c2333] shadow-2xl"
+      role={tone === 'error' || tone === 'warning' ? 'alert' : 'status'}
+      className="ut-toast w-[380px] max-w-[calc(100vw-2.5rem)] overflow-hidden rounded-2xl border border-white/10 bg-[#1c2333] shadow-2xl"
       data-sortie={sortie || undefined}
       onAnimationEnd={(e) => { if (e.target === e.currentTarget && sortie) onRemove(toast.id) }}
     >
@@ -95,7 +102,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: number) =
             {toast.title}
           </p>
           {toast.description && (
-            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-300 break-words">
               {toast.description}
             </p>
           )}
@@ -128,7 +135,8 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Fonctions stables : afficher une notification ne refait pas le rendu des écrans qui s'en servent
   const push = useCallback((t: Omit<Toast, 'id'>) => {
     const id = nextId++
-    setItems((s) => [...s, { id, ...t }])
+    // Le même message déjà à l'écran (plusieurs demandes coupées à la fois) n'est pas répété
+    setItems((s) => (s.some((x) => (x.description || x.title) === (t.description || t.title)) ? s : [...s, { id, ...t }]))
   }, [])
   const remove = useCallback((id: number) => setItems((s) => s.filter((x) => x.id !== id)), [])
   const valeur = useMemo(() => ({ push }), [push])

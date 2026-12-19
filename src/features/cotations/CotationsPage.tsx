@@ -16,17 +16,18 @@ import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { pluriel } from '../voyages/voyageShared'
 import { NouvelleVersion } from './NouvelleVersion'
 import { STATUT_LABELS, TONS_COTATION, type Cotation, type CotationStatut } from './types'
+import { toastErreur, type ToastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 
-export async function openCotationPdf(id: number, onError: (msg: string) => void) {
+export async function openCotationPdf(id: number, onError: (t: ToastErreur) => void) {
   try {
     const res = await api.get(`/cotations/${id}/pdf`, { responseType: 'blob' })
     const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
     window.open(url, '_blank', 'noopener,noreferrer')
     setTimeout(() => window.URL.revokeObjectURL(url), 60_000)
   } catch (err: any) {
-    onError(err?.response?.data?.message || 'Impossible de générer le PDF.')
+    onError(toastErreur("La proposition PDF n'a pas pu être ouverte", err))
   }
 }
 
@@ -57,11 +58,11 @@ export default function CotationsPage() {
   const mDelete = useMutation({
     mutationFn: async (id: number) => api.delete(`/cotations/${id}`),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['cotations'] }); toast.push({ tone: 'success', title: 'Cotation supprimée' }) },
-    onError: (err: any) => toast.push({ tone: 'error', title: err?.response?.data?.message || 'Suppression impossible.' }),
+    onError: (err: any) => toast.push(toastErreur("La cotation n'a pas pu être supprimée", err)),
   })
 
   const actions = (c: Cotation) => [
-    { label: 'Proposition client', icon: <FileText size={15} />, onClick: () => openCotationPdf(c.id!, (m) => toast.push({ tone: 'error', title: m })) },
+    { label: 'Proposition client', icon: <FileText size={15} />, onClick: () => openCotationPdf(c.id!, toast.push) },
     { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => navigate(`/cotations/${c.id}`) },
     { label: 'Autre version', icon: <Copy size={15} />, onClick: () => setACopier(c) },
     { label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setToDelete(c) },
@@ -117,7 +118,7 @@ export default function CotationsPage() {
       <EnteteListe Icone={Calculator} titre="Cotations" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: 'Cotations' }]}
         resume="Vos calculs restent internes : le client ne reçoit que le service et son prix total" />
 
-      {q.isError ? <LoadError what="les cotations" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les cotations" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des cotations" n={q.isLoading ? undefined : p.total}
           actions={<BoutonListe principal Icone={Plus} onClick={nouvelle}>Nouvelle cotation</BoutonListe>}>
           {vierge ? (

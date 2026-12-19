@@ -12,6 +12,7 @@ import { useToast } from '../../ui/Toasts'
 import type { ClientSel } from '../visas/ClientPicker'
 import { dateFr, messageClient, ouvrirPdf, type Inscription } from './voyageShared'
 import { InscriptionForm } from './InscriptionForm'
+import { toastErreur, TOAST_NUMERO_INVALIDE } from '../../lib/erreurs'
 
 type Props = { open: boolean; onClose: () => void; departId?: number; voyageId?: number; client?: ClientSel | null }
 
@@ -47,8 +48,8 @@ export function InscriptionModal({ open, onClose, departId, voyageId, client }: 
             </dl>
           ) : <p className="text-sm text-gray-600 dark:text-gray-300">Vous serez prévenu dès qu'une place se libère.</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {fait.client?.telephone && <Button variant="outlined" sx={taille} startIcon={<MessageCircle size={18} className="text-emerald-700 dark:text-emerald-300" />} onClick={() => { if (!openWhatsApp(fait.client!.telephone!, messageClient(fait))) toast.push({ title: "Le numéro du client n'est pas valide pour WhatsApp.", tone: 'error' }) }}>Confirmer sur WhatsApp</Button>}
-            {fait.facture && <Button variant="outlined" sx={taille} startIcon={<FileDown size={18} />} onClick={async () => { try { await ouvrirPdf(`/factures/${fait.facture!.id}/pdf`) } catch { toast.push({ title: 'PDF indisponible.', tone: 'error' }) } }}>Facture PDF</Button>}
+            {fait.client?.telephone && <Button variant="outlined" sx={taille} startIcon={<MessageCircle size={18} className="text-emerald-700 dark:text-emerald-300" />} onClick={() => { if (!openWhatsApp(fait.client!.telephone!, messageClient(fait))) toast.push(TOAST_NUMERO_INVALIDE) }}>Confirmer sur WhatsApp</Button>}
+            {fait.facture && <Button variant="outlined" sx={taille} startIcon={<FileDown size={18} />} onClick={async () => { try { await ouvrirPdf(`/factures/${fait.facture!.id}/pdf`) } catch (e) { toast.push(toastErreur("La facture PDF n'a pas pu être ouverte", e)) } }}>Facture PDF</Button>}
             <Button variant="outlined" sx={taille} startIcon={<UserPlus size={18} />} onClick={() => { setDernierDepart(fait.depart?.id); setFait(null); setTour((t) => t + 1) }}>Inscrire un autre client</Button>
             <Button variant="contained" sx={taille} endIcon={<ArrowRight size={18} />} onClick={() => { onClose(); navigate(`/inscriptions/${fait.id}`) }}>Ouvrir l'inscription</Button>
           </div>

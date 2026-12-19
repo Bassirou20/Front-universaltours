@@ -10,6 +10,7 @@ import { Modal } from '../../ui/Modal'
 import { Champ, PiedFormulaire } from '../../ui/Champs'
 import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 import { FORMULES, nomFormule, prixFormule, type Formule } from '../../lib/formules'
+import { toastErreur } from '../../lib/erreurs'
 
 /**
  * Page Abonnement / Tarifs (côté agence cliente).
@@ -51,7 +52,7 @@ export default function SubscriptionPage() {
       (await api.post('/billing/checkout', { plan })).data as { checkout_url: string; test?: boolean },
     onSuccess: (d) => {
       if (!d?.checkout_url) {
-        toast.push({ tone: 'error', title: 'Adresse de paiement indisponible. Réessayez.' })
+        toast.push({ tone: 'error', title: "La page de paiement n'a pas pu s'ouvrir", description: "Le service de paiement n'a pas répondu. Rien n'a été payé. Réessayez dans quelques minutes." })
       } else if (d.checkout_url.startsWith('/')) {
         navigate(d.checkout_url)
       } else {
@@ -59,10 +60,7 @@ export default function SubscriptionPage() {
       }
     },
     onError: (e: any) => {
-      toast.push({
-        tone: 'error',
-        title: e?.response?.data?.message || "Impossible d'initier le paiement. Réessayez ou contactez-nous.",
-      })
+      toast.push(toastErreur("Le paiement n'a pas pu être lancé, rien n'a été payé", e))
     },
   })
   const pendingPlan = checkout.isPending ? (checkout.variables as string) : null
@@ -266,11 +264,7 @@ function DevisEntrepriseModal({ open, onClose, agence, formuleActuelle }: {
       onClose()
     },
     onError: (e: any) => {
-      const trop = e?.response?.status === 429
-      toast.push({
-        tone: 'error',
-        title: trop ? 'Demande déjà envoyée. Patientez quelques minutes avant de recommencer.' : e?.response?.data?.message || "La demande n'est pas partie. Réessayez.",
-      })
+      toast.push(toastErreur("Votre demande de devis n'est pas partie", e))
     },
   })
 

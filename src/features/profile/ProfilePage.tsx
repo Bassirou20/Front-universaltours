@@ -9,15 +9,18 @@ import IconButton from '@mui/material/IconButton'
 import { User as UserIcon, KeyRound, Eye, EyeOff, Check, LogOut, Mail, Smartphone, Lock } from '../../ui/icons'
 import { useAuth } from '../../store/auth'
 import { api } from '../../lib/axios'
+import { REGLE_MOT_DE_PASSE, motDePasseValide } from '../../lib/motDePasse'
 import { useToast } from '../../ui/Toasts'
 import { PasswordStrength } from '../../ui/PasswordStrength'
 import { Champ, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { SectionFiche } from '../../ui/Fiche'
 import { Etat } from '../../ui/Liste'
-import { errorMessage, fullName } from '../visas/visaShared'
+import { fullName } from '../visas/visaShared'
 import { initiales } from '../clients/clientShared'
 import SessionsList from './SessionsList'
+import DoubleVerification from './DoubleVerification'
 import { PhotoProfil } from './PhotoProfil'
+import { toastErreur } from '../../lib/erreurs'
 
 const ROLES: Record<string, string> = { super_admin: 'Support Hironda', owner: 'Propriétaire', admin: 'Responsable', agent: 'Agent', employee: 'Agent' }
 
@@ -49,25 +52,33 @@ export default function ProfilePage() {
   useEffect(() => { setProfil({ prenom: user?.prenom ?? '', nom: user?.nom ?? '', email: user?.email ?? '', telephone: user?.telephone ?? '' }) }, [user?.id, user?.prenom, user?.nom, user?.email, user?.telephone])
   const modifie = JSON.stringify(profil) !== JSON.stringify(depart)
   const emailValide = /^\S+@\S+\.\S+$/.test(profil.email.trim())
+  // Changer d'adresse, c'est changer la clé du compte : le mot de passe est demandé
+  const emailChange = profil.email.trim().toLowerCase() !== depart.email.toLowerCase()
+  const [mdpEmail, setMdpEmail] = useState('')
+  const profilPret = modifie && emailValide && (!emailChange || !!mdpEmail)
 
   const mProfil = useMutation({
-    mutationFn: () => api.put('/profile', { prenom: profil.prenom.trim() || null, nom: profil.nom.trim() || null, email: profil.email.trim(), telephone: profil.telephone.trim() || null }),
-    onSuccess: async () => { toast.push({ title: 'Profil enregistré', tone: 'success' }); await refreshMe() },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le profil n'a pas pu être enregistré."), tone: 'error' }),
+    mutationFn: () => api.put('/profile', { prenom: profil.prenom.trim() || null, nom: profil.nom.trim() || null, email: profil.email.trim(), telephone: profil.telephone.trim() || null, ...(emailChange ? { current_password: mdpEmail } : {}) }),
+    onSuccess: async ({ data }) => {
+      toast.push({ title: 'Profil enregistré', description: data?.email_a_confirmer ? `Ouvrez le lien de confirmation envoyé à ${profil.email.trim()}.` : undefined, tone: 'success' })
+      setMdpEmail('')
+      await refreshMe()
+    },
+    onError: (e) => toast.push(toastErreur("Le profil n'a pas pu être enregistré", e)),
   })
 
+  const aChanger = !!user?.must_change_password
   const [voir, setVoir] = useState({ actuel: false, nouveau: false })
   const [mdp, setMdp] = useState({ actuel: '', nouveau: '', confirmation: '' })
-  const mdpPret = !!mdp.actuel && mdp.nouveau.length >= 8 && mdp.nouveau === mdp.confirmation
+  const mdpPret = !!mdp.actuel && motDePasseValide(mdp.nouveau) && mdp.nouveau === mdp.confirmation
   const mMdp = useMutation({
     mutationFn: () => api.post('/password/change', { current_password: mdp.actuel, password: mdp.nouveau, password_confirmation: mdp.confirmation }),
-    onSuccess: async () => { toast.push({ title: 'Mot de passe changé', tone: 'success' }); setMdp({ actuel: '', nouveau: '', confirmation: '' }); await refreshMe() },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le mot de passe n'a pas pu être changé."), tone: 'error' }),
+    onSuccess: async () => { toast.push({ title: 'Mot de passe changé', tone: 'success' }); setMdp({ actuel: '', nouveau: '', confirmation: '' }); await refreshMe(); if (aChanger) navigate('/dashboard') },
+    onError: (e) => toast.push(toastErreur("Le mot de passe n'a pas pu être changé", e)),
   })
 
   const seDeconnecter = async () => { await logout(); navigate('/login') }
   const nom = fullName(user) || user?.email || 'Mon compte'
-  const aChanger = Boolean((user as any)?.must_change_password)
   const identiques = mdp.nouveau && mdp.confirmation ? mdp.nouveau === mdp.confirmation : null
 
   return (
@@ -99,7 +110,7 @@ export default function ProfilePage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <SectionFiche titre="Mes informations" Icone={UserIcon}>
-          <form noValidate onSubmit={(e) => { e.preventDefault(); if (modifie && emailValide && !mProfil.isPending) mProfil.mutate() }}>
+          <form noValidate onSubmit={(e) => { e.preventDefault(); if (profilPret && !mProfil.isPending) mProfil.mutate() }}>
             <div className="space-y-4">
               <GrilleChamps>
                 <Champ label="Prénom" autoComplete="given-name" maxLength={150} value={profil.prenom} onChange={(v) => setProfil({ ...profil, prenom: v })} />
@@ -107,10 +118,14 @@ export default function ProfilePage() {
               </GrilleChamps>
               <Champ label="Email de connexion" requis type="email" Icone={Mail} autoComplete="email" value={profil.email} onChange={(v) => setProfil({ ...profil, email: v })}
                 erreur={!emailValide && "Cet email n'est pas valide."} aide="Sert à vous connecter et à recevoir les notifications." />
+              {emailChange && emailValide && (
+                <MotDePasse label="Mot de passe actuel" value={mdpEmail} onChange={setMdpEmail} visible={false} autoComplete="current-password"
+                  aide="Demandé pour changer d'adresse. Un lien de confirmation partira à la nouvelle." />
+              )}
               <Champ label="Numéro WhatsApp" type="tel" Icone={Smartphone} inputMode="tel" autoComplete="tel" maxLength={30} placeholder="77 123 45 67"
                 value={profil.telephone} onChange={(v) => setProfil({ ...profil, telephone: v })} aide="Facultatif. Proposé aux clients dans vos annonces de voyages." />
             </div>
-            <PiedFormulaire onAnnuler={modifie ? () => setProfil(depart) : undefined} enCours={mProfil.isPending} IconeAction={Check} desactive={!modifie || !emailValide}
+            <PiedFormulaire onAnnuler={modifie ? () => { setProfil(depart); setMdpEmail('') } : undefined} enCours={mProfil.isPending} IconeAction={Check} desactive={!profilPret}
               gauche={modifie && <span className="text-[13px] font-medium text-[var(--ut-orange-texte)] dark:text-[#fdba74]">Modifications non enregistrées</span>} />
           </form>
         </SectionFiche>
@@ -121,7 +136,7 @@ export default function ProfilePage() {
               <MotDePasse label="Mot de passe actuel" value={mdp.actuel} onChange={(v) => setMdp({ ...mdp, actuel: v })} visible={voir.actuel}
                 onVoir={() => setVoir({ ...voir, actuel: !voir.actuel })} autoComplete="current-password" />
               <MotDePasse label="Nouveau mot de passe" value={mdp.nouveau} onChange={(v) => setMdp({ ...mdp, nouveau: v })} visible={voir.nouveau}
-                onVoir={() => setVoir({ ...voir, nouveau: !voir.nouveau })} autoComplete="new-password" aide={mdp.nouveau ? undefined : '8 caractères ou plus.'}>
+                onVoir={() => setVoir({ ...voir, nouveau: !voir.nouveau })} autoComplete="new-password" aide={mdp.nouveau && motDePasseValide(mdp.nouveau) ? undefined : REGLE_MOT_DE_PASSE}>
                 <PasswordStrength password={mdp.nouveau} />
               </MotDePasse>
               <MotDePasse label="Le même, une seconde fois" value={mdp.confirmation} onChange={(v) => setMdp({ ...mdp, confirmation: v })} visible={voir.nouveau} autoComplete="new-password"
@@ -133,7 +148,13 @@ export default function ProfilePage() {
         </SectionFiche>
       </div>
 
-      <SessionsList />
+      {/* Provisoire : le mot de passe d'abord, le reste ensuite */}
+      {!aChanger && (
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <DoubleVerification />
+          <SessionsList />
+        </div>
+      )}
 
       <div className="flex justify-end">
         <Button variant="outlined" color="error" onClick={seDeconnecter} startIcon={<LogOut size={18} />} sx={{ minHeight: 40, px: 2.5 }}>Se déconnecter</Button>

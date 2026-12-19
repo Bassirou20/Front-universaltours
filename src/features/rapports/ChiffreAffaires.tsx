@@ -162,7 +162,7 @@ export function ChiffreAffaires({ vue, setVue }: { vue: VueChiffres; setVue: (v:
 
   return (
     <div className="space-y-4">
-      {q.isError ? <LoadError what="le chiffre d'affaires" onRetry={() => q.refetch()} /> : vue === 'mois' ? (
+      {q.isError ? <LoadError what="le chiffre d'affaires" erreur={q.error} onRetry={() => q.refetch()} /> : vue === 'mois' ? (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Chiffre label={`Chiffre d'affaires ${annee}`} Icone={TrendingUp} chargement={chargement} valeur={money(t?.chiffre ?? 0)}

@@ -28,6 +28,7 @@ import { DossierBloc } from '../dossiers/dossierShared'
 import { carte, dateFr, DepartBadge, delai, InscriptionBadge, messageClient, modeLabel, MODES_SANS_AVOIR, ouvrirPdf, pluriel, Quantite, useRafraichir, useRetour, vk, type Depart, type DepartDetail, type Inscription, type Voyageur } from './voyageShared'
 import { LogoMode } from '../../ui/Logos'
 import { nomMembre } from '../../ui/Createur'
+import { toastErreur, TOAST_NUMERO_INVALIDE, TOAST_SANS_TELEPHONE } from '../../lib/erreurs'
 
 type Faire = (chemin: string, body: Record<string, unknown>, message: string) => Promise<boolean>
 const liste = 'divide-y divide-[#052468]/[0.07] rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]'
@@ -222,7 +223,7 @@ export default function InscriptionDetailsPage() {
       return true
     } catch (e) {
       q.refetch()
-      toast.push({ title: errorMessage(e, "L'action a échoué."), tone: 'error' })
+      toast.push(toastErreur("L'inscription n'a pas pu être modifiée", e))
       return false
     }
   }
@@ -238,7 +239,7 @@ export default function InscriptionDetailsPage() {
 
   if (q.isError) return (q.error as any)?.response?.status === 404
     ? <div className={cx(carte, 'p-10 text-center text-sm text-gray-600 dark:text-gray-300')}>Cette inscription n'existe plus. <button className="font-semibold underline" onClick={() => navigate('/inscriptions')}>Voir les inscriptions</button></div>
-    : <LoadError what="cette inscription" onRetry={() => q.refetch()} />
+    : <LoadError what="cette inscription" erreur={q.error} onRetry={() => q.refetch()} />
   if (!i) return <div className="space-y-3">{[0, 1, 2].map((k) => <div key={k} className="h-24 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />)}</div>
 
   const nom = [i.client?.prenom, i.client?.nom].filter(Boolean).join(' ') || 'Client supprimé'
@@ -250,12 +251,12 @@ export default function InscriptionDetailsPage() {
   const gardeDepassee = !!garde && garde < new Date()
   const notesModifiees = notes !== null && notes !== (i.notes ?? '')
   const whatsapp = () => {
-    if (!i.client?.telephone) return toast.push({ title: "Ce client n'a pas de téléphone.", tone: 'error' })
-    if (!openWhatsApp(i.client.telephone, messageClient(i))) toast.push({ title: "Le numéro du client n'est pas valide pour WhatsApp.", tone: 'error' })
+    if (!i.client?.telephone) return toast.push(TOAST_SANS_TELEPHONE)
+    if (!openWhatsApp(i.client.telephone, messageClient(i))) toast.push(TOAST_NUMERO_INVALIDE)
   }
   const enregistrerNotes = async () => {
     const e = await modifier({ notes: (notes ?? '').trim() || null })
-    if (e) toast.push({ title: errorMessage(e, 'Note non enregistrée.'), tone: 'error' })
+    if (e) toast.push(toastErreur("La note n'a pas pu être enregistrée", e))
     else setNotes(null)
   }
   const sujetTache = { type: 'inscription' as const, id: i.id, client: i.client_id ? { id: i.client_id, label: nom } : null }
@@ -384,7 +385,7 @@ export default function InscriptionDetailsPage() {
         <SectionFiche titre="Paiement" Icone={Wallet}
           actions={i.facture && i.facture.statut !== 'annule' && (
             <Button size="small" startIcon={<FileDown size={16} />} aria-label={`Ouvrir la facture ${i.facture.numero}`}
-              onClick={async () => { try { await ouvrirPdf(`/factures/${i.facture!.id}/pdf`) } catch { toast.push({ title: 'PDF indisponible.', tone: 'error' }) } }}>
+              onClick={async () => { try { await ouvrirPdf(`/factures/${i.facture!.id}/pdf`) } catch (e) { toast.push(toastErreur("La facture PDF n'a pas pu être ouverte", e)) } }}>
               {i.facture.numero}
             </Button>
           )}>

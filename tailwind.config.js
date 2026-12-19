@@ -22,7 +22,7 @@ export default {
       },
       boxShadow: { soft: "0 6px 24px -8px rgba(0,0,0,.25)" },
       fontFamily: {
-        sans: ['Figtree', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['"Figtree Variable"', 'Figtree', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
       },
       animation: {
         // Landing page animations

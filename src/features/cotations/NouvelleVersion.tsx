@@ -10,9 +10,9 @@ import { CalendarDays, Copy, User, Users } from '../../ui/icons'
 import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { ClientPicker, type NewClient } from '../visas/ClientPicker'
-import { errorMessage } from '../visas/visaShared'
 import { duree, dureeTexte } from './texte'
 import type { Cotation } from './types'
+import { toastErreur } from '../../lib/erreurs'
 
 const jour = (v?: string | null) => (v ? v.slice(0, 10) : '')
 
@@ -57,7 +57,7 @@ export function NouvelleVersion({ cotation: c, onClose, onCreee }: { cotation: C
       toast.push({ tone: 'success', title: 'Nouvelle version prête, prix recalculé' })
       onCreee(n)
     },
-    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "La nouvelle version n'a pas pu être créée.") }),
+    onError: (e) => toast.push(toastErreur("La nouvelle version n'a pas pu être créée", e)),
   })
   const envoyer = (e: React.FormEvent) => {
     e.preventDefault()

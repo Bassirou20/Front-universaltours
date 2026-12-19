@@ -42,7 +42,7 @@ html { font-size: 14px; }
 /* base */
 body {
   @apply text-gray-900 font-sans antialiased;
-  font-family: 'Figtree', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-size: 14px;
   background: var(--ut-bg);
   color: var(--ut-text);

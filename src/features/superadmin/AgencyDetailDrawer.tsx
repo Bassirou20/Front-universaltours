@@ -90,7 +90,7 @@ export function AgencyDetailDrawer({ agencyId, onClose, onEnter, onPay, actions 
 
         <div className="flex-1 overflow-y-auto">
           {q.isError ? (
-            <div className="p-4"><LoadError what="la fiche de l'agence" onRetry={() => q.refetch()} /></div>
+            <div className="p-4"><LoadError what="la fiche de l'agence" erreur={q.error} onRetry={() => q.refetch()} /></div>
           ) : !a ? (
             <div className="p-4 space-y-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
           ) : (

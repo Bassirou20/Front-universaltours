@@ -30,6 +30,7 @@ import { FactureDetails } from '../factures/FactureDetails'
 import { EtatPoint, MessageFacture, type FactureLigne, type ModeleFacture } from '../factures/factureShared'
 import { resumeEcheancier } from '../factures/echeancier'
 import { SuiviAgencePanel } from '../suivi/SuiviAgencePanel'
+import { toastErreur } from '../../lib/erreurs'
 
 
 /* ── Ajouter des éléments ────────────────────────────────────────────────── */
@@ -40,7 +41,7 @@ function AjouterElements({ d, onDone }: { d: DossierDetail; onDone: (n: DossierD
   const m = useMutation({
     mutationFn: async (elements: { type: string; id: number }[]) => (await api.post(`/dossiers/${d.id}/elements`, { elements })).data as DossierDetail,
     onSuccess: onDone,
-    onError: (e) => setErreur(errorMessage(e, "L'ajout n'a pas abouti.")),
+    onError: (e) => setErreur(errorMessage(e, "Les achats n'ont pas pu être ajoutés au dossier.")),
   })
   const liste = q.data ?? []
   const choisis = liste.filter((e) => choix[e.type + e.id])
@@ -50,7 +51,7 @@ function AjouterElements({ d, onDone }: { d: DossierDetail; onDone: (n: DossierD
     <div>
       <div className="space-y-4 text-sm">
         <p className="text-gray-600 dark:text-gray-300">Les autres achats de {nomClient(d.client)}, hors annulés. Leurs factures ne changent pas.</p>
-        {q.isError ? <LoadError what="les achats du client" onRetry={() => q.refetch()} /> : q.isLoading ? (
+        {q.isError ? <LoadError what="les achats du client" erreur={q.error} onRetry={() => q.refetch()} /> : q.isLoading ? (
           <p className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400"><CircularProgress size={16} color="inherit" /> Chargement</p>
         ) : liste.length === 0 ? (
           <Alert severity="info" sx={{ borderRadius: '10px' }}>
@@ -116,27 +117,27 @@ export default function DossierDetailsPage() {
   const modifier = useMutation({
     mutationFn: async (body: { titre?: string | null; notes?: string | null }) => (await api.put(`/dossiers/${id}`, body)).data as DossierDetail,
     onSuccess: (n) => { recu(n); setRenommer(null); setNotes(null); toast.push({ title: 'Dossier enregistré', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "L'enregistrement n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le dossier n'a pas pu être enregistré", e)),
   })
   const retirer = useMutation({
     mutationFn: async (e: ElementDossier) => (await api.delete(`/dossiers/${id}/elements/${e.type}/${e.id}`)).data as DossierDetail,
     onSuccess: (n) => { recu(n); toast.push({ title: 'Retiré du dossier', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le retrait n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("L'achat n'a pas pu être retiré du dossier", e)),
   })
   const mFacturer = useMutation({
     mutationFn: async () => (await api.post(`/dossiers/${id}/facture`)).data as DossierDetail,
     onSuccess: (n) => { recu(n); toast.push({ title: n.facture ? `Facture ${n.facture.numero} créée` : 'Facture créée', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "La facture du dossier n'a pas pu être créée."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La facture du dossier n'a pas pu être créée", e)),
   })
   const mSupprimer = useMutation({
     mutationFn: async () => api.delete(`/dossiers/${id}`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Dossier supprimé, ses éléments sont intacts', tone: 'success' }); navigate('/dossiers') },
-    onError: (e) => toast.push({ title: errorMessage(e, "La suppression n'a pas abouti."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le dossier n'a pas pu être supprimé", e)),
   })
 
   if (q.isError) return (q.error as any)?.response?.status === 404
     ? <div className={cx(carte, 'p-10 text-center text-sm text-gray-600 dark:text-gray-300')}>Ce dossier n'existe plus. <button className="font-semibold underline" onClick={() => navigate('/dossiers')}>Voir les dossiers</button></div>
-    : <LoadError what="ce dossier" onRetry={() => q.refetch()} />
+    : <LoadError what="ce dossier" erreur={q.error} onRetry={() => q.refetch()} />
   if (!d) return <div className="space-y-3">{[0, 1, 2].map((k) => <div key={k} className="h-24 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />)}</div>
 
   const sujetTache = { type: 'dossier' as const, id: d.id, client: d.client ? { id: d.client_id, label: nomClient(d.client) } : null }
@@ -144,7 +145,7 @@ export default function DossierDetailsPage() {
   const actifs = d.elements.filter((e) => !e.annule)
   const annules = d.elements.filter((e) => e.annule)
   const ouvrirCarnet = () => ouvrirPdf(`/dossiers/${d.id}/carnet`)
-    .catch(() => toast.push({ title: "Le carnet se fait dès qu'un achat du dossier est confirmé.", tone: 'error' }))
+    .catch((e) => toast.push(toastErreur("Le carnet de voyage n'a pas pu être ouvert", e)))
   const notesModifiees = notes !== null && notes !== (d.notes ?? '')
 
   return (

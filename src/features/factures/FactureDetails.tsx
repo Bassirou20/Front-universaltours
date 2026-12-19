@@ -23,6 +23,7 @@ import { AnnulerPaiementForm, EncaisserForm, EtatBadge, jour, ModifierPaiementFo
 import { SaisieDate } from '../../ui/DatePickerInput'
 import { nomMembre } from '../../ui/Createur'
 import { EcheancesForm, EcheancesSection } from './echeancier'
+import { toastErreur } from '../../lib/erreurs'
 
 const STATUT: Record<string, string> = { recu: '', en_attente: 'En attente', annule: 'Annulé', echoue: 'Échoué' }
 type Vue = { v: 'fiche' } | { v: 'encaisser' } | { v: 'annuler' } | { v: 'echeances' } | { v: 'modifier' | 'annulerPaiement'; p: PaiementLigne }
@@ -39,9 +40,9 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
   const mEcheance = useMutation({
     mutationFn: (d: string) => api.patch(`/factures/${id}`, { due_date: d || null }),
     onSuccess: () => { setEcheance(null); rafraichir() },
-    onError: (e) => toast.push({ title: errorMessage(e, "L'échéance n'a pas pu être enregistrée."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("L'échéance n'a pas pu être enregistrée", e)),
   })
-  if (q.isError) return <LoadError what="la facture" onRetry={() => q.refetch()} />
+  if (q.isError) return <LoadError what="la facture" erreur={q.error} onRetry={() => q.refetch()} />
   const f = q.data
   if (!f) return <div className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-20 w-full" /><Skeleton className="h-32 w-full" /></div>
 
@@ -105,7 +106,7 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
 
       <div className="flex flex-wrap gap-2">
         {active && f.reste > 0.5 && !regroupee && !(f.dossier.annule && f.nature !== 'penalite') && <Button variant="contained" color="primary" startIcon={<CreditCard size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'encaisser' })}>Encaisser</Button>}
-        {f.etat !== 'annulee' && <Button variant="outlined" startIcon={<FileDown size={18} />} sx={{ minHeight: 40 }} onClick={() => ouvrirPdf(`/factures/${f.id}/pdf`).catch(() => toast.push({ title: 'PDF indisponible.', tone: 'error' }))}>PDF</Button>}
+        {f.etat !== 'annulee' && <Button variant="outlined" startIcon={<FileDown size={18} />} sx={{ minHeight: 40 }} onClick={() => ouvrirPdf(`/factures/${f.id}/pdf`).catch((e) => toast.push(toastErreur("La facture PDF n'a pas pu être ouverte", e)))}>PDF</Button>}
         {f.etat !== 'annulee' && f.client && !regroupee && <Button variant="outlined" startIcon={<Send size={18} />} sx={{ minHeight: 40 }} onClick={() => onRelancer(f, 'factureEnvoi')}>Envoyer</Button>}
         {active && f.reste > 0.5 && f.client && <Button variant="outlined" startIcon={<MessageCircle size={18} />} sx={{ minHeight: 40 }} onClick={() => onRelancer(f)}>Relancer</Button>}
         {planifiable && f.reste > 0.5 && echeances.length === 0 && <Button variant="outlined" startIcon={<CalendarDays size={18} />} sx={{ minHeight: 40 }} onClick={() => setVue({ v: 'echeances' })}>Payer en plusieurs fois</Button>}
@@ -142,7 +143,7 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
               const freres = compte && p.versement ? paiements.filter((x) => x.versement === p.versement && x.statut === 'recu') : []
               const mention = freres.length > 1 ? mentionVersement({ versement_total: freres.reduce((s, x) => s + Number(x.montant), 0), versement_modes: freres.length }) : ''
               const items = [
-                ...(compte ? [{ label: 'Reçu PDF', icon: <FileDown size={15} />, onClick: () => { ouvrirPdf(`/paiements/${p.id}/recu`).catch(() => toast.push({ title: "Le reçu n'a pas pu être ouvert.", tone: 'error' })) } }] : []),
+                ...(compte ? [{ label: 'Reçu PDF', icon: <FileDown size={15} />, onClick: () => { ouvrirPdf(`/paiements/${p.id}/recu`).catch((e) => toast.push(toastErreur("Le reçu n'a pas pu être ouvert", e))) } }] : []),
                 ...(isAdmin && p.statut !== 'annule' && n > 0 && !rendus ? [
                   { label: 'Corriger', icon: <Pencil size={15} />, onClick: () => setVue({ v: 'modifier', p }) },
                   { label: 'Annuler', icon: <Ban size={15} />, tone: 'danger' as const, onClick: () => setVue({ v: 'annulerPaiement', p }) }] : []),

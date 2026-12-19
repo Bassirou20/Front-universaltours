@@ -14,10 +14,10 @@ import { Link } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import type { SxProps, Theme } from '@mui/material/styles'
 import {
-  ArrowRight, Banknote, BarChart3, Briefcase, Building, Calculator, CalendarCheck, Check,
-  CheckCircle2, ChevronRight, Clock, CreditCard, FileText, FolderOpen, Gift, Globe2, HelpCircle,
-  LayoutGrid, Link2, Lock, Mail, Menu, MessageCircle, Phone, Plane, Route, ShieldCheck, Stamp,
-  TrendingUp, Upload, UserCheck, Users, X, Zap,
+  AlarmClock, Archive, ArrowRight, Banknote, BarChart3, Briefcase, Building, Calculator, CalendarCheck,
+  Check, CheckCircle2, ChevronRight, Clock, CreditCard, FileText, FolderOpen, Gift, Globe2, HelpCircle,
+  KeyRound, LayoutGrid, Link2, ListChecks, Lock, Mail, MailCheck, Menu, MessageCircle, Phone, Plane,
+  Route, ShieldCheck, Smartphone, Stamp, Ticket, TrendingUp, Truck, Upload, UserCheck, Users, X, Zap,
 } from '../../ui/icons'
 import AccessRequestModal from './AccessRequestModal'
 import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
@@ -56,6 +56,7 @@ const sxMarine: SxProps<Theme> = {
 const LIENS = [
   { href: '#features', label: 'Fonctionnalités' },
   { href: '#suivi', label: 'Suivi client' },
+  { href: '#securite', label: 'Sécurité' },
   { href: '#audience', label: 'Pour qui ?' },
   { href: '#pricing', label: 'Tarifs' },
   { href: '#help', label: 'Aide' },
@@ -67,16 +68,32 @@ const PRICING_PLANS = FORMULES.map((f) => ({
   tagline: f.accroche, features: f.points, highlighted: f.miseEnAvant,
 }))
 
-const FONCTIONS: { icon: ReactNode; titre: string; texte: string }[] = [
+const FONCTIONS: { icon: ReactNode; titre: string; texte: string; nouveau?: boolean }[] = [
   { icon: <Plane size={20} />, titre: 'Réservations', texte: "Billets d'avion, hôtels, locations de voiture et assurances, avec les voyageurs et le fournisseur." },
   { icon: <Route size={20} />, titre: 'Voyages organisés', texte: 'Excursions, circuits, Oumrah : départs datés, places, inscriptions et bénéfice par départ.' },
+  { icon: <Ticket size={20} />, titre: 'Production et groupes', texte: "Pour chaque départ : les prestations à réserver, la liste des voyageurs, les bons d'échange et les carnets de voyage.", nouveau: true },
   { icon: <Stamp size={20} />, titre: 'Demandes de visa', texte: 'Chaque demande avec ses pièces, son avancement et sa facture.' },
-  { icon: <Calculator size={20} />, titre: 'Cotations', texte: 'Coûts ligne par ligne, prix par personne calculé, proposition PDF puis inscription du client.' },
+  { icon: <Calculator size={20} />, titre: 'Cotations', texte: 'Coûts ligne par ligne, prix par personne calculé tout seul, programme jour par jour.' },
+  { icon: <Globe2 size={20} />, titre: 'Proposition en ligne', texte: 'Votre client ouvre un lien, voit le programme et le prix, puis donne son accord ou pose sa question.', nouveau: true },
+  { icon: <ListChecks size={20} />, titre: "Tâches de l'équipe", texte: "Qui fait quoi, et pour quand. Hironda crée les tâches répétitives à votre place, selon vos réglages.", nouveau: true },
+  { icon: <AlarmClock size={20} />, titre: 'Rappels avant les départs', texte: 'Passeport bientôt expiré, solde à encaisser, visa pas encore obtenu : signalés à temps.', nouveau: true },
   { icon: <FolderOpen size={20} />, titre: 'Dossiers client', texte: "Billet, hôtel et visa d'un même voyage réunis : facturé, payé et reste à payer d'un coup d'œil. Dès la formule Pro." },
   { icon: <FileText size={20} />, titre: 'Factures et devis', texte: "En PDF à votre logo et à vos couleurs, avec un avoir en cas d'annulation." },
-  { icon: <Banknote size={20} />, titre: 'Paiements', texte: 'Espèces, Wave, Orange Money, virement ou carte, en une ou plusieurs fois.' },
+  { icon: <Banknote size={20} />, titre: 'Paiements', texte: 'Un paiement peut mêler avoir, espèces, Wave, Orange Money ou carte. Échéancier et reçu à votre cachet.' },
   { icon: <MessageCircle size={20} />, titre: 'Relances WhatsApp', texte: 'La liste des factures à relancer et un message prêt avec le reste à payer.' },
-  { icon: <BarChart3 size={20} />, titre: 'Tableau de bord', texte: 'Ventes, encaissements, reste à encaisser et marge du mois, à jour à chaque opération.' },
+  { icon: <Truck size={20} />, titre: 'Fournisseurs', texte: 'Compagnies, hôtels, assurances, loueurs : classés par type et par ville, importés depuis Excel.' },
+  { icon: <BarChart3 size={20} />, titre: "Chiffre d'affaires", texte: "Par mois et par année, avec les ventes, les encaissements et le reste à encaisser.", nouveau: true },
+  { icon: <Smartphone size={20} />, titre: 'Sur ordinateur et téléphone', texte: "Hironda s'installe comme une application, sans passer par un magasin d'applications.", nouveau: true },
+]
+
+// ─── Sécurité : seulement ce que l'application fait vraiment (pas de certification, pas de « 100 % ») ──
+const PROTECTIONS: { icon: ReactNode; titre: string; texte: string }[] = [
+  { icon: <Lock size={20} />, titre: 'Passeports et pièces chiffrés', texte: 'Les numéros de passeport et les documents de vos clients sont enregistrés sous une forme illisible sans la clé.' },
+  { icon: <Smartphone size={20} />, titre: 'Double vérification', texte: "En plus du mot de passe, un code affiché sur votre téléphone. Un mot de passe volé ne suffit plus pour entrer." },
+  { icon: <MailCheck size={20} />, titre: 'Alerte de connexion', texte: "Compte ouvert sur un nouvel appareil ? Vous recevez un e-mail et pouvez fermer cette session à distance." },
+  { icon: <Building size={20} />, titre: 'Chaque agence chez elle', texte: "Vos clients, vos ventes et vos factures ne sont jamais visibles par une autre agence." },
+  { icon: <KeyRound size={20} />, titre: 'Chacun ses accès', texte: "Propriétaire, administrateur ou agent : chaque rôle a ses droits. Le journal garde qui a fait quoi, et quand." },
+  { icon: <Archive size={20} />, titre: 'Sauvegarde chaque nuit', texte: "Toutes les données sont copiées automatiquement, et la copie est chiffrée elle aussi." },
 ]
 
 const PUBLICS: { icon: ReactNode; photo: string; titre: string; texte: string }[] = [
@@ -152,7 +169,7 @@ function EnTete({ icon, surtitre, titre, texte }: { icon: ReactNode; surtitre: s
 }
 
 // ─── Cartes ─────────────────────────────────────────────────────────────────
-function Fonction({ icon, titre, texte, idx }: { icon: ReactNode; titre: string; texte: string; idx: number }) {
+function Fonction({ icon, titre, texte, nouveau, idx }: { icon: ReactNode; titre: string; texte: string; nouveau?: boolean; idx: number }) {
   const { ref, visible } = useReveal()
   return (
     <div
@@ -169,7 +186,10 @@ function Fonction({ icon, titre, texte, idx }: { icon: ReactNode; titre: string;
         <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#265EF2]/15 to-[#265EF2]/5 text-[#265EF2] flex items-center justify-center mb-4 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
           {icon}
         </div>
-        <h3 className="text-[15.5px] font-semibold text-[#1a1916] mb-1.5 tracking-[-0.005em]">{titre}</h3>
+        <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15.5px] font-semibold text-[#1a1916] mb-1.5 tracking-[-0.005em]">
+          {titre}
+          {nouveau && <span className={`rounded-full bg-[#265EF2]/10 px-2 py-0.5 text-[12px] font-semibold tracking-normal ${BLEU_TEXTE}`}>Nouveau</span>}
+        </h3>
         <p className="text-[13.5px] text-[#555450] leading-relaxed">{texte}</p>
       </div>
     </div>
@@ -426,8 +446,8 @@ export default function HomePage() {
             </div>
 
             <ul className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-[#6f6e69] opacity-0 animate-fade-in-up" style={{ animationDelay: '400ms' }}>
-              <li className="inline-flex items-center gap-1.5"><Lock size={14} aria-hidden="true" />Connexion sécurisée</li>
-              <li className="inline-flex items-center gap-1.5"><ShieldCheck size={14} aria-hidden="true" />Données isolées par agence</li>
+              <li className="inline-flex items-center gap-1.5"><Lock size={14} aria-hidden="true" />Passeports et documents chiffrés</li>
+              <li className="inline-flex"><a href="#securite" className="inline-flex items-center gap-1.5 underline-offset-2 hover:text-[#1a1916] hover:underline"><ShieldCheck size={14} aria-hidden="true" />Vos données protégées</a></li>
               <li className="inline-flex items-center gap-1.5"><Check size={14} aria-hidden="true" />Sans engagement</li>
             </ul>
           </div>
@@ -654,6 +674,43 @@ export default function HomePage() {
         </div>
       </RevealSection>
 
+      {/* ═══════════════════ SÉCURITÉ ═══════════════════ */}
+      <RevealSection id="securite" className="relative overflow-hidden px-5 sm:px-10 py-20 sm:py-24 bg-[#052468] text-white">
+        <div className="absolute inset-0 pointer-events-none" aria-hidden="true"
+          style={{ background: 'radial-gradient(ellipse 700px 420px at 12% 0%, rgba(38,94,242,0.45), transparent 70%)' }} />
+        <div className="relative max-w-[1120px] mx-auto grid lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)] gap-12 lg:gap-16">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[13px] font-semibold mb-3 text-[#A9C0FF]"><ShieldCheck size={14} />Sécurité</div>
+            <h2 className="text-[30px] sm:text-[42px] font-light tracking-[-0.025em] leading-[1.1]">
+              Vos clients vous confient leur passeport. <strong className="font-semibold">Nous le protégeons.</strong>
+            </h2>
+            <p className="mt-4 text-[15px] sm:text-[16px] text-white/80 leading-relaxed">
+              Une agence garde des identités, des documents et de l'argent. Voici ce qu'Hironda fait pour que tout cela reste chez vous.
+            </p>
+            <ul className="mt-7 space-y-3 text-[14.5px] text-white/90">
+              {[
+                'Vos données vous appartiennent : nous ne les vendons pas et ne les louons pas.',
+                "Vos clients ne voient jamais vos prix d'achat ni vos notes internes.",
+                'Toutes les connexions passent par une liaison chiffrée (https).',
+              ].map((t) => (
+                <li key={t} className="flex items-start gap-2.5 leading-relaxed"><Check size={18} className="mt-0.5 shrink-0 text-[#A9C0FF]" />{t}</li>
+              ))}
+            </ul>
+            <Link to="/confidentialite" className="mt-7 inline-flex min-h-11 items-center gap-1.5 text-[14.5px] font-semibold text-white underline underline-offset-4 decoration-white/40 hover:decoration-white">
+              Lire notre politique de confidentialité<ChevronRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-x-8 gap-y-8 lg:pt-2">
+            {PROTECTIONS.map((p) => (
+              <div key={p.titre} className="border-t border-white/15 pt-5">
+                <h3 className="flex items-center gap-2.5 text-[16px] font-semibold"><span className="text-[#A9C0FF]" aria-hidden="true">{p.icon}</span>{p.titre}</h3>
+                <p className="mt-2 text-[14px] text-white/75 leading-relaxed">{p.texte}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </RevealSection>
+
       {/* ═══════════════════ POUR QUI ? ═══════════════════ */}
       <RevealSection id="audience" className="px-5 sm:px-10 py-20 sm:py-24 bg-white border-t border-black/[0.06]">
         <div className="max-w-[1120px] mx-auto">
@@ -749,9 +806,13 @@ export default function HomePage() {
             <Faq icon={<Link2 size={16} />} question="Comment mes clients suivent-ils leur dossier ?"
               answer="Dès la formule Pro, vous envoyez au client un lien par WhatsApp depuis sa réservation ou sa demande de visa. Il y voit l'avancement, ce qui est payé et ce qui reste à régler, et peut envoyer son reçu de paiement ou ses pièces. Un agent valide chaque justificatif avant qu'il soit encaissé. Le client ne voit jamais vos prix d'achat ni vos notes internes." />
             <Faq icon={<Banknote size={16} />} question="Quels modes de paiement sont pris en charge ?"
-              answer="Espèces, Wave, Orange Money, virement et carte, en une ou plusieurs fois. La facture passe d'elle-même de « non payée » à « payée en partie » puis « payée », et le reste à payer est toujours à jour." />
+              answer="Espèces, Wave, Orange Money, virement, carte et avoir. Un même paiement peut mêler plusieurs modes, et le client peut payer en plusieurs fois, aux dates que vous fixez. La facture passe d'elle-même de « non payée » à « payée en partie » puis « payée », et le reste à payer est toujours à jour." />
             <Faq icon={<Lock size={16} />} question="Mes données sont-elles isolées des autres agences ?"
-              answer="Oui. Chaque agence a son propre espace : vos clients, ventes et factures ne sont jamais visibles par une autre agence. Les connexions sont chiffrées (HTTPS), les mots de passe ne sont jamais stockés en clair, et les actions sensibles sont inscrites au journal d'activité." />
+              answer="Oui. Chaque agence a son propre espace : vos clients, ventes et factures ne sont jamais visibles par une autre agence. Au sein de la vôtre, chaque collaborateur ne voit que ce que son rôle permet, et le journal d'activité garde les actions importantes." />
+            <Faq icon={<KeyRound size={16} />} question="Que se passe-t-il si quelqu'un trouve mon mot de passe ?"
+              answer="Activez la double vérification depuis votre profil : il faudra aussi le code affiché sur votre téléphone pour entrer. Même sans elle, vous recevez un e-mail dès que votre compte s'ouvre sur un nouvel appareil, et vous pouvez fermer cette session à distance. Votre mot de passe n'est jamais enregistré en clair : nous ne le voyons pas." />
+            <Faq icon={<Archive size={16} />} question="Et si mon ordinateur ou mon téléphone tombe en panne ?"
+              answer="Vos données ne sont pas sur votre appareil : connectez-vous depuis un autre et vous retrouvez tout. De notre côté, une copie chiffrée de toutes les données est faite chaque nuit." />
             {googleActif && (
               <Faq icon={<ShieldCheck size={16} />} question="Puis-je me connecter avec mon compte Google ?"
                 answer="Oui. Si votre compte Hironda utilise la même adresse que votre compte Google, le bouton « Continuer avec Google » vous connecte directement, sans mot de passe à retenir. Chaque collaborateur peut faire de même avec sa propre adresse." />
@@ -810,6 +871,7 @@ export default function HomePage() {
         <nav aria-label="Liens du pied de page" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 mb-4">
           <Link to="/cgu" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Conditions d'utilisation</Link>
           <Link to="/confidentialite" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Confidentialité</Link>
+          <a href="#securite" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Sécurité</a>
           <a href="#help" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Aide</a>
           <button type="button" onClick={() => setAccessOpen(true)} className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Contact</button>
           <a href={`mailto:${AGENCY.email}`} className="inline-flex items-center gap-1.5 py-1.5 text-[#555450] hover:text-[#1a1916] font-medium"><Mail size={15} />{AGENCY.email}</a>

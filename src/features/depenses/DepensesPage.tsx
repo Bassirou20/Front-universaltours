@@ -21,6 +21,7 @@ import { auj, pluriel } from '../voyages/voyageShared'
 import { jour, useRafraichirArgent } from '../factures/factureShared'
 import { CATEGORIES, CATEGORIES_SAISIE, MODES_DEPENSE, categorieDe, estAutomatique, modeDepense, type Depense, type DepenseCategorie } from './depenseShared'
 import { LigneCreateur } from '../../ui/Createur'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 
@@ -138,7 +139,7 @@ export default function DepensesPage() {
   const mSupprimer = useMutation({
     mutationFn: (id: number) => api.delete(`/depenses/${id}`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Dépense supprimée', tone: 'success' }) },
-    onError: (x) => toast.push({ title: errorMessage(x, 'Suppression impossible.'), tone: 'error' }),
+    onError: (x) => toast.push(toastErreur("La dépense n'a pas pu être supprimée", x)),
   })
 
   const nbFiltres = (categorie ? 1 : 0) + (du ? 1 : 0) + (au ? 1 : 0)
@@ -195,7 +196,7 @@ export default function DepensesPage() {
           {t.a_regler > 0 && <>, <span className="font-semibold text-[var(--ut-orange-texte)]">{money(t.a_regler)} à régler</span></>}
         </>} />
 
-      {q.isError ? <LoadError what="les dépenses" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les dépenses" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des dépenses" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<BoutonListe principal Icone={Plus} onClick={() => setForm({ depense: null })}>Nouvelle dépense</BoutonListe>}>
           {vierge ? (

@@ -40,10 +40,11 @@ import { SuiviAgencePanel } from '../suivi/SuiviAgencePanel'
 import { useSaveDemandeVisa, visaKeys } from './visaApi'
 import { DossierBloc } from '../dossiers/dossierShared'
 import {
-  STATUTS, StatutBadge, fullName, typeVisaLabel, decisionsSummary, downloadBlob, errorMessage,
+  STATUTS, StatutBadge, fullName, typeVisaLabel, decisionsSummary, downloadBlob, 
   type DemandeVisa, type VisaStatut,
 } from './visaShared'
 import { nomMembre } from '../../ui/Createur'
+import { toastErreur } from '../../lib/erreurs'
 
 const ETAPES = STATUTS.filter((s) => s.value !== 'annule')
 
@@ -120,7 +121,7 @@ function Encaissement({ d }: { d: DemandeVisa }) {
       setOpen(false); setMontant(0); setReference(''); plusieurs.fermer()
       toast.push({ title: 'Paiement enregistré', tone: 'success' })
     },
-    onError: (err) => toast.push({ title: errorMessage(err, "Le paiement n'a pas pu être enregistré."), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("Le paiement n'a pas pu être enregistré", err)),
   })
 
   const pdf = async () => {
@@ -129,7 +130,7 @@ function Encaissement({ d }: { d: DemandeVisa }) {
       const res = await api.get(`/factures/${d.facture.id}/pdf`, { responseType: 'blob' })
       downloadBlob(res.data, `${d.facture.numero || `facture-${d.facture.id}`}.pdf`.replace(/[^\w\-.]+/g, '_'))
     } catch (err) {
-      toast.push({ title: errorMessage(err, 'PDF indisponible.'), tone: 'error' })
+      toast.push(toastErreur("Le document PDF n'a pas pu être ouvert", err))
     }
   }
 
@@ -225,7 +226,7 @@ export default function VisaDetailsPage() {
       qc.invalidateQueries({ queryKey: visaKeys.list })
       toast.push({ title: `Dossier : ${STATUTS.find((s) => s.value === next.statut)?.label ?? next.statut}`, tone: 'success' })
     },
-    onError: (err) => toast.push({ title: errorMessage(err, "L'étape n'a pas pu être modifiée."), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("L'étape n'a pas pu être modifiée", err)),
   })
 
   const mDelete = useMutation({
@@ -235,7 +236,7 @@ export default function VisaDetailsPage() {
       toast.push({ title: 'Demande supprimée', tone: 'success' })
       navigate('/visas')
     },
-    onError: (err) => toast.push({ title: errorMessage(err, 'Suppression impossible.'), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("La demande de visa n'a pas pu être supprimée", err)),
   })
 
   const mSave = useSaveDemandeVisa(d?.id)
@@ -254,7 +255,7 @@ export default function VisaDetailsPage() {
         {retour}
         {notFound
           ? <p className="text-sm text-gray-600 dark:text-gray-300">Cette demande de visa n'existe pas ou a été supprimée.</p>
-          : <LoadError what="la demande de visa" onRetry={() => q.refetch()} />}
+          : <LoadError what="la demande de visa" erreur={q.error} onRetry={() => q.refetch()} />}
       </div>
     )
   }
@@ -377,7 +378,7 @@ export default function VisaDetailsPage() {
               setEditOpen(false)
               toast.push({ title: 'Demande enregistrée', tone: 'success' })
             },
-            onError: (err) => toast.push({ title: errorMessage(err, "La demande n'a pas pu être enregistrée."), tone: 'error' }),
+            onError: (err) => toast.push(toastErreur("La demande n'a pas pu être enregistrée", err)),
           })}
         />
       </Modal>

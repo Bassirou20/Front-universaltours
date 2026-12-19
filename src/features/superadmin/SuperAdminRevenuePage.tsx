@@ -92,7 +92,7 @@ export default function SuperAdminRevenuePage() {
     { cle: 'montant', titre: 'Montant', mobile: 'droite', rendu: (p) => <span className="whitespace-nowrap font-semibold tabular-nums text-gray-900 dark:text-gray-100">{money(p.amount)}</span> },
   ]
 
-  if (q.isError) return <LoadError what="le revenu de la plateforme" onRetry={() => q.refetch()} />
+  if (q.isError) return <LoadError what="le revenu de la plateforme" erreur={q.error} onRetry={() => q.refetch()} />
 
   return (
     <div className="space-y-4">

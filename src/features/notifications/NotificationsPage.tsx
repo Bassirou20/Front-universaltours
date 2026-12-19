@@ -25,6 +25,7 @@ import {
 import { NOTIF_GROUPES, dayLabel } from './notifMeta'
 import { NotificationLigne } from './NotificationLigne'
 import { NotificationLecture } from './NotificationLecture'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 25
 const DOSSIERS: { value: NotifDossier; label: string; Icon: IconComponent; vide: string }[] = [
@@ -124,7 +125,7 @@ export default function NotificationsPage() {
       onSuccess: () => {
         if (action !== 'important' && action !== 'non_important') toast.push({ title: FAIT[action](ids.length), tone: action === 'lu' || action === 'non_lu' ? 'info' : 'success' })
       },
-      onError: () => toast.push({ title: "L'action n'a pas pu être enregistrée. Réessayez.", tone: 'error' }),
+      onError: (e) => toast.push(toastErreur("Le changement sur la notification n'a pas été enregistré", e)),
     })
   }
   const agir = (ids: number[], action: NotifAction) => {
@@ -295,7 +296,7 @@ export default function NotificationsPage() {
 
           <div className={cx('flex-1 lg:overflow-y-auto [scrollbar-width:thin] dark:[color-scheme:dark]', q.isFetching && q.isPlaceholderData && 'opacity-60 transition-opacity')}>
             {q.isError ? (
-              <LoadError what="les notifications" onRetry={() => q.refetch()} className="m-3" />
+              <LoadError what="les notifications" erreur={q.error} onRetry={() => q.refetch()} className="m-3" />
             ) : q.isLoading ? (
               <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
                 {Array.from({ length: 7 }).map((_, i) => (

@@ -133,7 +133,7 @@ export default function SuperAdminActivityPage() {
       <EnteteListe Icone={Activity} titre="Journal d'activité" fil={[{ label: "Vue d'ensemble", to: '/super-admin/dashboard' }, { label: "Journal d'activité" }]}
         resume="Ce qui se passe dans toutes les agences" />
 
-      {q.isError ? <LoadError what="le journal d'activité" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="le journal d'activité" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Évènements" n={q.isLoading ? undefined : paged.total}>
           <OngletsListe label="Période" onglets={onglets} />
           <BarreListe onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading} nbFiltres={nbFiltres}

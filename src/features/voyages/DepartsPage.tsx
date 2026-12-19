@@ -110,7 +110,7 @@ export default function DepartsPage() {
         <OngletsListe label="Période" onglets={onglets} />
         <BarreListe onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
           recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Rechercher un voyage" />} />
-        {q.isError ? <LoadError what="les départs" onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
+        {q.isError ? <LoadError what="les départs" erreur={q.error} onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
           r.search ? (
             <VideListe Icone={CalendarDays} titre="Aucun départ ne correspond." texte="Essayez le nom du voyage."
               actions={<BoutonListe onClick={r.effacer}>Effacer la recherche</BoutonListe>} />

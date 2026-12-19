@@ -63,7 +63,7 @@ export default function SuperAdminDashboardPage() {
   const serie = useMemo(() => (d?.series ?? []).map((s) => ({ month: s.month, label: s.label, value: s.sub_revenue })), [d])
   const aTraiter = d ? GROUPES.reduce((n, g) => n + (d.a_surveiller[g.key]?.total ?? 0), 0) : 0
 
-  if (q.isError) return <LoadError what="la vue d'ensemble de la plateforme" onRetry={() => q.refetch()} />
+  if (q.isError) return <LoadError what="la vue d'ensemble de la plateforme" erreur={q.error} onRetry={() => q.refetch()} />
 
   return (
     <div className="space-y-4">

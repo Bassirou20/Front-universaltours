@@ -26,6 +26,7 @@ import { Skeleton } from '../../ui/Skeleton'
 import { LoadError } from '../../ui/LoadError'
 import { timeAgo } from '../notifications/notifMeta'
 import { MODES_SANS_AVOIR } from '../voyages/voyageShared'
+import { TOAST_NUMERO_INVALIDE, phraseErreur, toastCopie, toastErreur, toastTropLourd } from '../../lib/erreurs'
 
 type Doc = {
   id: number; categorie: string; label: string | null; original_name: string | null; mime_type: string | null
@@ -53,11 +54,6 @@ const CATEGORIES = [
   { value: 'visa', label: 'Visa' }, { value: 'programme', label: 'Programme de voyage' }, { value: 'autre', label: 'Autre document' },
 ]
 const CANAL: Record<string, string> = { whatsapp: 'par WhatsApp', copie: '(lien copié)', email: 'par email' }
-
-const erreur = (e: any, defaut: string) => {
-  const errs = e?.response?.data?.errors
-  return (errs ? (Object.values(errs).flat()[0] as string) : null) || e?.response?.data?.message || defaut
-}
 
 type Props = { type: 'reservation' | 'visa' | 'dossier'; id: number; onPaiement?: () => void }
 
@@ -91,7 +87,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
   const lien = s?.lien ?? null
   const url = lien ? `${window.location.origin}/suivi/${lien.token}` : ''
   const maj = (next: Suivi) => qc.setQueryData(cle, next)
-  const echec = (defaut: string) => (e: unknown) => toast.push({ title: erreur(e, defaut), tone: 'error' })
+  const echec = (defaut: string) => (e: unknown) => toast.push(toastErreur(defaut, e))
 
   const mCreer = useMutation({
     mutationFn: async (nouveau: boolean) => (await api.post(`${base}/lien`, { nouveau })).data as Suivi,
@@ -107,7 +103,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
   const mDesactiver = useMutation({
     mutationFn: async () => (await api.delete(`${base}/lien`)).data as Suivi,
     onSuccess: (n) => { maj(n); toast.push({ title: 'Lien désactivé', tone: 'success' }) },
-    onError: echec('Désactivation impossible.'),
+    onError: echec("Le lien n'a pas pu être désactivé."),
   })
   const mDoc = useMutation({
     mutationFn: async (f: File) => {
@@ -122,22 +118,22 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
   const mSuppr = useMutation({
     mutationFn: async (docId: number) => { await api.delete(`/suivi-documents/${docId}`) },
     onSuccess: () => { qc.invalidateQueries({ queryKey: cle }); toast.push({ title: 'Document retiré', tone: 'success' }) },
-    onError: echec('Suppression impossible.'),
+    onError: echec("Le document n'a pas pu être retiré."),
   })
 
   const message = () => `Bonjour ${s?.client?.prenom || s?.client?.nom || ''}`.trim()
     + `,\n\nVous pouvez suivre votre dossier ${s?.reference ?? ''} (avancement, documents, règlement) ici :\n${url}\n\nCe lien est personnel.\n${agence?.name ?? ''}`
   const whatsapp = () => {
-    if (!s?.client?.telephone) { toast.push({ title: "Ce client n'a pas de téléphone : copiez le lien.", tone: 'error' }); return }
+    if (!s?.client?.telephone) { toast.push({ title: "Ce client n'a pas de numéro de téléphone", description: 'Ajoutez-le dans sa fiche client, ou copiez le lien pour le lui envoyer autrement.', tone: 'warning' }); return }
     if (openWhatsApp(s.client.telephone, message())) mEnvoye.mutate('whatsapp')
-    else toast.push({ title: 'Numéro de téléphone invalide : copiez le lien.', tone: 'error' })
+    else toast.push(TOAST_NUMERO_INVALIDE)
   }
   const copier = async () => {
     try {
       await navigator.clipboard.writeText(url)
       setCopie(true); setTimeout(() => setCopie(false), 1800)
       mEnvoye.mutate('copie')
-    } catch { toast.push({ title: 'Copie impossible : ' + url, tone: 'error' }) }
+    } catch { toast.push(toastCopie(url)) }
   }
   const telecharger = async (d: Doc) => {
     setBusyDoc(d.id)
@@ -147,7 +143,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
       const a = document.createElement('a')
       a.href = u; a.download = d.original_name || `document-${d.id}`
       a.click(); URL.revokeObjectURL(u)
-    } catch { toast.push({ title: 'Téléchargement impossible.', tone: 'error' }) } finally { setBusyDoc(null) }
+    } catch (e) { toast.push(toastErreur("Le document n'a pas pu être téléchargé", e)) } finally { setBusyDoc(null) }
   }
 
   const aVerifier = s?.justificatifs.filter((j) => j.statut === 'en_verification') ?? []
@@ -169,7 +165,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
         </>
       }>
       <div className="space-y-5">
-        {q.isLoading ? <Skeleton className="h-16 w-full" /> : q.isError ? <LoadError what="le suivi client" onRetry={() => q.refetch()} /> : s && (
+        {q.isLoading ? <Skeleton className="h-16 w-full" /> : q.isError ? <LoadError what="le suivi client" erreur={q.error} onRetry={() => q.refetch()} /> : s && (
           <>
             {/* Lien */}
             {!lien ? (
@@ -261,7 +257,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
                     const f = e.target.files?.[0]
                     e.target.value = ''
                     if (!f) return
-                    if (f.size > 10 * 1024 * 1024) { toast.push({ title: 'Le fichier dépasse 10 Mo.', tone: 'error' }); return }
+                    if (f.size > 10 * 1024 * 1024) { toast.push(toastTropLourd(f, 10)); return }
                     mDoc.mutate(f)
                   }} />
                 <Button variant="outlined" disabled={mDoc.isPending} onClick={() => fileRef.current?.click()} sx={{ flexShrink: 0, minHeight: 46 }}
@@ -316,7 +312,7 @@ function VerifierModal({ doc, reste, factures, factureDossier, onClose, onDone }
     mutationFn: async (action: 'valider' | 'refuser') => (await api.post(`/suivi-documents/${doc.id}/${action}`,
       action === 'valider' ? { montant: Number(montant), mode_paiement: mode, reference: reference.trim() || null, facture_id: choix ? Number(factureId) : null } : { motif: motif.trim() })).data as Suivi,
     onSuccess: (n, action) => { toast.push({ title: action === 'valider' ? 'Paiement enregistré' : 'Justificatif refusé, le client voit le motif', tone: 'success' }); onDone(n) },
-    onError: (e) => toast.push({ title: erreur(e, 'Enregistrement impossible.'), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le justificatif n'a pas pu être traité", e)),
   })
   const image = (doc.mime_type || '').startsWith('image/')
 
@@ -325,7 +321,7 @@ function VerifierModal({ doc, reste, factures, factureDossier, onClose, onDone }
       <div className="grid gap-5 md:grid-cols-2">
         <div className="flex min-h-[14rem] items-center justify-center overflow-hidden rounded-xl border border-[#052468]/[0.1] bg-[#F3F6FB] dark:border-white/[0.1] dark:bg-[#151f35]">
           {apercu.isLoading ? <CircularProgress size={24} />
-            : apercu.isError ? <p className="p-4 text-sm text-gray-500 dark:text-gray-400">Aperçu indisponible.</p>
+            : apercu.isError ? <p className="p-4 text-sm text-gray-500 dark:text-gray-400">{phraseErreur(apercu.error, "L'aperçu n'a pas pu être affiché")}</p>
               : image ? <img src={apercu.data} alt="Justificatif envoyé par le client" className="max-h-[60vh] w-auto object-contain" />
                 : <iframe src={apercu.data} title="Justificatif envoyé par le client" className="h-[60vh] w-full" />}
         </div>

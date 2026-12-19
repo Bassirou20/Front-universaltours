@@ -228,8 +228,4 @@ export function descriptionLisible(d: string) {
 export const dateCourte = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'date non précisée'
 
-export const errMessage = (e: any, fallback: string) => {
-  const errs = e?.response?.data?.errors
-  const first = errs ? (Object.values(errs).flat()[0] as string) : null
-  return first || e?.response?.data?.message || fallback
-}
+export { phraseErreur as errMessage } from '../../lib/erreurs'

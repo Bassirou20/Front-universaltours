@@ -15,10 +15,11 @@ import { useAuth } from '../../store/auth'
 import { LoadError } from '../../ui/LoadError'
 import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
-import { downloadBlob, errorMessage } from '../visas/visaShared'
+import { downloadBlob } from '../visas/visaShared'
 import { accroches } from './accroches'
 import { dateFr, pluriel, useRafraichir, vk, type Depart, type Tarif, type Voyage } from './voyageShared'
 import { AfficheImage, AjouterAffiche, nomFichier, useAffiche, useAjouterAffiches } from './affiches'
+import { toastCopie, toastErreur } from '../../lib/erreurs'
 
 const prixDe = (t: Tarif, d?: Depart | null) => Number(d?.prix?.[String(t.id)] ?? t.prix)
 
@@ -118,17 +119,17 @@ export function AnnonceModal({ voyageId, departId, open, onClose }: { voyageId: 
   const mNumero = useMutation({
     mutationFn: async () => api.put('/profile', { telephone: numero.trim() }),
     onSuccess: async () => { changerContact(contact, { ...agent, telephone: numero.trim() }); await refreshMe(); toast.push({ title: 'Numéro enregistré dans votre profil', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le numéro n'a pas pu être enregistré."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le numéro n'a pas pu être enregistré", e)),
   })
   const autreIdee = () => changerAccroche(idees[(idees.indexOf(accroche) + 1) % Math.max(1, idees.length)] ?? accroche)
   const garder = useMutation({
     mutationFn: async () => api.put(`/voyages/${voyageId}`, { accroche: accroche.trim() }),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Accroche gardée pour ce voyage', tone: 'success' }) },
-    onError: () => toast.push({ title: "L'accroche n'a pas pu être enregistrée.", tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("L'accroche n'a pas pu être enregistrée", e)),
   })
   /** Une annonce ne part jamais sans accroche ni texte. */
   const pret = () => {
-    if (permis && contact !== 'agence' && !agent.telephone) { setErreur(''); toast.push({ title: 'Enregistrez votre numéro WhatsApp, ou choisissez celui de l\'agence.', tone: 'error' }); return false }
+    if (permis && contact !== 'agence' && !agent.telephone) { setErreur(''); toast.push({ title: 'Il manque votre numéro WhatsApp', description: "Les clients l'utilisent pour vous répondre. Enregistrez-le, ou choisissez le numéro de l'agence.", tone: 'warning' }); return false }
     if (accroche.trim() && texte.trim()) return true
     setErreur(accroche.trim() ? 'Ajoutez un texte à votre annonce.' : "Ajoutez une accroche : c'est la première ligne que le client lit.")
     champAccroche.current?.focus()
@@ -142,14 +143,14 @@ export function AnnonceModal({ voyageId, departId, open, onClose }: { voyageId: 
 
   const copierTexte = async () => {
     if (!pret()) return
-    try { await navigator.clipboard.writeText(texte); setCopie(true) } catch { toast.push({ title: 'Copie impossible : sélectionnez le texte.', tone: 'error' }) }
+    try { await navigator.clipboard.writeText(texte); setCopie(true) } catch { toast.push(toastCopie()) }
   }
   // L'image est déjà chargée : le partage part dans le geste de l'utilisateur
   const partager = async () => {
     if (!fichier || !v || !pret()) return
     navigator.clipboard?.writeText(texte).catch(() => undefined) // certaines applications ne gardent que l'image
     try { await navigator.share({ files: [new File([fichier], nomFichier(v), { type: 'image/jpeg' })], text: texte, title: v.nom }) }
-    catch (e: any) { if (e?.name !== 'AbortError') toast.push({ title: "Le partage n'a pas abouti. Téléchargez l'affiche et copiez le texte.", tone: 'error' }) }
+    catch (e: any) { if (e?.name !== 'AbortError') toast.push({ title: "Le partage n'a pas marché", description: "Votre téléphone ou votre navigateur l'a refusé. Téléchargez l'affiche, copiez le texte, puis envoyez-les vous-même.", tone: 'warning' }) }
   }
   // L'affiche ne part pas seule : le texte est copié avec elle
   const telecharger = async () => {
@@ -172,7 +173,7 @@ export function AnnonceModal({ voyageId, departId, open, onClose }: { voyageId: 
 
   return (
     <Modal open={open} onClose={onClose} title="Annonce" widthClass="max-w-3xl" guardUnsaved={false}>
-      {q.isError ? <LoadError what="ce voyage" onRetry={() => q.refetch()} /> : !v ? <div className="h-64 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" /> : (
+      {q.isError ? <LoadError what="ce voyage" erreur={q.error} onRetry={() => q.refetch()} /> : !v ? <div className="h-64 rounded-xl bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" /> : (
         <div className="space-y-4">
           <div className="grid gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
             <div className="space-y-2">

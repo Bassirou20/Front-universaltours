@@ -17,6 +17,7 @@ import { LogoMode } from '../../ui/Logos'
 import type { Createur } from '../../ui/Createur'
 import type { Echeance, ResumeEcheancier } from './echeancier'
 import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from './PlusieursModes'
+import { toastErreur } from '../../lib/erreurs'
 
 export type Etat = 'impayee' | 'partielle' | 'payee' | 'annulee' | 'brouillon'
 export type FactureLigne = {
@@ -187,7 +188,7 @@ export function EncaisserForm({ facture, onDone, onCancel, modeInitial = 'espece
           <p className={cx('text-sm font-semibold', fait.reste > 0.5 ? 'text-[var(--ut-orange-texte)] dark:text-[#fdba74]' : 'text-emerald-700 dark:text-emerald-300')}>{fait.attente ? 'À confirmer quand l\'argent arrive' : fait.reste > 0.5 ? `Reste ${money(fait.reste)}` : 'Facture soldée'}</p>
         </div>
         <PiedFenetre>
-          {!fait.attente && <Button variant="outlined" startIcon={<FileDown size={18} />} sx={{ minHeight: 40 }} onClick={() => ouvrirPdf(`/paiements/${fait.id}/recu`).catch(() => toast.push({ title: "Le reçu n'a pas pu être ouvert.", tone: 'error' }))}>Reçu</Button>}
+          {!fait.attente && <Button variant="outlined" startIcon={<FileDown size={18} />} sx={{ minHeight: 40 }} onClick={() => ouvrirPdf(`/paiements/${fait.id}/recu`).catch((e) => toast.push(toastErreur("Le reçu n'a pas pu être ouvert", e)))}>Reçu</Button>}
           {!fait.attente && facture.client && <Button variant="outlined" startIcon={<MessageCircle size={18} />} sx={{ minHeight: 40 }} onClick={() => setPrevenir(true)}>Prévenir le client</Button>}
           <Button variant="contained" autoFocus onClick={onDone} sx={{ minHeight: 40, px: 2.5 }}>Terminer</Button>
         </PiedFenetre>

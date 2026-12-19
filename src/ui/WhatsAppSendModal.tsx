@@ -10,6 +10,7 @@ import { Modal } from './Modal'
 import { useToast } from './Toasts'
 import { api } from '../lib/axios'
 import { openWhatsApp, normalizePhone, sujets, templates, type WhatsAppContext } from '../lib/whatsapp'
+import { phraseErreur } from '../lib/erreurs'
 
 export type Template = 'reservationConfirmed' | 'invoiceReminder' | 'factureEnvoi' | 'paymentReceived' | 'devis' | 'departProche' | 'echeance' | 'passeport' | 'relanceAnnee' | 'relanceCotation' | 'proposition' | 'carnet' | 'custom'
 
@@ -135,7 +136,7 @@ export default function WhatsAppSendModal({
       onEnvoye?.('email', template)
       onClose()
     },
-    onError: (x: any) => setErreur(x?.response?.data?.message || "L'e-mail n'a pas pu partir. Réessayez dans un instant."),
+    onError: (x: any) => setErreur(phraseErreur(x, "L'e-mail n'est pas parti.")),
   })
 
   const emailOK = emailValide(email)

@@ -11,9 +11,10 @@ import { cx } from '../../lib/helpers'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
-import { downloadBlob, errorMessage } from '../visas/visaShared'
+import { downloadBlob } from '../visas/visaShared'
 import { SectionFiche } from '../../ui/Fiche'
 import { dateFr, useRafraichir, type Affiche, type Voyage } from './voyageShared'
+import { toastErreur, toastTropLourd } from '../../lib/erreurs'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX = 10
@@ -50,13 +51,13 @@ export function useAjouterAffiches(voyageId: number, departId?: number | null) {
     mutationFn: async (fichiers: File[]) => {
       const faites: Affiche[] = []
       for (const f of fichiers) {
-        if (!TYPES.includes(f.type)) { toast.push({ title: `${f.name} : choisissez une image JPG, PNG ou WebP.`, tone: 'error' }); continue }
-        if (f.size > 15 * 1024 * 1024) { toast.push({ title: `${f.name} : 15 Mo au maximum.`, tone: 'error' }); continue }
+        if (!TYPES.includes(f.type)) { toast.push({ title: "Ce fichier n'est pas une photo acceptée", description: `« ${f.name} » : choisissez une image JPG, PNG ou WebP.`, tone: 'warning' }); continue }
+        if (f.size > 15 * 1024 * 1024) { toast.push(toastTropLourd(f, 15)); continue }
         const fd = new FormData()
         fd.append('fichier', f)
         if (departId) fd.append('depart_id', String(departId))
         try { faites.push((await api.post(`/voyages/${voyageId}/affiches`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })).data as Affiche) }
-        catch (e) { toast.push({ title: errorMessage(e, `${f.name} n'a pas pu être envoyée.`), tone: 'error' }) }
+        catch (e) { toast.push(toastErreur(`${f.name} n'a pas pu être envoyée`, e)) }
       }
       return faites
     },
@@ -96,7 +97,7 @@ export function AffichesSection({ voyage }: { voyage: Voyage }) {
   const m = useMutation({
     mutationFn: async (x: { id: number; depart_id?: number | null; supprimer?: boolean }) => (x.supprimer ? api.delete(`/affiches/${x.id}`) : api.patch(`/affiches/${x.id}`, { depart_id: x.depart_id ?? null })),
     onSuccess: (_, x) => { rafraichir(); if (x.supprimer) { setOuverte(null); toast.push({ title: 'Affiche supprimée', tone: 'success' }) } },
-    onError: (e) => toast.push({ title: errorMessage(e, "L'action a échoué."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Les photos du voyage n'ont pas pu être modifiées", e)),
   })
   const pour = (x: Affiche) => { const d = departs.find((y) => y.id === x.depart_id); return d ? dateFr(d.date_depart, false) : 'Toutes les dates' }
 

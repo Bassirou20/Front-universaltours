@@ -109,7 +109,7 @@ export default function InscriptionsPage() {
           <OngletsListe label="Filtrer les inscriptions" onglets={onglets} />
           <BarreListe onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
             recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Client, voyageur, référence, voyage" />} />
-          {q.isError ? <LoadError what="les inscriptions" onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
+          {q.isError ? <LoadError what="les inscriptions" erreur={q.error} onRetry={() => q.refetch()} /> : !q.isLoading && rows.length === 0 ? (
             <VideListe Icone={Ticket} titre="Aucune inscription ne correspond." texte="Essayez un autre mot, ou retirez des filtres."
               actions={<BoutonListe onClick={effacer}>Effacer les filtres</BoutonListe>} />
           ) : (

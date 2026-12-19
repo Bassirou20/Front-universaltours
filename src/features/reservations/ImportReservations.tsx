@@ -54,7 +54,7 @@ export function ImportReservations({ onClose }: { onClose: () => void }) {
   const mImporter = useMutation({
     mutationFn: () => envoyer(true, fichier!, { annee, feuille }),
     onSuccess: (r) => { setRes(r); rafraichir() },
-    onError: (e) => setErreur(errorMessage(e, "L'import n'a pas abouti. Rien n'a été écrit.")),
+    onError: (e) => setErreur(errorMessage(e, "Les ventes n'ont pas été importées, rien n'a été enregistré.")),
   })
   const verifier = (o: Partial<{ f: File; annee: number; feuille: string | null }> = {}) => {
     const f = o.f ?? fichier

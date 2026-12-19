@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { api, setImpersonatedAgency } from '../lib/axios'
+import { causeErreur } from '../lib/erreurs'
 
 type Role = 'admin' | 'employee' | string
-type User = {
+export type Utilisateur = {
   id: number
   nom?: string
   prenom?: string
@@ -12,143 +13,123 @@ type User = {
   role?: Role
   actif?: number | boolean
   must_change_password?: boolean
+  /** Un code est demandé après le mot de passe */
+  double_verification?: boolean
   last_login_at?: string | null
   /** Photo de profil (null : les initiales s'affichent) */
   photo_url?: string | null
 }
 
+/**
+ * Réponse de l'API quand une connexion s'ouvre (mot de passe, Google, inscription, code).
+ * `cookie` : elle tient dans un cookie que le JavaScript ne peut pas lire ; sinon dans `token`.
+ */
+export type ReponseConnexion = { token?: string | null; cookie?: boolean; user?: Utilisateur | null }
+
+/** `defi` : le mot de passe est juste, il reste à saisir le code de l'application. */
+export type ResultatConnexion = { ok: true } | { ok: false; defi?: string; message?: string }
+
 type AuthCtx = {
-  user: User | null
-  token: string | null
-  login: (email: string, password: string) => Promise<boolean>
-  /**
-   * Établit une session authentifiée sans passer par /login.
-   * Utilisé après l'auto-inscription (signup) : le backend renvoie déjà
-   * un token + user, on les injecte dans l'état React + axios + localStorage,
-   * puis on navigue côté client (pas de window.location.href = reload).
-   */
-  setSession: (token: string, user: User | null) => void
+  user: Utilisateur | null
+  connecte: boolean
+  login: (email: string, password: string) => Promise<ResultatConnexion>
+  /** Ouvre la session à partir de la réponse de l'API. Faux si la réponse n'en ouvre pas. */
+  setSession: (r: ReponseConnexion) => boolean
   logout: () => Promise<void>
-  refreshMe: () => Promise<User | null>
+  refreshMe: () => Promise<Utilisateur | null>
 }
 
 const Ctx = createContext<AuthCtx | null>(null)
 const STORAGE_KEY = 'ut_auth'
 
-function setAxiosAuthHeader(token?: string | null) {
-  if (token) {
-    api.defaults.headers.common.Authorization = `Bearer ${token}`
-  } else {
-    delete (api.defaults.headers.common as any).Authorization
+type Garde = { token?: string; cookie?: boolean; user: Utilisateur | null }
+
+// Lu avant le premier rendu : l'AuthGuard sait tout de suite si une connexion est ouverte.
+function lire(): Garde | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
+    return g?.cookie || g?.token ? g : null
+  } catch {
+    return null
   }
 }
 
-// Lit la session stockée de façon SYNCHRONE (avant le premier rendu).
-// Évite la race condition où l'AuthGuard voit token=null au reload
-// (ex: après signup via window.location.href) et redirige à tort.
-function readStoredAuth(): { token: string | null; user: User | null } {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (!saved) return { token: null, user: null }
-    const parsed = JSON.parse(saved)
-    return { token: parsed?.token ?? null, user: parsed?.user ?? null }
-  } catch {
-    return { token: null, user: null }
-  }
+function garder(g: Garde) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(g)) } catch { /* stockage plein ou interdit */ }
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Initialisation synchrone depuis localStorage → token dispo dès le 1er rendu
-  const initial = readStoredAuth()
-  const [user, setUser] = useState<User | null>(initial.user)
-  const [token, setToken] = useState<string | null>(initial.token)
+  const [depart] = useState(lire)
+  const [user, setUser] = useState<Utilisateur | null>(depart?.user ?? null)
+  const [connecte, setConnecte] = useState(!!depart)
 
-  // Pose le header axios immédiatement (avant tout rendu enfant)
-  if (initial.token) setAxiosAuthHeader(initial.token)
-
-  const clearClientAuth = () => {
+  const oublier = () => {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem('auth_token')
     setImpersonatedAgency(null)
     setUser(null)
-    setToken(null)
-    setAxiosAuthHeader(null)
+    setConnecte(false)
   }
 
-  const refreshMe = async (): Promise<User | null> => {
+  const refreshMe = async (): Promise<Utilisateur | null> => {
     try {
-      const res = await api.get('/me')
-      const u = (res?.data ?? null) as User | null
+      const u = ((await api.get('/me')).data ?? null) as Utilisateur | null
       setUser(u)
-
-      // garde en storage
-      const saved = localStorage.getItem(STORAGE_KEY)
-      const parsed = saved ? JSON.parse(saved) : {}
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, user: u }))
-
+      const g = lire()
+      if (g) garder({ ...g, user: u })
       return u
     } catch {
       return null
     }
   }
 
-  // Au chargement : le token est déjà restauré synchroniquement (voir useState ci-dessus).
-  // Ici on rafraîchit juste l'utilisateur depuis l'API (role, actif, email_verified_at, etc.).
+  /**
+   * Une connexion d'avant le cookie protégé garde son jeton dans le navigateur, à la portée
+   * d'un script malveillant. On la fait passer dans le cookie, puis le jeton est effacé d'ici,
+   * une fois vérifié que le cookie suffit.
+   */
+  const passerEnCookie = async () => {
+    const g = lire()
+    if (!g?.token || !navigator.cookieEnabled) return
+    try {
+      if (!(await api.post('/session/cookie')).data?.cookie) return
+      const u = (await api.get('/me', { sansJeton: true })).data as Utilisateur
+      setUser(u)
+      garder({ cookie: true, user: u })
+    } catch { /* API pas encore à jour : le jeton continue de servir */ }
+  }
+
   useEffect(() => {
-    if (initial.token) {
-      refreshMe()
-    } else {
-      setAxiosAuthHeader(null)
+    if (depart) refreshMe().then((u) => { if (u) passerEnCookie() })
+    // Déconnexion, ou autre compte, dans un autre onglet : celui-ci suit
+    const suivre = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return
+      const g = lire()
+      if (!g) { setUser(null); setConnecte(false) }
+      else if (e.oldValue && JSON.parse(e.oldValue)?.user?.id !== g.user?.id) window.location.reload()
     }
+    window.addEventListener('storage', suivre)
+    return () => window.removeEventListener('storage', suivre)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Injecte une session déjà obtenue (ex: réponse du signup) dans l'état.
-  // Synchrone : le token est dispo dès le prochain rendu → l'AuthGuard
-  // laisse passer immédiatement, sans rechargement de page.
-  const setSession = (t: string, u: User | null): void => {
-    setToken(t)
+  const setSession = (r: ReponseConnexion): boolean => {
+    if (!r.cookie && !r.token) return false
+    const u = r.user ?? null
+    garder(r.cookie ? { cookie: true, user: u } : { token: r.token!, user: u })
     setUser(u)
-    setAxiosAuthHeader(t)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: t, user: u }))
+    setConnecte(true)
+    return true
   }
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<ResultatConnexion> => {
     try {
-      const res = await api.post('/login', { email, password })
-      const data = res?.data ?? {}
-
-      const t: string =
-        data.token ||
-        data.access_token ||
-        data?.data?.token ||
-        data?.meta?.token ||
-        ''
-
-      const u: User | null =
-        data.user ||
-        data?.data?.user ||
-        data.profile ||
-        (data?.data && typeof data?.data === 'object' ? data.data : null) ||
-        null
-
-      if (!t) return false
-
-      setToken(t)
-      setAxiosAuthHeader(t)
-
-      // si le backend renvoie user, on l’utilise; sinon on fait /me
-      let finalUser = u
-      if (!finalUser) {
-        finalUser = await refreshMe()
-      } else {
-        setUser(finalUser)
-      }
-
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ token: t, user: finalUser }))
-      return true
-    } catch {
-      return false
+      const { data } = await api.post('/login', { email, password })
+      if (data?.double) return { ok: false, defi: data.defi }
+      return setSession(data ?? {}) ? { ok: true } : { ok: false }
+    } catch (e: any) {
+      // 401 : la page dit elle-même quoi vérifier ; les autres refus (compte désactivé, trop d'essais) viennent du serveur
+      return { ok: false, message: e?.response?.status === 401 ? undefined : causeErreur(e) }
     }
   }
 
@@ -158,11 +139,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore
     }
-    clearClientAuth()
+    oublier()
     window.location.href = '/login'
   }
 
-  const value = useMemo(() => ({ user, token, login, setSession, logout, refreshMe }), [user, token])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const value = useMemo(() => ({ user, connecte, login, setSession, logout, refreshMe }), [user, connecte])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

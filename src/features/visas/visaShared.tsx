@@ -206,11 +206,4 @@ export function downloadBlob(blob: Blob, filename: string) {
   window.URL.revokeObjectURL(url)
 }
 
-export function errorMessage(err: any, fallback: string): string {
-  const errors = err?.response?.data?.errors
-  if (errors && typeof errors === 'object') {
-    const first = Object.values(errors).flat()[0]
-    if (first) return String(first)
-  }
-  return err?.response?.data?.message || fallback
-}
+export { phraseErreur as errorMessage } from '../../lib/erreurs'

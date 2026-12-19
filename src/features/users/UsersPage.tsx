@@ -5,10 +5,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import Button from '@mui/material/Button'
 import Alert from '@mui/material/Alert'
-import { UserCheck, Plus, Pencil, KeyRound, Ban, CheckCircle2, Loader2, Copy, User, Mail, MailCheck, Phone, ShieldCheck } from '../../ui/icons'
+import { UserCheck, Plus, Pencil, KeyRound, Ban, CheckCircle2, Loader2, Copy, User, Mail, MailCheck, Phone, ShieldCheck, Smartphone } from '../../ui/icons'
 import { CartesChoix, Champ, Depliant, ErreurFormulaire, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { normalizePaged } from '../../lib/helpers'
+import { REGLE_MOT_DE_PASSE, motDePasseValide } from '../../lib/motDePasse'
 import { useToast } from '../../ui/Toasts'
 import { Modal } from '../../ui/Modal'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
@@ -23,12 +24,13 @@ import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { jour } from '../factures/factureShared'
 import { initiales } from '../clients/clientShared'
 import { LogoExcel } from '../../ui/Logos'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 type Membre = {
   id: number; prenom: string | null; nom: string | null; email: string; telephone: string | null
   role: 'owner' | 'admin' | 'agent' | 'employee' | 'super_admin'; actif: boolean; must_change_password: boolean
-  last_login_at: string | null; created_at: string | null; photo_url?: string | null
+  last_login_at: string | null; created_at: string | null; photo_url?: string | null; double_verification?: boolean
 }
 const ROLES: Record<string, [string, TonEtat]> = { owner: ['Propriétaire', 'orange'], admin: ['Responsable', 'marine'], agent: ['Agent', 'ciel'], employee: ['Agent', 'ciel'] }
 /** Les droits d'un membre : un point et un mot. */
@@ -89,7 +91,7 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
   if (!nom.trim()) e.nom = 'Le nom est requis.'
   if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'Un email valide est requis : il sert à se connecter.'
   if (telephone.trim() && !/^\+?[\d\s().-]{8,29}$/.test(telephone.trim())) e.telephone = "Ce numéro n'est pas valide."
-  if (choisir && motDePasse.length < 8) e.mdp = 'Au moins 8 caractères.'
+  if (choisir && !motDePasseValide(motDePasse)) e.mdp = REGLE_MOT_DE_PASSE
 
   const mut = useMutation({
     mutationFn: async () => {
@@ -103,7 +105,7 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
       toast.push({ title: m ? 'Compte enregistré' : d?.invitation_envoyee ? `Compte créé : invitation envoyée à ${email.trim()}` : 'Compte créé', tone: 'success' })
       onDone(d?.temp_password ? { nom: [prenom, nom].filter(Boolean).join(' '), motDePasse: d.temp_password, email: email.trim(), lienEnvoye: !!d.invitation_envoyee } : undefined)
     },
-    onError: (x: any) => setErreur(x?.response?.data?.code === 'user_limit_reached' ? x.response.data.message : errorMessage(x, "Le compte n'a pas pu être enregistré.")),
+    onError: (x: any) => setErreur(errorMessage(x, "Le compte n'a pas pu être enregistré.")),
   })
 
   return (
@@ -127,7 +129,7 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
           <div>
             <Depliant label="Choisir le mot de passe moi-même" ouvert={choisir} onBasculer={() => setChoisir(!choisir)}>
               <Champ label="Mot de passe" Icone={KeyRound} autoComplete="new-password" value={motDePasse} onChange={setMotDePasse}
-                erreur={essai && e.mdp} aide="8 caractères ou plus." />
+                erreur={essai && e.mdp} aide={REGLE_MOT_DE_PASSE} />
             </Depliant>
             <p className="text-[13px] text-gray-500 dark:text-gray-400">
               {choisir ? 'Le membre reçoit aussi un e-mail d’invitation avec un lien pour se connecter.'
@@ -142,6 +144,17 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
   )
 }
 
+type AConfirmer = { quoi: 'reset' | 'desactiver' | 'double'; m: Membre }
+function textesConfirmation(c: AConfirmer | null): { title: string; message: string; confirmLabel: string } {
+  const qui = c ? fullName(c.m) || c.m.email : ''
+  if (c?.quoi === 'reset') return { title: 'Réinitialiser le mot de passe ?', confirmLabel: 'Réinitialiser',
+    message: `${qui} est déconnecté partout et reçoit un e-mail pour choisir un nouveau mot de passe. Un mot de passe provisoire vous sera aussi montré.` }
+  if (c?.quoi === 'double') return { title: 'Retirer la double vérification ?', confirmLabel: 'Retirer',
+    message: `À faire si ${qui} a perdu son téléphone et ses codes de secours. Son mot de passe suffira pour se connecter, jusqu'à ce que la protection soit activée de nouveau.` }
+  return { title: 'Désactiver ce compte ?', confirmLabel: 'Désactiver',
+    message: `${qui} est déconnecté aussitôt et ne pourra plus se connecter. Son travail reste dans l'historique ; vous pourrez le réactiver.` }
+}
+
 export default function UsersPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -154,7 +167,7 @@ export default function UsersPage() {
   const [actif, setActif] = useUrlState('actif', '')
   const [form, setForm] = useState<{ m: Membre | null } | null>(null)
   const [provisoire, setProvisoire] = useState<Acces | null>(null)
-  const [confirmer, setConfirmer] = useState<{ quoi: 'reset' | 'desactiver'; m: Membre } | null>(null)
+  const [confirmer, setConfirmer] = useState<AConfirmer | null>(null)
   const [exporting, setExporting] = useState(false)
 
   const q = useQuery({
@@ -166,22 +179,28 @@ export default function UsersPage() {
   const rows = (p.items ?? []) as Membre[]
 
   const fini = (titre: string) => { qc.invalidateQueries({ queryKey: ['users'] }); toast.push({ title: titre, tone: 'success' }) }
-  const echec = (x: unknown, defaut: string) => toast.push({ title: errorMessage(x, defaut), tone: 'error' })
+  const echec = (x: unknown, defaut: string) => toast.push(toastErreur(defaut, x))
   const mReset = useMutation({
     mutationFn: async (m: Membre) => (await api.post(`/users/${m.id}/reset-password`)).data,
     onSuccess: (d: any, m) => { fini(d?.lien_envoye ? `Mot de passe réinitialisé : lien envoyé à ${m.email}` : 'Mot de passe réinitialisé'); if (d?.temp_password) setProvisoire({ nom: fullName(m) || m.email, motDePasse: d.temp_password, email: m.email, lienEnvoye: !!d.lien_envoye }) },
-    onError: (x) => echec(x, 'Réinitialisation impossible.'),
+    onError: (x) => echec(x, "Le mot de passe n'a pas pu être réinitialisé"),
   })
   const mActif = useMutation({
     mutationFn: ({ m, on }: { m: Membre; on: boolean }) => (on ? api.put(`/users/${m.id}`, { actif: 1 }) : api.delete(`/users/${m.id}`)),
     onSuccess: (_d, v) => fini(v.on ? 'Compte réactivé' : 'Compte désactivé : il ne peut plus se connecter'),
-    onError: (x) => echec(x, 'Action impossible.'),
+    onError: (x, v) => echec(x, v.on ? "Le compte n'a pas pu être réactivé" : "Le compte n'a pas pu être désactivé"),
+  })
+
+  const mDouble = useMutation({
+    mutationFn: (m: Membre) => api.delete(`/users/${m.id}/double-verification`),
+    onSuccess: () => fini('Double vérification retirée'),
+    onError: (x) => echec(x, "La double vérification n'a pas pu être retirée"),
   })
 
   const exporter = async () => {
     setExporting(true)
     try { downloadBlob((await api.get('/users/export', { params: { q: r.search || undefined, actif: actif || undefined }, responseType: 'blob' })).data, 'equipe.csv') }
-    catch { toast.push({ title: "L'export n'a pas abouti.", tone: 'error' }) } finally { setExporting(false) }
+    catch (e) { toast.push(toastErreur("Le fichier Excel des utilisateurs n'a pas pu être préparé", e)) } finally { setExporting(false) }
   }
 
   const onglets: Onglet[] = ([['', 'Tous'], ['1', 'Actifs'], ['0', 'Désactivés']] as const)
@@ -211,6 +230,7 @@ export default function UsersPage() {
         <span className="inline-flex flex-wrap items-center gap-1.5">
           <RoleMembre role={m.role} />
           {!m.actif && <Etat ton="gris">Désactivé</Etat>}
+          {m.double_verification && <Etat ton="vert" className="text-xs md:text-[13px]">Double vérification</Etat>}
         </span>
       ),
     },
@@ -227,6 +247,7 @@ export default function UsersPage() {
       <ActionsMenu label={`Actions pour ${fullName(m) || m.email}`} items={[
         { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => setForm({ m }) },
         ...(m.actif ? [{ label: 'Réinitialiser le mot de passe', icon: <KeyRound size={15} />, onClick: () => setConfirmer({ quoi: 'reset', m }) }] : []),
+        ...(m.double_verification && (m.role !== 'owner' || user?.role === 'super_admin') ? [{ label: 'Retirer la double vérification', icon: <Smartphone size={15} />, onClick: () => setConfirmer({ quoi: 'double', m }) }] : []),
         ...(m.role !== 'owner' ? [m.actif
           ? { label: 'Désactiver', icon: <Ban size={15} />, tone: 'danger' as const, onClick: () => setConfirmer({ quoi: 'desactiver', m }) }
           : { label: 'Réactiver', icon: <CheckCircle2 size={15} />, onClick: () => mActif.mutate({ m, on: true }) }] : []),
@@ -239,7 +260,7 @@ export default function UsersPage() {
       <EnteteListe Icone={UserCheck} titre="Utilisateurs" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: 'Utilisateurs' }]}
         resume="Les comptes de votre équipe et leurs droits" />
 
-      {q.isError ? <LoadError what="les utilisateurs" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les utilisateurs" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des comptes" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<>
             <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exporter} disabled={exporting}>Exporter</BoutonListe>
@@ -268,13 +289,9 @@ export default function UsersPage() {
       <ConfirmDialog
         open={!!confirmer}
         tone={confirmer?.quoi === 'reset' ? 'primary' : 'danger'}
-        title={confirmer?.quoi === 'reset' ? 'Réinitialiser le mot de passe ?' : 'Désactiver ce compte ?'}
-        message={confirmer ? (confirmer.quoi === 'reset'
-          ? `${fullName(confirmer.m) || confirmer.m.email} est déconnecté partout et reçoit un e-mail pour choisir un nouveau mot de passe. Un mot de passe provisoire vous sera aussi montré.`
-          : `${fullName(confirmer.m) || confirmer.m.email} ne pourra plus se connecter. Son travail reste dans l'historique ; vous pourrez le réactiver.`) : ''}
-        confirmLabel={confirmer?.quoi === 'reset' ? 'Réinitialiser' : 'Désactiver'}
+        {...textesConfirmation(confirmer)}
         onCancel={() => setConfirmer(null)}
-        onConfirm={() => { const c = confirmer; setConfirmer(null); if (!c) return; if (c.quoi === 'reset') mReset.mutate(c.m); else mActif.mutate({ m: c.m, on: false }) }}
+        onConfirm={() => { const c = confirmer; setConfirmer(null); if (!c) return; if (c.quoi === 'reset') mReset.mutate(c.m); else if (c.quoi === 'double') mDouble.mutate(c.m); else mActif.mutate({ m: c.m, on: false }) }}
       />
     </div>
   )

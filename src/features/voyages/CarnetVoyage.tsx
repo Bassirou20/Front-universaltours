@@ -10,6 +10,7 @@ import { SectionFiche } from '../../ui/Fiche'
 import { useToast } from '../../ui/Toasts'
 import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
 import { ouvrirPdf, type Inscription } from './voyageShared'
+import { toastErreur } from '../../lib/erreurs'
 
 type Destinataire = { id: number; nom: string; prenom: string | null; telephone: string | null; email?: string | null } | null | undefined
 
@@ -37,7 +38,7 @@ export function CarnetSection({ i }: { i: Inscription }) {
   const manque = i.carnet?.a_reserver ?? []
   const ouvrir = async () => {
     setPdf(true)
-    try { await ouvrirPdf(`/inscriptions/${i.id}/carnet`) } catch { toast.push({ title: "Le carnet de voyage n'a pas pu être ouvert.", tone: 'error' }) }
+    try { await ouvrirPdf(`/inscriptions/${i.id}/carnet`) } catch (e) { toast.push(toastErreur("Le carnet de voyage n'a pas pu être ouvert", e)) }
     setPdf(false)
   }
   return (

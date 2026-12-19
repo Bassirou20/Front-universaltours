@@ -19,7 +19,7 @@ import { Tableau, type Colonne } from '../../ui/Tableau'
 import { LoadError } from '../../ui/LoadError'
 import { useRole } from '../../hooks/useRole'
 import { useUrlNumber, useUrlState } from '../../hooks/useUrlState'
-import { errorMessage, fullName } from '../visas/visaShared'
+import { fullName } from '../visas/visaShared'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { dateFr, ouvrirPdf } from '../voyages/voyageShared'
 import { factureActive, factureARegler, resumePaiement } from '../factures/argent'
@@ -31,6 +31,7 @@ import { EtatVentes } from './EtatVentes'
 import { BilletForm, type BilletKind } from './BilletForm'
 import { StatutResaPoint, TYPES, TYPES_CREATION, estAnnulee, resumePrestation, typeDe, useEnregistrerResa } from './reservationShared'
 import { LogoExcel } from '../../ui/Logos'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 15
 type Fiche = { kind: SejourKind | BilletKind; defaults?: any; key: number }
@@ -102,12 +103,12 @@ export default function ReservationsPage() {
   const mConfirmer = useMutation({
     mutationFn: (id: number) => api.post(`/reservations/${id}/confirmer`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Réservation confirmée, facture émise', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, "La réservation n'a pas pu être confirmée."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La réservation n'a pas pu être confirmée", e)),
   })
   const mSupprimer = useMutation({
     mutationFn: (id: number) => api.delete(`/reservations/${id}`),
     onSuccess: () => { rafraichir(); toast.push({ title: 'Réservation supprimée', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errorMessage(e, 'Suppression impossible.'), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("La réservation n'a pas pu être supprimée", e)),
   })
 
   const exporter = async () => {
@@ -118,7 +119,7 @@ export default function ReservationsPage() {
       const a = document.createElement('a')
       a.href = url; a.download = `reservations-${mois_ || new Date().toISOString().slice(0, 10)}.xlsx`; a.click()
       URL.revokeObjectURL(url)
-    } catch { toast.push({ title: "L'export n'a pas abouti.", tone: 'error' }) } finally { setExporting(false) }
+    } catch (e) { toast.push(toastErreur("Le fichier Excel des réservations n'a pas pu être préparé", e)) } finally { setExporting(false) }
   }
 
   const prefill = clientId ? { client_id: Number(clientId), client: { id: Number(clientId), nom: clientLabel || null } } : undefined
@@ -129,7 +130,7 @@ export default function ReservationsPage() {
     setFiche({ kind: t as Fiche['kind'], defaults: prefill, key: Date.now() })
   }
   const modifier = (x: any) => setFiche({ kind: x.type, defaults: x, key: Date.now() })
-  const pdf = (url: string, quoi: string) => ouvrirPdf(url).catch(() => toast.push({ title: `${quoi} n'a pas pu être ouvert.`, tone: 'error' }))
+  const pdf = (url: string, quoi: string) => ouvrirPdf(url).catch((e) => toast.push(toastErreur(`${quoi} n'a pas pu être ouvert`, e)))
 
   const enregistrerFiche = (payload: Record<string, any>, opts: { addOther?: boolean; devis?: boolean }) => {
     if (!fiche) return
@@ -263,7 +264,7 @@ export default function ReservationsPage() {
           {aEncaisser > 0.5 && <>, <span className="font-semibold text-[var(--ut-orange-texte)]">{money(aEncaisser)} à encaisser</span></>}
         </>} />
 
-      {q.isError ? <LoadError what="les réservations" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les réservations" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des réservations" n={q.isLoading ? undefined : p.total ?? 0}
           actions={<>
             <BoutonListe Icone={exporting ? Loader2 : LogoExcel} onClick={exporter} disabled={exporting}>Exporter</BoutonListe>

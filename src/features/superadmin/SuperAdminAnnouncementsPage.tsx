@@ -13,7 +13,8 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { Skeleton } from '../../ui/Skeleton'
 import { timeAgo } from '../notifications/notifMeta'
 import { EnteteListe } from '../../ui/Liste'
-import { Empty, errMessage, useQuitterAgence } from './saShared'
+import { Empty, useQuitterAgence } from './saShared'
+import { toastErreur } from '../../lib/erreurs'
 
 type Audience = 'admins' | 'all'
 type Info = {
@@ -55,7 +56,7 @@ export default function SuperAdminAnnouncementsPage() {
       setTitle(''); setBody(''); setUrl(''); setCtaLabel(''); setSendEmail(false)
       qc.invalidateQueries({ queryKey: ['super-admin', 'announcements'] })
     },
-    onError: (e) => toast.push({ tone: 'error', title: errMessage(e, "Échec de l'envoi de l'annonce") }),
+    onError: (e) => toast.push(toastErreur("L'annonce n'a pas pu être envoyée", e)),
   })
 
   const canSubmit = title.trim().length >= 3 && body.trim().length >= 3 && !mut.isPending

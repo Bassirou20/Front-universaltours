@@ -15,9 +15,10 @@ import { useToast } from '../../ui/Toasts'
 import { Modal } from '../../ui/Modal'
 import { uploadPhoto, visaKeys } from './visaApi'
 import {
-  DecisionBadge, CHECKLIST, DOC_TYPE_LABEL, fullName, errorMessage,
+  DecisionBadge, CHECKLIST, DOC_TYPE_LABEL, fullName, 
   type DemandeVisa, type Demandeur, type DocType,
 } from './visaShared'
+import { toastErreur, toastTropLourd } from '../../lib/erreurs'
 
 function age(iso?: string | null): number | null {
   if (!iso) return null
@@ -55,7 +56,7 @@ function Photo({ demandeId, d }: { demandeId: number; d: Demandeur }) {
       qc.invalidateQueries({ queryKey: visaKeys.one(demandeId) })
       toast.push({ title: 'Photo enregistrée', tone: 'success' })
     },
-    onError: (err) => toast.push({ title: errorMessage(err, "La photo n'a pas pu être envoyée."), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("La photo n'a pas pu être envoyée", err)),
   })
 
   const initials = [d.prenom?.[0], d.nom?.[0]].filter(Boolean).join('').toUpperCase()
@@ -86,7 +87,7 @@ function Photo({ demandeId, d }: { demandeId: number; d: Demandeur }) {
           const f = e.target.files?.[0]
           e.target.value = ''
           if (!f) return
-          if (f.size > 3 * 1024 * 1024) { toast.push({ title: 'La photo ne doit pas dépasser 3 Mo.', tone: 'error' }); return }
+          if (f.size > 3 * 1024 * 1024) { toast.push(toastTropLourd(f, 3)); return }
           mUpload.mutate(f)
         }} />
     </div>
@@ -126,7 +127,7 @@ function DemandeurForm({ demandeId, d, onDone }: { demandeId: number; d: Demande
       toast.push({ title: 'Fiche du demandeur enregistrée', tone: 'success' })
       onDone()
     },
-    onError: (err) => toast.push({ title: errorMessage(err, "La fiche n'a pas pu être enregistrée."), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("La fiche n'a pas pu être enregistrée", err)),
   })
 
   return (
@@ -185,7 +186,7 @@ export function DemandeurCard({ demande, d, index, alerte }: { demande: DemandeV
       setDraft(null)
       toast.push({ title: 'Décision enregistrée', tone: 'success' })
     },
-    onError: (err) => toast.push({ title: errorMessage(err, "La décision n'a pas pu être enregistrée."), tone: 'error' }),
+    onError: (err) => toast.push(toastErreur("La décision n'a pas pu être enregistrée", err)),
   })
 
   const open = (dec: DecisionDraft['decision']) => setDraft({

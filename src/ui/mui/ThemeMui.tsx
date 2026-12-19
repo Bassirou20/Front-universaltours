@@ -48,7 +48,7 @@ export function creerTheme(sombre: boolean) {
     typography: {
       // La racine vaut 14px sur ordinateur et 16px sur téléphone (index.css) : MUI suit.
       htmlFontSize: 14,
-      fontFamily: 'Figtree, ui-sans-serif, system-ui, -apple-system, sans-serif',
+      fontFamily: '"Figtree Variable", Figtree, ui-sans-serif, system-ui, -apple-system, sans-serif',
       // Texte courant à 14px comme le reste de l'application (MUI en met 16 par défaut)
       body1: { fontSize: '1rem' },
       body2: { fontSize: 14 },

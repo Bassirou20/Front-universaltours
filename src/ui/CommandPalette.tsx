@@ -14,6 +14,7 @@ import { money, useDebouncedValue } from '../lib/helpers'
 import { ROUTE_META } from '../lib/routeMeta'
 import { useRole } from '../hooks/useRole'
 import { useAgency } from '../hooks/useAgency'
+import { phraseErreur } from '../lib/erreurs'
 
 /** Ouvre la palette depuis n'importe où (ex. bouton de la barre du haut). */
 export const openCommandPalette = () => window.dispatchEvent(new Event('ut:open-search'))
@@ -229,7 +230,7 @@ export function CommandPalette() {
               </React.Fragment>
             )
           })}
-          {q.isError && <p className="px-3 py-2 text-xs text-red-600">La recherche a échoué. Réessayez.</p>}
+          {q.isError && <p className="px-3 py-2 text-xs text-red-600">{phraseErreur(q.error, "La recherche n'a pas marché")}</p>}
         </div>
 
         <div className="flex items-center gap-3 border-t border-black/[0.06] dark:border-white/[0.08] px-4 py-2 text-xs text-gray-500">

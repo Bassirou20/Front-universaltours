@@ -1,11 +1,14 @@
 import React from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../store/auth'
 import { useRole } from '../hooks/useRole'
 
 export const AuthGuard: React.FC<{children: React.ReactNode}> = ({ children }) => {
-  const { token } = useAuth()
-  if (!token) return <Navigate to="/login" replace />
+  const { connecte, user } = useAuth()
+  const { pathname } = useLocation()
+  if (!connecte) return <Navigate to="/login" replace />
+  // Mot de passe provisoire : d'abord le remplacer (le serveur refuse tout le reste)
+  if (user?.must_change_password && pathname !== '/profile') return <Navigate to="/profile?force_pwd=1" replace />
   return <>{children}</>
 }
 

@@ -27,6 +27,7 @@ import { DoublonsListe, FusionDepuis, useDoublons } from './Doublons'
 import { ImportClients } from './ImportClients'
 import { initiales, TelephoneManquant, useRafraichirClients, type Client, type ClientLigne } from './clientShared'
 import { LogoExcel } from '../../ui/Logos'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 type Filtre = '' | 'doit' | 'part_bientot' | 'sans_tel' | 'inactifs'
@@ -84,7 +85,7 @@ export default function ClientsPage() {
   }, [p.lastPage, q.isFetching]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const ouvrirId = async (id: number) => {
-    try { const { data } = await api.get(`/clients/${id}`); setFiche(data?.data ?? data) } catch { toast.push({ tone: 'error', title: 'Client introuvable.' }) }
+    try { const { data } = await api.get(`/clients/${id}`); setFiche(data?.data ?? data) } catch (e) { toast.push(toastErreur("La fiche du client n'a pas pu être ouverte", e)) }
   }
   const ouvrirForm = (client: Client | null, retour = false) => { setErreurForm(''); setForm({ client, retour }) }
 
@@ -113,7 +114,7 @@ export default function ClientsPage() {
   const mDelete = useMutation({
     mutationFn: (id: number) => api.delete(`/clients/${id}`),
     onSuccess: () => { toast.push({ title: 'Client supprimé', tone: 'success' }); rafraichir() },
-    onError: (e) => toast.push({ title: errorMessage(e, "Le client n'a pas pu être supprimé."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le client n'a pas pu être supprimé", e)),
   })
   const exporter = async () => {
     setExporting(true)
@@ -121,7 +122,7 @@ export default function ClientsPage() {
       const res = await api.get('/clients/export', { params: { search: r.search || undefined, filtre: filtre || undefined }, responseType: 'blob' })
       downloadBlob(res.data, `clients-${new Date().toISOString().slice(0, 10)}.xlsx`)
       toast.push({ title: 'Fichier Excel téléchargé', tone: 'success' })
-    } catch { toast.push({ title: "L'export n'a pas abouti.", tone: 'error' }) } finally { setExporting(false) }
+    } catch (e) { toast.push(toastErreur("Le fichier Excel des clients n'a pas pu être préparé", e)) } finally { setExporting(false) }
   }
   const choisir = (f: Filtre) => { setFiltre(filtre === f ? '' : f); setTri(''); setPage(1) }
   const ecrire = (c: ClientLigne) => (c.telephone ? openWhatsApp(c.telephone, `Bonjour ${c.prenom || fullName(c)},\n\n`) : setTelephone(c))
@@ -201,7 +202,7 @@ export default function ClientsPage() {
         </button>
       )}
 
-      {q.isError ? <LoadError what="les clients" onRetry={() => q.refetch()} /> : (
+      {q.isError ? <LoadError what="les clients" erreur={q.error} onRetry={() => q.refetch()} /> : (
         <CarteListe titre="Liste des clients" n={q.isLoading ? undefined : r.search || filtre ? p.total ?? 0 : tous}
           actions={<>
             <BoutonListe Icone={LogoExcel} onClick={() => setModale('import')}>Importer</BoutonListe>

@@ -12,7 +12,7 @@ import { Camera, ImagePlus, Trash2 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { useAuth } from '../../store/auth'
 import { useToast } from '../../ui/Toasts'
-import { errorMessage } from '../visas/visaShared'
+import { toastErreur } from '../../lib/erreurs'
 
 const FORMATS = 'image/jpeg,image/png,image/webp'
 const MAX_OCTETS = 15 * 1024 * 1024
@@ -74,7 +74,7 @@ export function PhotoProfil({ initiales, children }: { initiales: string; childr
       await refreshMe()
       toast.push({ title: 'Photo de profil enregistrée', tone: 'success' })
     } catch (e) {
-      toast.push({ title: e instanceof ErreurPhoto ? e.message : errorMessage(e, "La photo n'a pas pu être enregistrée."), tone: 'error' })
+      toast.push(e instanceof ErreurPhoto ? { title: "Cette photo ne peut pas servir", description: e.message, tone: 'warning' } : toastErreur("La photo n'a pas pu être enregistrée", e))
     } finally {
       setAction(null)
     }
@@ -87,7 +87,7 @@ export function PhotoProfil({ initiales, children }: { initiales: string; childr
       await refreshMe()
       toast.push({ title: 'Photo de profil retirée', tone: 'success' })
     } catch (e) {
-      toast.push({ title: errorMessage(e, "La photo n'a pas pu être retirée."), tone: 'error' })
+      toast.push(toastErreur("La photo n'a pas pu être retirée", e))
     } finally {
       setAction(null)
     }

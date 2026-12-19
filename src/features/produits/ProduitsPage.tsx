@@ -19,10 +19,10 @@ import { useRole } from '../../hooks/useRole'
 import { useUrlState, useUrlNumber } from '../../hooks/useUrlState'
 import { ProduitsForm, CATALOGUE, type ProduitInput, type ProduitType } from './ProduitsForm'
 import { LigneCreateur } from '../../ui/Createur'
+import { toastErreur } from '../../lib/erreurs'
 
 const PER_PAGE = 20
 const isActif = (p: Produit) => p.actif === true || p.actif === 1
-const errMsg = (e: any, fallback: string) => e?.response?.data?.message || fallback
 
 function Interrupteur({ on, disabled, onChange, label }: { on: boolean; disabled?: boolean; onChange: () => void; label: string }) {
   return (
@@ -90,7 +90,7 @@ export default function ProduitsPage() {
       toast.push({ title: form.produit ? 'Enregistré' : 'Ajouté à la liste', tone: 'success' })
       setForm({ open: false })
     },
-    onError: (e) => toast.push({ title: errMsg(e, "L'enregistrement a échoué."), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le produit n'a pas pu être enregistré", e)),
   })
 
   const mActif = useMutation({
@@ -103,13 +103,13 @@ export default function ProduitsPage() {
       refresh()
       toast.push({ title: isActif(p) ? `« ${p.nom} » désactivé : il n'est plus proposé dans les réservations` : `« ${p.nom} » réactivé`, tone: 'success' })
     },
-    onError: (e) => { refresh(); toast.push({ title: errMsg(e, 'Statut non modifié.'), tone: 'error' }) },
+    onError: (e) => { refresh(); toast.push(toastErreur("Le statut du produit n'a pas pu être changé", e)) },
   })
 
   const mDelete = useMutation({
     mutationFn: async (id: number) => api.delete(`/produits/${id}`),
     onSuccess: () => { refresh(); toast.push({ title: 'Supprimé de la liste', tone: 'success' }) },
-    onError: (e) => toast.push({ title: errMsg(e, 'Suppression impossible.'), tone: 'error' }),
+    onError: (e) => toast.push(toastErreur("Le produit n'a pas pu être supprimé", e)),
   })
 
   const chip = (active: boolean) => cx(
@@ -169,7 +169,7 @@ export default function ProduitsPage() {
       {/* Liste */}
       <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white dark:bg-panel shadow-soft overflow-hidden">
         {q.isError ? (
-          <LoadError what="la liste" onRetry={() => q.refetch()} />
+          <LoadError what="la liste" erreur={q.error} onRetry={() => q.refetch()} />
         ) : q.isLoading ? (
           <SkeletonTable rows={5} cols={4} />
         ) : rows.length === 0 ? (

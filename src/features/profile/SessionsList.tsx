@@ -8,10 +8,10 @@ import { cx } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { LoadError } from '../../ui/LoadError'
-import { errorMessage } from '../visas/visaShared'
 import { SkeletonListe } from '../voyages/voyageShared'
 import { SectionFiche } from '../../ui/Fiche'
 import { Etat } from '../../ui/Liste'
+import { toastErreur } from '../../lib/erreurs'
 
 type Session = { id: number; name: string; user_agent: string | null; ip_address: string | null; last_used_at: string | null; created_at: string; is_current: boolean; device: string }
 
@@ -40,8 +40,8 @@ export default function SessionsList() {
   const [toutes, setToutes] = useState(false)
   const q = useQuery({ queryKey: ['me', 'sessions'], queryFn: async () => ((await api.get('/me/sessions')).data?.sessions ?? []) as Session[], staleTime: 30_000 })
   const fini = (titre: string) => { qc.invalidateQueries({ queryKey: ['me', 'sessions'] }); toast.push({ title: titre, tone: 'success' }) }
-  const mUne = useMutation({ mutationFn: (id: number) => api.delete(`/me/sessions/${id}`), onSuccess: () => fini('Appareil déconnecté'), onError: (e) => toast.push({ title: errorMessage(e, "L'appareil n'a pas pu être déconnecté."), tone: 'error' }) })
-  const mToutes = useMutation({ mutationFn: () => api.delete('/me/sessions'), onSuccess: () => fini('Autres appareils déconnectés'), onError: (e) => toast.push({ title: errorMessage(e, 'Les appareils n’ont pas pu être déconnectés.'), tone: 'error' }) })
+  const mUne = useMutation({ mutationFn: (id: number) => api.delete(`/me/sessions/${id}`), onSuccess: () => fini('Appareil déconnecté'), onError: (e) => toast.push(toastErreur("L'appareil n'a pas pu être déconnecté", e)) })
+  const mToutes = useMutation({ mutationFn: () => api.delete('/me/sessions'), onSuccess: () => fini('Autres appareils déconnectés'), onError: (e) => toast.push(toastErreur("Les appareils n’ont pas pu être déconnectés", e)) })
   const sessions = q.data ?? []
   const autres = sessions.filter((s) => !s.is_current).length
 
@@ -49,7 +49,7 @@ export default function SessionsList() {
     <SectionFiche titre="Appareils connectés" Icone={ShieldCheck} sansMarge
       actions={autres > 0 && <Button size="small" variant="outlined" color="error" onClick={() => setToutes(true)} startIcon={<LogOut size={16} />} sx={{ minHeight: 34 }}>Déconnecter les autres</Button>}>
       <p className="px-4 pt-3 text-[13px] text-gray-500 dark:text-gray-400">Un appareil inconnu ? Déconnectez-le, puis changez votre mot de passe.</p>
-      {q.isError ? <div className="p-4"><LoadError what="vos appareils" onRetry={() => q.refetch()} /></div>
+      {q.isError ? <div className="p-4"><LoadError what="vos appareils" erreur={q.error} onRetry={() => q.refetch()} /></div>
         : q.isLoading ? <SkeletonListe rows={2} />
         : (
           <ul className="mt-2 divide-y divide-[#052468]/[0.07] border-t border-[#052468]/[0.07] dark:divide-white/[0.07] dark:border-white/[0.07]">

@@ -18,6 +18,7 @@ import {
 import { Champ } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { JOURS_ESSAI } from '../../lib/essai'
+import { REGLE_MOT_DE_PASSE, motDePasseValide } from '../../lib/motDePasse'
 import { useAuth } from '../../store/auth'
 import { useToast } from '../../ui/Toasts'
 import { PasswordStrength } from '../../ui/PasswordStrength'
@@ -25,6 +26,7 @@ import logo from '../../assets/brand/hironda-mark.png'
 import { GoogleButton, SeparateurOu, googleActif } from './GoogleButton'
 import { RetourAccueil } from './CadreAuth'
 import ApercuInscription from './ApercuInscription'
+import { toastErreur } from '../../lib/erreurs'
 
 type SignupForm = {
   agency_name: string
@@ -38,10 +40,6 @@ type SignupForm = {
 }
 type FieldKey = Exclude<keyof SignupForm, 'website'>
 
-// Politique alignée sur le backend (Password::defaults) : 8 caractères min,
-// au moins une lettre ET un chiffre.
-const passwordMeetsPolicy = (pwd: string): boolean =>
-  pwd.length >= 8 && /[a-zA-Z]/.test(pwd) && /[0-9]/.test(pwd)
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 /** Compte Google choisi : l'email vient de Google, pas de mot de passe à créer. */
@@ -51,7 +49,8 @@ type SignupResponse = {
   message: string
   agency: { id: number; name: string; slug: string; ref_prefix: string }
   user: { id: number; email: string; prenom: string; nom: string; role: string }
-  token: string
+  token: string | null
+  cookie?: boolean
 }
 
 // Debounce générique
@@ -117,7 +116,7 @@ export default function SignupPage() {
   if (!google) {
     if (!EMAIL_RE.test(form.owner_email.trim())) clientErrors.owner_email = 'Indiquez une adresse email valide.'
     else if (emailAvailable === false) clientErrors.owner_email = 'Un compte existe déjà avec cet email.'
-    if (!passwordMeetsPolicy(form.owner_password)) clientErrors.owner_password = 'Au moins 8 caractères, dont une lettre et un chiffre.'
+    if (!motDePasseValide(form.owner_password)) clientErrors.owner_password = REGLE_MOT_DE_PASSE
   }
   if (!form.terms_accepted) clientErrors.terms_accepted = "Acceptez les conditions d'utilisation pour continuer."
 
@@ -142,14 +141,14 @@ export default function SignupPage() {
     },
     onSuccess: (data) => {
       // Session établie côté client (comme le login) puis navigation sans rechargement.
-      setSession(data.token, data.user as any)
+      setSession(data as any)
       toast.push({ tone: 'success', title: data.message })
       navigate('/dashboard', { replace: true })
     },
     onError: (e: any) => {
       // Jeton Google expiré (valable une heure) ou compte déjà créé
       if (google && (e?.response?.status === 401 || e?.response?.status === 409)) {
-        toast.push({ tone: 'error', title: e?.response?.data?.message || 'La connexion avec Google a expiré. Cliquez de nouveau sur le bouton Google.' })
+        toast.push(toastErreur("Cliquez de nouveau sur le bouton Google", e))
         setGoogle(null)
         return
       }
@@ -161,10 +160,10 @@ export default function SignupPage() {
         const firstKey = Object.keys(mapped)[0]
         setTimeout(() => document.getElementById(fid(firstKey))?.focus(), 0)
         if (!Object.keys(mapped).some((k) => document.getElementById(fid(k)))) {
-          toast.push({ tone: 'error', title: Object.values(mapped)[0] || 'Vérifiez les informations saisies.' })
+          toast.push(toastErreur("Votre agence n'a pas pu être créée", e))
         }
       } else {
-        toast.push({ tone: 'error', title: e?.response?.data?.message || "La création de l'agence a échoué. Réessayez." })
+        toast.push(toastErreur("Votre agence n'a pas pu être créée", e))
       }
     },
   })
@@ -173,9 +172,13 @@ export default function SignupPage() {
   const onGoogle = async (credential: string) => {
     setGoogleEnCours(true)
     try {
-      const { data } = await api.post<{ token?: string; user?: SignupResponse['user']; nouveau?: boolean; profil?: Omit<IdentiteGoogle, 'credential'> }>('/auth/google', { credential })
-      if (data.token) {
-        setSession(data.token, data.user as any)
+      const { data } = await api.post<{ token?: string | null; cookie?: boolean; double?: boolean; defi?: string; user?: SignupResponse['user']; nouveau?: boolean; profil?: Omit<IdentiteGoogle, 'credential'> }>('/auth/google', { credential })
+      if (data.double) {
+        // Compte existant protégé par un code : la page de connexion le demande
+        navigate('/login', { state: { defi: data.defi } })
+        return
+      }
+      if (setSession(data)) {
         toast.push({ tone: 'success', title: 'Vous aviez déjà un compte : vous êtes connecté.' })
         navigate('/dashboard', { replace: true })
         return
@@ -187,7 +190,7 @@ export default function SignupPage() {
         setServerErrors({})
       }
     } catch (e: any) {
-      toast.push({ tone: 'error', title: e?.response?.data?.message || 'La connexion avec Google a échoué. Réessayez.' })
+      toast.push(toastErreur("La connexion avec Google n'a pas marché", e))
     } finally {
       setGoogleEnCours(false)
     }

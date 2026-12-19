@@ -9,6 +9,7 @@ import { SX_BANDEAU } from './bandeau'
 import { useAuth } from '../store/auth'
 import { api } from '../lib/axios'
 import { useToast } from './Toasts'
+import { toastErreur } from '../lib/erreurs'
 
 /**
  * Banner affiché en haut de l'app quand le user n'a pas encore vérifié son email.
@@ -55,11 +56,7 @@ export function EmailVerificationBanner({ onDismiss, blocking = false }: { onDis
       toast.push({ tone: 'success', title: r.data?.message || 'Email de vérification renvoyé.' })
       setSent(true)
     } catch (e: any) {
-      const status = e?.response?.status
-      const msg = status === 429
-        ? 'Trop de tentatives. Patientez une minute avant de réessayer.'
-        : (e?.response?.data?.message || "Échec de l'envoi. Réessayez plus tard.")
-      toast.push({ tone: 'error', title: msg })
+      toast.push(toastErreur("L'e-mail de confirmation n'est pas parti", e))
     } finally {
       setSending(false)
     }

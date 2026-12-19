@@ -20,6 +20,7 @@ import { useToast } from '../../ui/Toasts'
 import { useRafraichirArgent } from '../factures/factureShared'
 import { errorMessage } from '../visas/visaShared'
 import { MODES_SANS_AVOIR } from '../voyages/voyageShared'
+import { TOAST_NUMERO_INVALIDE, TOAST_SANS_TELEPHONE, toastErreur, type ToastErreur } from '../../lib/erreurs'
 
 export type AvoirLigne = {
   id: number
@@ -49,7 +50,7 @@ export const estRemboursement = (a: Pick<AvoirLigne, 'type' | 'reference'>) => a
 export const estAnnulable = (a: Pick<AvoirLigne, 'type' | 'paiement_id' | 'annule_le'>) => !a.annule_le && !(a.type === 'depot' && a.paiement_id)
 
 /** Ouvre le reçu PDF (dépôt, utilisation ou remboursement) dans un nouvel onglet. */
-export async function ouvrirRecu(avoir: Pick<AvoirLigne, 'id' | 'reference'>, onError: (m: string) => void) {
+export async function ouvrirRecu(avoir: Pick<AvoirLigne, 'id' | 'reference'>, onError: (t: ToastErreur) => void) {
   const fenetre = window.open('', '_blank')
   try {
     const res = await api.get(`/avoirs/${avoir.id}/recu`, { responseType: 'blob' })
@@ -57,16 +58,16 @@ export async function ouvrirRecu(avoir: Pick<AvoirLigne, 'id' | 'reference'>, on
     if (fenetre) fenetre.location.href = url
     else window.open(url, '_blank')
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  } catch {
+  } catch (e) {
     fenetre?.close()
-    onError("Le reçu n'a pas pu être généré.")
+    onError(toastErreur("Le reçu n'a pas pu être ouvert", e))
   }
 }
 
 /** Message WhatsApp prérempli au client (confirmation de dépôt, d'utilisation ou de remboursement). */
-export async function envoyerWhatsApp(avoir: AvoirLigne, onError: (m: string) => void) {
+export async function envoyerWhatsApp(avoir: AvoirLigne, onError: (t: ToastErreur) => void) {
   const tel = avoir.client?.telephone
-  if (!tel) { onError("Ce client n'a pas de numéro de téléphone."); return }
+  if (!tel) { onError(TOAST_SANS_TELEPHONE); return }
   let solde: number | null = null
   try { solde = Number((await api.get(`/clients/${avoir.client_id}/solde-avoir`)).data?.solde ?? 0) } catch { /* message sans solde */ }
   const prenom = avoir.client?.prenom || ''
@@ -77,7 +78,7 @@ export async function envoyerWhatsApp(avoir: AvoirLigne, onError: (m: string) =>
       ? `nous vous confirmons le remboursement de ${montant} de votre avoir (réf. ${avoir.reference}).`
       : `${montant} de votre avoir ont été utilisés${avoir.facture?.numero ? ` pour régler la facture ${avoir.facture.numero}` : ''}.`
   const message = `Bonjour${prenom ? ' ' + prenom : ''}, ${corps}${solde !== null ? ` Votre solde d'avoir disponible est de ${money(solde)}.` : ''} Merci de votre confiance.`
-  if (!openWhatsApp(tel, message)) onError("Le numéro du client n'est pas valide pour WhatsApp.")
+  if (!openWhatsApp(tel, message)) onError(TOAST_NUMERO_INVALIDE)
 }
 
 // ─── Détail ─────────────────────────────────────────────────────────────────
@@ -105,7 +106,7 @@ export function AvoirDetailModal({ id, isAdmin, onClose, onEdit, onCancel, onUse
   const depot = a?.type === 'depot'
   const rmb = d?.remboursement
   const annule = !!a?.annule_le
-  const err = (m: string) => toast.push({ title: m, tone: 'error' })
+  const err = toast.push
 
 
   return (
@@ -200,7 +201,7 @@ export function AvoirEditModal({ avoir, onClose }: { avoir: AvoirLigne | null; o
       toast.push({ title: 'Mouvement corrigé', tone: 'success' })
       onClose()
     },
-    onError: (e: any) => toast.push({ title: e?.response?.data?.message || 'Correction impossible.', tone: 'error' }),
+    onError: (e: any) => toast.push(toastErreur("Le mouvement d'avoir n'a pas pu être corrigé", e)),
   })
   return (
     <Modal open={!!avoir} onClose={onClose} title="Corriger le mouvement" widthClass="max-w-md">
@@ -293,7 +294,7 @@ export function RemboursementModal({ cible, onClose }: { cible: { client: NonNul
       onClose()
       if (r?.avoir) ouvrirRecu(r.avoir, () => undefined)
     },
-    onError: (e: any) => toast.push({ title: e?.response?.data?.message || 'Remboursement impossible.', tone: 'error' }),
+    onError: (e: any) => toast.push(toastErreur("Le remboursement n'a pas pu être enregistré", e)),
   })
   return (
     <Modal open={!!cible} onClose={onClose} title="Rembourser le client" widthClass="max-w-md">

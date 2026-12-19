@@ -46,6 +46,7 @@ import {
   type Cotation, type CotationLigne, type CotationReglages, type CotationStatut, type Formule, type GainMode, type LienProposition, type OptionCotation, type Unite,
 } from './types'
 import { nomMembre } from '../../ui/Createur'
+import { toastCopie, toastErreur } from '../../lib/erreurs'
 
 const day = (v: unknown) => (v ? String(v).slice(0, 10) : '')
 const nomClient = (c?: { nom?: string | null; prenom?: string | null } | null) => [c?.prenom, c?.nom].filter(Boolean).join(' ').trim()
@@ -99,7 +100,7 @@ export default function CotationEditorPage() {
     staleTime: 0,
   })
 
-  if (!isNew && q.isError) return <LoadError what="la cotation" onRetry={() => q.refetch()} />
+  if (!isNew && q.isError) return <LoadError what="la cotation" erreur={q.error} onRetry={() => q.refetch()} />
   if (agenceCharge || (!isNew && !q.data) || (depuis > 0 && qVoyage.isLoading)) {
     return <div className="space-y-4"><Skeleton className="h-9 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-56 w-full" /></div>
   }
@@ -277,7 +278,7 @@ function Editeur({ id, initial, serveur, reglages }: {
   const enregistrer = async (): Promise<any | null> => {
     setTried(true)
     if (Object.keys(erreurs).length > 0) {
-      toast.push({ tone: 'error', title: Object.values(erreurs)[0] })
+      toast.push({ tone: 'warning', title: "La cotation n'est pas encore enregistrée", description: String(Object.values(erreurs)[0]) })
       return null
     }
     try {
@@ -297,8 +298,7 @@ function Editeur({ id, initial, serveur, reglages }: {
       setForm(fromServer(saved)); setDirty(false); setTried(false); setOuvertes(new Set())
       return saved
     } catch (err: any) {
-      const e = err?.response?.data
-      toast.push({ tone: 'error', title: (e?.errors ? (Object.values(e.errors).flat()[0] as string) : null) || e?.message || "L'enregistrement a échoué." })
+      toast.push(toastErreur("La cotation n'a pas pu être enregistrée", err))
       return null
     }
   }
@@ -316,7 +316,7 @@ function Editeur({ id, initial, serveur, reglages }: {
   }
 
   const sauver = () => avec('sauver', () => { toast.push({ tone: 'success', title: 'Cotation enregistrée' }) })
-  const pdf = () => avec('pdf', (c) => openCotationPdf(Number(c.id), (m) => toast.push({ tone: 'error', title: m })))
+  const pdf = () => avec('pdf', (c) => openCotationPdf(Number(c.id), toast.push))
   // ── Page du client ──
   const majServeur = (patch: Partial<Cotation>, cid: unknown = id) => qc.setQueryData(['cotation', Number(cid)], (x: any) => (x ? { ...x, ...patch } : x))
   const obtenirLien = async (c: { id?: number; lien?: LienProposition | null }, nouveau = false): Promise<LienProposition | null> => {
@@ -325,8 +325,8 @@ function Editeur({ id, initial, serveur, reglages }: {
       const l = (await api.post(`/cotations/${c.id}/lien`, { nouveau })).data as LienProposition
       majServeur({ lien: l })
       return l
-    } catch {
-      toast.push({ tone: 'error', title: "Le lien n'a pas pu être créé." })
+    } catch (e) {
+      toast.push(toastErreur("Le lien de la proposition n'a pas pu être créé", e))
       return null
     }
   }
@@ -337,8 +337,9 @@ function Editeur({ id, initial, serveur, reglages }: {
       const c = (await api.put(`/cotations/${id}`, { statut: 'envoyee' })).data
       qc.setQueryData(['cotation', Number(id)], c)
       for (const k of ['cotations', 'taches']) qc.invalidateQueries({ queryKey: [k] })
-    } catch {
-      toast.push({ tone: 'error', title: 'Le statut « Envoyée » n\'a pas pu être enregistré : choisissez-le en haut de la page.' })
+    } catch (e) {
+      const t = toastErreur("La cotation n'est pas passée en « Envoyée »", e)
+      toast.push({ ...t, description: `${t.description ?? ''} Vous pouvez aussi choisir ce statut en haut de la page.`.trim() })
     }
   }
   const envoyer = (modele: Template = 'proposition') => avec('envoyer', async (c) => {
@@ -348,7 +349,7 @@ function Editeur({ id, initial, serveur, reglages }: {
   const copierLien = () => avec('lien', async (c) => {
     const l = await obtenirLien(c)
     if (!l) return
-    try { await navigator.clipboard.writeText(l.url) } catch { toast.push({ tone: 'error', title: `Copie impossible : ${l.url}` }); return }
+    try { await navigator.clipboard.writeText(l.url) } catch { toast.push(toastCopie(l.url)); return }
     const brouillon = c.statut === 'brouillon'
     await marquerEnvoyee()
     toast.push({ tone: 'success', title: brouillon ? 'Lien copié, la cotation passe « Envoyée »' : 'Lien copié' })
@@ -371,7 +372,7 @@ function Editeur({ id, initial, serveur, reglages }: {
       setForm(fromServer(res.cotation))
       toast.push({ tone: 'success', title: `Inscription ${res.inscription?.reference ?? ''} créée${res.depenses ? `, ${res.depenses} dépense${res.depenses > 1 ? 's' : ''} à payer` : ''}` })
     } catch (err: any) {
-      toast.push({ tone: 'error', title: err?.response?.data?.message || 'L’inscription n’a pas pu être créée.' })
+      toast.push(toastErreur("L’inscription n’a pas pu être créée", err))
     }
   })
   const choisirPhoto = (f: File) => avec('photo', async (c) => {
@@ -384,8 +385,7 @@ function Editeur({ id, initial, serveur, reglages }: {
       setPhotoVersion((v) => v + 1)
       toast.push({ tone: 'success', title: 'Photo ajoutée à la proposition' })
     } catch (err: any) {
-      const e = err?.response?.data
-      toast.push({ tone: 'error', title: (e?.errors ? (Object.values(e.errors).flat()[0] as string) : null) || e?.message || "La photo n'a pas pu être envoyée." })
+      toast.push(toastErreur("La photo n'a pas pu être ajoutée à la proposition", err))
     }
   })
   const retirerPhoto = () => avec('photo', async (c) => {
