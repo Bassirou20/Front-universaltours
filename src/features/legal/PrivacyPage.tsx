@@ -32,6 +32,7 @@ export default function PrivacyPage() {
           <li><strong>Données de compte :</strong> nom, prénom, email, téléphone, rôle, mot de passe (chiffré).</li>
           <li><strong>Données de l'agence :</strong> raison sociale, coordonnées, logo, paramètres.</li>
           <li><strong>Données métier :</strong> clients, réservations, factures, paiements, dépenses saisis par l'agence.</li>
+          <li><strong>Demandes reçues du site :</strong> nom, email, agence et, si vous le donnez, téléphone, pour une démo ou un accès.</li>
           <li><strong>Données techniques :</strong> adresse IP, type de navigateur et appareil, horodatage des connexions (journaux de sécurité).</li>
         </ul>
       </LegalSection>
@@ -42,6 +43,7 @@ export default function PrivacyPage() {
           <li>fournir et faire fonctionner le Service ;</li>
           <li>authentifier les utilisateurs et sécuriser les accès ;</li>
           <li>assurer le support et la facturation ;</li>
+          <li>envoyer la démo demandée et y donner suite ;</li>
           <li>améliorer le Service et prévenir les abus.</li>
         </ul>
       </LegalSection>

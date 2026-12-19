@@ -57,6 +57,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/reset-password':  { label: 'Nouveau mot de passe' },
   '/cgu':             { label: "Conditions d'utilisation" },
   '/confidentialite': { label: 'Politique de confidentialité' },
+  '/demo':            { label: 'Démo vidéo' },
   '/suivi':           { label: 'Suivi de votre dossier' },
   '/proposition':     { label: 'Votre proposition' },
 }

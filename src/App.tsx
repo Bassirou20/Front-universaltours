@@ -12,7 +12,7 @@ import { PAGES } from './lib/pages'
 const {
   home: HomePage, login: LoginPage, signup: SignupPage, verifyEmail: VerifyEmailPage,
   forgotPassword: ForgotPasswordPage, resetPassword: ResetPasswordPage, terms: TermsPage,
-  privacy: PrivacyPage, suivi: SuiviPage, proposition: PropositionPage, installer: InstallerPage, dashboard: Dashboard, rappels: RappelsPage, taches: TachesPage, clients: ClientsPage,
+  privacy: PrivacyPage, suivi: SuiviPage, proposition: PropositionPage, installer: InstallerPage, demo: DemoPage, demoVideo: DemoVideoPage, dashboard: Dashboard, rappels: RappelsPage, taches: TachesPage, clients: ClientsPage,
   produits: ProduitsPage, reservations: ReservationsPage, reservationDetails: ReservationDetailsPage,
   visas: VisasPage, visaDetails: VisaDetailsPage, voyages: VoyagesPage, voyageDetails: VoyageDetailsPage,
   departs: DepartsPage, departDetails: DepartDetailsPage, inscriptions: InscriptionsPage,
@@ -77,6 +77,9 @@ export default function App() {
       <Route path="/proposition/:token" element={<L><PropositionPage /></L>} />
       {/* Installer Hironda comme une application (lien envoyé à l'équipe) */}
       <Route path="/installer"         element={<L><InstallerPage /></L>} />
+      {/* Démo vidéo : demandée sur /demo, ouverte par le lien personnel reçu par e-mail */}
+      <Route path="/demo"              element={<L><DemoPage /></L>} />
+      <Route path="/demo/:token"       element={<L><DemoVideoPage /></L>} />
 
       {/* ── Authenticated (AppShell layout) ── */}
       <Route element={<AuthGuard><AppShell /></AuthGuard>}>

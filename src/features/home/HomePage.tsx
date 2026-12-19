@@ -16,10 +16,11 @@ import type { SxProps, Theme } from '@mui/material/styles'
 import {
   AlarmClock, Archive, ArrowRight, Banknote, BarChart3, Briefcase, Building, Calculator, CalendarCheck,
   Check, CheckCircle2, ChevronRight, Clock, CreditCard, FileText, FolderOpen, Gift, Globe2, HelpCircle,
-  KeyRound, LayoutGrid, Link2, ListChecks, Lock, Mail, MailCheck, Menu, MessageCircle, Phone, Plane,
+  KeyRound, LayoutGrid, Link2, ListChecks, Lock, Mail, MailCheck, Menu, MessageCircle, Phone, Plane, Play,
   Route, ShieldCheck, Smartphone, Stamp, Ticket, TrendingUp, Truck, Upload, UserCheck, Users, X, Zap,
 } from '../../ui/icons'
 import AccessRequestModal from './AccessRequestModal'
+import DemoFenetre from '../demo/DemoFenetre'
 import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 import { JOURS_ESSAI } from '../../lib/essai'
 import { FORMULES, prixFormule } from '../../lib/formules'
@@ -314,6 +315,7 @@ const WHATSAPP_PATH =
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function HomePage() {
   const [accessOpen, setAccessOpen] = useState(false)
+  const [demo, setDemo] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [menu, setMenu] = useState(false)
   const mois = derniersMois(7)
@@ -439,6 +441,9 @@ export default function HomePage() {
             <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center gap-3 opacity-0 animate-fade-in-up" style={{ animationDelay: '300ms' }}>
               <Button component={Link} to="/signup" variant="contained" disableElevation endIcon={<ArrowRight size={18} />} sx={{ ...sxPrincipal, px: 3.5, minHeight: 52, fontSize: 15.5 }}>
                 Essai gratuit {JOURS_ESSAI} jours
+              </Button>
+              <Button variant="outlined" onClick={() => setDemo(true)} startIcon={<Play size={22} />} sx={{ ...sxContour, px: 3, minHeight: 52, fontSize: 15.5 }}>
+                Demander une démo
               </Button>
               <Button component={Link} to="/login" variant="outlined" sx={{ ...sxContour, px: 3.5, minHeight: 52, fontSize: 15.5 }}>
                 Se connecter
@@ -869,6 +874,7 @@ export default function HomePage() {
           <span className="text-[15px] font-bold text-[#1a1916]">Hironda</span>
         </div>
         <nav aria-label="Liens du pied de page" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 mb-4">
+          <Link to="/demo" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Démo vidéo</Link>
           <Link to="/cgu" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Conditions d'utilisation</Link>
           <Link to="/confidentialite" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Confidentialité</Link>
           <a href="#securite" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Sécurité</a>
@@ -884,6 +890,7 @@ export default function HomePage() {
       </footer>
 
       <AccessRequestModal open={accessOpen} onClose={() => setAccessOpen(false)} />
+      <DemoFenetre open={demo} onClose={() => setDemo(false)} />
 
       {/* ═══════════════════ BOUTON WHATSAPP ═══════════════════ */}
       <div className="fixed bottom-5 right-5 z-40 group">
