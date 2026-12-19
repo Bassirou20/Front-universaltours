@@ -360,11 +360,11 @@ export default function HomePage() {
             <img src={logoMark} alt="" className="h-9 w-auto" draggable={false} />
             <span className="leading-tight">
               <span className="block text-[15px] font-bold text-[#1a1916] tracking-[-0.015em]">Hironda</span>
-              <span className="hidden sm:block text-[12px] text-[#6f6e69] mt-px">Logiciel pour agences de voyage</span>
+              <span className="hidden sm:block text-[12px] text-[#6f6e69] mt-px whitespace-nowrap">Logiciel pour agences de voyage</span>
             </span>
           </a>
 
-          <div className="hidden lg:flex items-center gap-1 animate-fade-in-down" style={{ animationDelay: '100ms' }}>
+          <div className="hidden xl:flex items-center gap-1 whitespace-nowrap animate-fade-in-down" style={{ animationDelay: '100ms' }}>
             {LIENS.map((l) => (
               <a key={l.href} href={l.href} className="text-[14px] text-[#555450] hover:text-[#1a1916] font-medium transition-colors px-3 py-2 rounded-lg hover:bg-black/[0.04]">
                 {l.label}
@@ -384,7 +384,7 @@ export default function HomePage() {
             </Button>
             <button
               type="button"
-              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl text-[#1a1916] hover:bg-black/[0.05]"
+              className="xl:hidden inline-flex items-center justify-center w-11 h-11 rounded-xl text-[#1a1916] hover:bg-black/[0.05]"
               aria-expanded={menu}
               aria-controls="menu-accueil"
               aria-label={menu ? 'Fermer le menu' : 'Ouvrir le menu'}
@@ -396,7 +396,7 @@ export default function HomePage() {
         </div>
 
         {menu && (
-          <div id="menu-accueil" className="lg:hidden max-w-[1200px] mx-auto pt-3 pb-2 animate-fade-in-down">
+          <div id="menu-accueil" className="xl:hidden max-w-[1200px] mx-auto pt-3 pb-2 animate-fade-in-down">
             <div className="flex flex-col">
               {LIENS.map((l) => (
                 <a key={l.href} href={l.href} onClick={() => setMenu(false)} className="px-2 py-3 text-[16px] font-medium text-[#1a1916] border-b border-black/[0.06]">{l.label}</a>
