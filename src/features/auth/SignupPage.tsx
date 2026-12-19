@@ -27,6 +27,7 @@ import { GoogleButton, SeparateurOu, googleActif } from './GoogleButton'
 import { RetourAccueil } from './CadreAuth'
 import ApercuInscription from './ApercuInscription'
 import { toastErreur } from '../../lib/erreurs'
+import { emailValide, erreurEmail } from '../../lib/saisie'
 
 type SignupForm = {
   agency_name: string
@@ -40,7 +41,6 @@ type SignupForm = {
 }
 type FieldKey = Exclude<keyof SignupForm, 'website'>
 
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 /** Compte Google choisi : l'email vient de Google, pas de mot de passe à créer. */
 type IdentiteGoogle = { credential: string; email: string; prenom: string; nom: string }
@@ -100,7 +100,7 @@ export default function SignupPage() {
   const [emailAvailable, setEmailAvailable] = useState<boolean | null>(null)
 
   useEffect(() => {
-    if (!debouncedEmail || !EMAIL_RE.test(debouncedEmail)) { setEmailAvailable(null); return }
+    if (!debouncedEmail || !emailValide(debouncedEmail)) { setEmailAvailable(null); return }
     let cancelled = false
     api.post('/signup/check-email', { email: debouncedEmail })
       .then((r) => { if (!cancelled) setEmailAvailable(r.data.available) })
@@ -114,7 +114,8 @@ export default function SignupPage() {
   if (!form.owner_prenom.trim()) clientErrors.owner_prenom = 'Indiquez votre prénom.'
   if (!form.owner_nom.trim()) clientErrors.owner_nom = 'Indiquez votre nom.'
   if (!google) {
-    if (!EMAIL_RE.test(form.owner_email.trim())) clientErrors.owner_email = 'Indiquez une adresse email valide.'
+    const errEmail = erreurEmail(form.owner_email, 'Indiquez votre adresse e-mail.')
+    if (errEmail) clientErrors.owner_email = errEmail
     else if (emailAvailable === false) clientErrors.owner_email = 'Un compte existe déjà avec cet email.'
     if (!motDePasseValide(form.owner_password)) clientErrors.owner_password = REGLE_MOT_DE_PASSE
   }
@@ -281,7 +282,7 @@ export default function SignupPage() {
                   <Champ id={fid('owner_email')} label="Email" requis type="email" Icone={Mail} autoComplete="email" inputMode="email" placeholder="vous@agence.com" maxLength={190}
                     value={form.owner_email} onChange={(v) => set('owner_email', v)} erreur={errorOf('owner_email')}
                     aide="Il servira à vous connecter."
-                    fin={EMAIL_RE.test(form.owner_email) ? availability(emailAvailable) : undefined} />
+                    fin={emailValide(form.owner_email) ? availability(emailAvailable) : undefined} />
                   {emailAvailable === false && (
                     <p className="mt-1.5 text-xs text-gray-600 dark:text-gray-300">
                       C'est votre compte ? <Link to="/login" className="font-semibold text-[#052468] underline dark:text-[var(--ut-bleu)]">Connectez-vous</Link>

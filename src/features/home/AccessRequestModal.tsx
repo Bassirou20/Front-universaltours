@@ -8,6 +8,7 @@ import { Modal } from '../../ui/Modal'
 import { Champ, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { User, Mail, Phone, Building2, MessageSquare, Send, CheckCircle2 } from '../../ui/icons'
 import { toastErreur } from '../../lib/erreurs'
+import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
 type Form = {
   nom: string
@@ -21,8 +22,6 @@ type Form = {
 const EMPTY: Form = {
   nom: '', prenom: '', email: '', telephone: '', societe: '', message: '',
 }
-
-const isValidEmail = (e: string) => /^\S+@\S+\.\S+$/.test(e)
 
 export default function AccessRequestModal({
   open,
@@ -45,14 +44,18 @@ export default function AccessRequestModal({
     }
   }, [open])
 
-  const set = <K extends keyof Form>(k: K, v: Form[K]) =>
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setForm((s) => ({ ...s, [k]: v }))
+    setErrors((e) => ({ ...e, [k]: undefined }))
+  }
 
   const validate = (): boolean => {
     const e: Partial<Record<keyof Form, string>> = {}
     if (!form.nom.trim()) e.nom = 'Indiquez votre nom.'
-    if (!form.email.trim()) e.email = 'Indiquez votre email.'
-    else if (!isValidEmail(form.email.trim())) e.email = "Cet email n'est pas valide."
+    const email = erreurEmail(form.email, 'Indiquez votre adresse e-mail.')
+    if (email) e.email = email
+    const telephone = erreurTelephone(form.telephone)
+    if (telephone) e.telephone = telephone
     setErrors(e)
     return Object.keys(e).length === 0
   }

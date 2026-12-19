@@ -17,6 +17,7 @@ import { CartesChoix, Champ, ChampListe, ChampMontant, GrilleChamps, GroupeChamp
 import { LigneInfo, LignesInfos } from '../../ui/Fiche'
 import { PLANS, PLAN_PRICE, STATUS_LABEL, type Agency } from './saShared'
 import { toastErreur } from '../../lib/erreurs'
+import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
 const DUREES = [1, 3, 6, 12]
 
@@ -129,6 +130,8 @@ export function EditAgencyModal({ agency, onClose }: { agency: Agency | null; on
   }, [agency])
 
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }))
+  const errEmail = erreurEmail(f.email_contact)
+  const errTel = erreurTelephone(f.phone)
 
   const m = useMutation({
     mutationFn: async () => (await api.patch(`/super-admin/agencies/${agency!.id}`, {
@@ -148,14 +151,14 @@ export function EditAgencyModal({ agency, onClose }: { agency: Agency | null; on
   return (
     <Modal open={!!agency} onClose={onClose} title={agency ? `Modifier ${agency.name}` : 'Modifier'} widthClass="max-w-lg">
       {agency && (
-        <form noValidate onSubmit={(e) => { e.preventDefault(); setTente(true); if (f.name.trim()) m.mutate() }}>
+        <form noValidate onSubmit={(e) => { e.preventDefault(); setTente(true); if (f.name.trim() && !errEmail && !errTel) m.mutate() }}>
           <div className="space-y-5">
             <GrilleChamps cols={3}>
               <Champ className="sm:col-span-2" label="Nom de l'agence" requis Icone={Building2} maxLength={255} value={f.name} onChange={set('name')}
                 erreur={tente && !f.name.trim() && "Indiquez le nom de l'agence."} />
               <Champ label="Préfixe" Icone={Hash} disabled value={agency.ref_prefix ?? ''} onChange={() => undefined} aide="Ne se modifie pas." />
-              <Champ label="Email de contact" type="email" Icone={Mail} value={f.email_contact} onChange={set('email_contact')} />
-              <Champ label="Téléphone" type="tel" Icone={Phone} inputMode="tel" value={f.phone} onChange={set('phone')} />
+              <Champ label="Email de contact" type="email" Icone={Mail} value={f.email_contact} onChange={set('email_contact')} erreur={tente && errEmail} />
+              <Champ label="Téléphone" type="tel" Icone={Phone} inputMode="tel" value={f.phone} onChange={set('phone')} erreur={tente && errTel} />
               <Champ label="Adresse" Icone={MapPin} value={f.address} onChange={set('address')} />
             </GrilleChamps>
 

@@ -19,6 +19,7 @@ import {
   type DemandeVisa, type Demandeur, type DocType,
 } from './visaShared'
 import { toastErreur, toastTropLourd } from '../../lib/erreurs'
+import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
 function age(iso?: string | null): number | null {
   if (!iso) return null
@@ -110,6 +111,9 @@ function DemandeurForm({ demandeId, d, onDone }: { demandeId: number; d: Demande
     situation_familiale: d.situation_familiale ?? '', passeport_delivrance: day10(d.passeport_delivrance),
     passeport_lieu: d.passeport_lieu ?? '', adresse: d.adresse ?? '', notes: d.notes ?? '',
   }))
+  const [essai, setEssai] = useState(false)
+  const errEmail = erreurEmail(v.email)
+  const errTel = erreurTelephone(v.telephone)
   const [plus, setPlus] = useState(() => FIELDS_PLUS.some((k) => !!(d as Record<string, unknown>)[k]))
   const set = (k: string) => (val: string) =>
     setV((s) => ({ ...s, [k]: k === 'passeport_numero' ? val.toUpperCase() : val }))
@@ -131,7 +135,7 @@ function DemandeurForm({ demandeId, d, onDone }: { demandeId: number; d: Demande
   })
 
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); if (v.nom.trim()) m.mutate() }}>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); setEssai(true); if (v.nom.trim() && !errEmail && !errTel) m.mutate() }}>
       <div className="space-y-4">
         <GrilleChamps>
           <Champ label="Prénom" value={v.prenom} onChange={set('prenom')} />
@@ -140,8 +144,8 @@ function DemandeurForm({ demandeId, d, onDone }: { demandeId: number; d: Demande
           <Champ label="Expire le" type="date" value={v.passeport_expiration} onChange={set('passeport_expiration')} />
           <Champ label="Date de naissance" type="date" value={v.date_naissance} onChange={set('date_naissance')} />
           <Champ label="Nationalité" Icone={Globe} value={v.nationalite} onChange={set('nationalite')} />
-          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" value={v.telephone} onChange={set('telephone')} />
-          <Champ label="Email" Icone={Mail} type="email" value={v.email} onChange={set('email')} />
+          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" value={v.telephone} onChange={set('telephone')} erreur={essai && errTel} />
+          <Champ label="Email" Icone={Mail} type="email" value={v.email} onChange={set('email')} erreur={essai && errEmail} />
         </GrilleChamps>
 
         <Depliant label={plus ? 'Moins de détails' : 'Plus de détails (profession, adresse, délivrance du passeport…)'} ouvert={plus} onBasculer={() => setPlus((p) => !p)}>

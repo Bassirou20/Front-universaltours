@@ -23,6 +23,7 @@ import { LigneCreateur, type Createur } from '../../ui/Createur'
 import { ImportFournisseurs } from './ImportFournisseurs'
 import { LISTE_TYPES_FOURNISSEUR, TYPES_FOURNISSEUR, typeFournisseurDe, type TypeFournisseur } from './typesFournisseur'
 import { toastErreur } from '../../lib/erreurs'
+import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
 const PER_PAGE = 20
 type Fournisseur = {
@@ -42,7 +43,8 @@ function FournisseurForm({ f, onDone, onCancel }: { f: Fournisseur | null; onDon
   const [description, setDescription] = useState(f?.description ?? '')
   const [essai, setEssai] = useState(false)
   const [erreur, setErreur] = useState('')
-  const emailInvalide = !!email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())
+  const errEmail = erreurEmail(email)
+  const errTel = erreurTelephone(telephone)
   const m = useMutation({
     mutationFn: async () => {
       const corps = { nom: nom.trim(), type: type || null, email: email.trim() || null, telephone: telephone.trim() || null, site_web: site.trim() || null, description: description.trim() || null }
@@ -52,7 +54,7 @@ function FournisseurForm({ f, onDone, onCancel }: { f: Fournisseur | null; onDon
     onError: (x) => setErreur(errorMessage(x, "Le fournisseur n'a pas pu être enregistré.")),
   })
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); setEssai(true); if (!nom.trim() || !type || emailInvalide || m.isPending) return; setErreur(''); m.mutate() }}>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); setEssai(true); if (!nom.trim() || !type || errEmail || errTel || m.isPending) return; setErreur(''); m.mutate() }}>
       <div className="space-y-4">
         <Champ label="Nom" requis Icone={Truck} autoFocus maxLength={255} placeholder="ex : Air Sénégal, Hôtel Terrou-Bi" value={nom} onChange={setNom}
           erreur={essai && !nom.trim() && 'Le nom est requis.'} />
@@ -64,9 +66,9 @@ function FournisseurForm({ f, onDone, onCancel }: { f: Fournisseur | null; onDon
           erreur={essai && !type && 'Choisissez le type du fournisseur.'}
           aide="Il sera proposé dans les ventes de ce type : un fournisseur de billets pour les billets, un assureur pour les assurances." />
         <GrilleChamps>
-          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" maxLength={30} placeholder="77 000 00 00" value={telephone} onChange={setTelephone} />
+          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" maxLength={30} placeholder="77 000 00 00" value={telephone} onChange={setTelephone} erreur={essai && errTel} />
           <Champ label="Email" Icone={Mail} type="email" maxLength={255} placeholder="Facultatif" value={email} onChange={setEmail}
-            erreur={essai && emailInvalide && "Cet email n'est pas valide."} />
+            erreur={essai && errEmail} />
           <Champ className="sm:col-span-2" label="Site web" Icone={Globe} maxLength={255} placeholder="Facultatif" value={site} onChange={setSite} />
           <Champ className="sm:col-span-2" label="Note" Icone={StickyNote} lignes={2} placeholder="Ville, interlocuteur, conditions, délais de paiement…" value={description} onChange={setDescription} />
         </GrilleChamps>

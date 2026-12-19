@@ -6,6 +6,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import TextField from '@mui/material/TextField'
 import { AlertTriangle, Phone } from '../../ui/icons'
 import { api } from '../../lib/axios'
+import { telephoneValide } from '../../lib/saisie'
 import { useDebouncedValue } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { errorMessage } from '../visas/visaShared'
@@ -75,7 +76,7 @@ export function TelephoneManquant({ clientId, onAjoute }: { clientId: number; on
   const [tel, setTel] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
-  const valable = tel.replace(/\D/g, '').length >= 7
+  const valable = telephoneValide(tel)
   const ajouter = async () => {
     if (!valable || envoi) return
     setEnvoi(true); setErreur('')

@@ -12,6 +12,7 @@ import { Champ, ChampListe, Depliant, GrilleChamps, GroupeChamps, PiedFormulaire
 import { PLANS } from './saShared'
 import type { Secret } from './AgencyModals'
 import { toastErreur } from '../../lib/erreurs'
+import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
 type Props = {
   open: boolean
@@ -32,8 +33,6 @@ function prefixeDe(nom: string): string {
   const initiales = mots.map((m) => m[0]).join('')
   return (initiales.length >= 3 ? initiales : (mots[0] + (mots[1] ?? '') + 'XXX')).slice(0, 3)
 }
-
-const emailOk = (v: string) => /^\S+@\S+\.\S+$/.test(v.trim())
 
 export function CreateAgencyModal({ open, onClose, onCreated }: Props) {
   const toast = useToast()
@@ -56,8 +55,12 @@ export function CreateAgencyModal({ open, onClose, onCreated }: Props) {
   if (f.ref_prefix.length !== 3) erreurs.ref_prefix = 'Trois lettres.'
   if (!f.owner_prenom.trim()) erreurs.owner_prenom = 'Indiquez le prénom.'
   if (!f.owner_nom.trim()) erreurs.owner_nom = 'Indiquez le nom.'
-  if (!emailOk(f.owner_email)) erreurs.owner_email = f.owner_email.trim() ? "Cet email n'est pas valide." : "Indiquez l'email de connexion."
-  if (f.email_contact.trim() && !emailOk(f.email_contact)) erreurs.email_contact = "Cet email n'est pas valide."
+  const errConnexion = erreurEmail(f.owner_email, "Indiquez l'adresse e-mail de connexion.")
+  const errContact = erreurEmail(f.email_contact)
+  const errTel = erreurTelephone(f.phone)
+  if (errConnexion) erreurs.owner_email = errConnexion
+  if (errContact) erreurs.email_contact = errContact
+  if (errTel) erreurs.phone = errTel
   const montre = (k: keyof typeof VIDE) => (tente ? erreurs[k] : undefined)
 
   const m = useMutation({
@@ -115,7 +118,7 @@ export function CreateAgencyModal({ open, onClose, onCreated }: Props) {
           <Depliant label="Coordonnées de l'agence (facultatif)" ouvert={plus} onBasculer={() => setPlus((v) => !v)}>
             <GrilleChamps>
               <Champ label="Email de contact" type="email" Icone={Mail} value={f.email_contact} onChange={set('email_contact')} erreur={montre('email_contact')} />
-              <Champ label="Téléphone" type="tel" Icone={Phone} inputMode="tel" placeholder="+221 77 …" value={f.phone} onChange={set('phone')} />
+              <Champ label="Téléphone" type="tel" Icone={Phone} inputMode="tel" placeholder="+221 77 …" value={f.phone} onChange={set('phone')} erreur={montre('phone')} />
               <Champ className="sm:col-span-2" label="Adresse" Icone={MapPin} value={f.address} onChange={set('address')} />
             </GrilleChamps>
           </Depliant>

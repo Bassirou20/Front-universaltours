@@ -13,6 +13,7 @@ import { Search, UserPlus, X, Phone } from '../../ui/icons'
 import { Champ, GrilleChamps } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { cx, normalizeList, useDebouncedValue } from '../../lib/helpers'
+import { erreurTelephone } from '../../lib/saisie'
 import { fullName } from './visaShared'
 import { AlerteSemblables, TelephoneManquant, useSemblables } from '../clients/clientShared'
 
@@ -79,6 +80,7 @@ export function ClientPicker({ value, newClient, onSelect, onNewClient, error, a
   // À l'ouverture de la création : curseur sur le premier champ encore vide
   const refs = { prenom: useRef<HTMLInputElement>(null), nom: useRef<HTMLInputElement>(null), telephone: useRef<HTMLInputElement>(null) }
   const creating = !!newClient
+  const [telQuitte, setTelQuitte] = useState(false)
   useEffect(() => {
     if (!creating || !newClient) return
     const target = !newClient.nom ? (newClient.prenom ? refs.nom : refs.prenom) : !newClient.telephone ? refs.telephone : refs.prenom
@@ -120,7 +122,8 @@ export function ClientPicker({ value, newClient, onSelect, onNewClient, error, a
         <GrilleChamps cols={3}>
           <Champ label="Prénom" inputRef={refs.prenom} value={newClient.prenom} onChange={set('prenom')} />
           <Champ label="Nom" requis inputRef={refs.nom} value={newClient.nom} onChange={set('nom')} erreur={error} />
-          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" inputRef={refs.telephone} placeholder="77 000 00 00" value={newClient.telephone} onChange={set('telephone')} />
+          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" inputRef={refs.telephone} placeholder="77 000 00 00" value={newClient.telephone}
+            onChange={(v) => { setTelQuitte(false); set('telephone')(v) }} onBlur={() => setTelQuitte(true)} erreur={telQuitte && erreurTelephone(newClient.telephone)} />
         </GrilleChamps>
         {semblables.length > 0 ? (
           <div className="mt-3"><AlerteSemblables liste={semblables} action="Utiliser ce client" onChoisir={(s) => { onNewClient(null); onSelect({ id: s.id, label: s.nom, telephone: s.telephone }) }} /></div>

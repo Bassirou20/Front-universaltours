@@ -11,6 +11,7 @@ import { useToast } from './Toasts'
 import { api } from '../lib/axios'
 import { openWhatsApp, normalizePhone, sujets, templates, type WhatsAppContext } from '../lib/whatsapp'
 import { phraseErreur } from '../lib/erreurs'
+import { ERREUR_EMAIL, emailValide } from '../lib/saisie'
 
 export type Template = 'reservationConfirmed' | 'invoiceReminder' | 'factureEnvoi' | 'paymentReceived' | 'devis' | 'departProche' | 'echeance' | 'passeport' | 'relanceAnnee' | 'relanceCotation' | 'proposition' | 'carnet' | 'custom'
 
@@ -35,7 +36,6 @@ const TEMPLATE_OPTIONS: Array<{ key: Template; label: string; hint: string; Icon
   { key: 'custom',               label: 'Message libre',               hint: 'Écrivez votre propre message', Icon: PenLine },
 ]
 
-const emailValide = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.trim())
 const cle = (p: PieceJointe) => `${p.type}-${p.id}`
 
 export default function WhatsAppSendModal({
@@ -172,7 +172,7 @@ export default function WhatsAppSendModal({
           {canal === 'email' && (
             <>
               <Champ label="Adresse e-mail du client" Icone={Mail} type="email" requis value={email} onChange={setEmail} placeholder="client@exemple.com"
-                erreur={email.trim() && !emailOK ? "Cette adresse n'est pas valide." : undefined}
+                erreur={email.trim() && !emailOK ? ERREUR_EMAIL : undefined}
                 aide={fiche.isLoading ? 'Recherche de l’adresse sur la fiche…' : !emailFiche ? 'Aucune adresse sur la fiche de ce client.' : undefined} />
               {nouvelleAdresse && emailOK && (
                 <CaseACocher label={emailFiche ? 'Remplacer l’adresse de la fiche par celle-ci' : 'Enregistrer cette adresse sur la fiche du client'}

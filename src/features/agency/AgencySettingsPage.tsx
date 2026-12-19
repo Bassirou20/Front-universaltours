@@ -31,6 +31,7 @@ import { TacheReglagesSection, type TacheReglages } from '../taches/TacheReglage
 import { VoyageReglagesSection, type VoyageReglages } from '../voyages/VoyageReglagesSection'
 import { CachetSection } from './CachetSection'
 import { toastErreur, toastTropLourd } from '../../lib/erreurs'
+import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
 type Agency = {
   id: number; name: string; slug: string; ref_prefix: string
@@ -144,11 +145,14 @@ export default function AgencySettingsPage() {
   const couleur = form.primary_color
   const contraste = contrasteBlanc(couleur)
   const couleurValide = contraste !== null
+  const errTel = erreurTelephone(String(form.phone ?? ''))
+  const errEmail = erreurEmail(String(form.email_contact ?? ''))
+  const contactValide = !errTel && !errEmail
   const tauxValide = !form.tva_active || (form.tva_taux > 0 && form.tva_taux <= 50)
   const [etat, teinteEtat] = ETATS[agency.status] ?? [agency.status, ETATS.canceled[1]]
 
   return (
-    <form className="space-y-4 pb-2" onSubmit={(e) => { e.preventDefault(); if (modifie && couleurValide && tauxValide) mEnregistrer.mutate(form) }}>
+    <form className="space-y-4 pb-2" onSubmit={(e) => { e.preventDefault(); if (modifie && couleurValide && tauxValide && contactValide) mEnregistrer.mutate(form) }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span className="w-9 h-9 rounded-xl bg-[#052468]/10 text-[var(--ut-navy)] dark:bg-[#7D9CF7]/15 dark:text-[var(--ut-bleu)] flex items-center justify-center"><Settings size={18} /></span>
@@ -220,8 +224,8 @@ export default function AgencySettingsPage() {
 
       <Bloc titre="Coordonnées" Icone={Phone} aide="Affichées sur vos documents et dans les messages envoyés aux clients.">
         <GrilleChamps>
-          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" maxLength={50} {...texte('phone')} />
-          <Champ label="Email de contact" Icone={Mail} type="email" maxLength={255} {...texte('email_contact')} />
+          <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" maxLength={50} {...texte('phone')} erreur={errTel} />
+          <Champ label="Email de contact" Icone={Mail} type="email" maxLength={255} {...texte('email_contact')} erreur={errEmail} />
           <Champ className="sm:col-span-2" label="Adresse" Icone={MapPin} lignes={2} maxLength={1000} placeholder="Rue, ville, pays" {...texte('address')} />
         </GrilleChamps>
       </Bloc>
@@ -271,7 +275,7 @@ export default function AgencySettingsPage() {
           <p className="flex items-center gap-2 text-sm font-medium text-gray-800 dark:text-gray-100"><Info size={18} className="text-[var(--ut-orange-texte)] dark:text-[#fdba74]" /> Modifications non enregistrées</p>
           <div className="flex gap-2">
             <Button variant="outlined" onClick={() => setForm(initial)} disabled={mEnregistrer.isPending} tabIndex={modifie ? 0 : -1} sx={{ minHeight: 40 }}>Annuler</Button>
-            <Button type="submit" variant="contained" disabled={mEnregistrer.isPending || !couleurValide || !tauxValide} tabIndex={modifie ? 0 : -1} sx={{ minHeight: 40, px: 2.5 }}
+            <Button type="submit" variant="contained" disabled={mEnregistrer.isPending || !couleurValide || !tauxValide || !contactValide} tabIndex={modifie ? 0 : -1} sx={{ minHeight: 40, px: 2.5 }}
               startIcon={mEnregistrer.isPending ? <CircularProgress size={16} color="inherit" /> : <Save size={18} />}>Enregistrer</Button>
           </div>
         </div>

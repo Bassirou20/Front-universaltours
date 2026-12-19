@@ -11,6 +11,7 @@ import { Champ, PiedFormulaire } from '../../ui/Champs'
 import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 import { FORMULES, nomFormule, prixFormule, type Formule } from '../../lib/formules'
 import { toastErreur } from '../../lib/erreurs'
+import { erreurTelephone } from '../../lib/saisie'
 
 /**
  * Page Abonnement / Tarifs (côté agence cliente).
@@ -251,9 +252,11 @@ function DevisEntrepriseModal({ open, onClose, agence, formuleActuelle }: {
   const toast = useToast()
   const [telephone, setTelephone] = useState('')
   const [message, setMessage] = useState('')
+  const [essai, setEssai] = useState(false)
+  const errTel = erreurTelephone(telephone)
 
   useEffect(() => {
-    if (open) { setTelephone(''); setMessage('') }
+    if (open) { setTelephone(''); setMessage(''); setEssai(false) }
   }, [open])
 
   const envoi = useMutation({
@@ -270,14 +273,14 @@ function DevisEntrepriseModal({ open, onClose, agence, formuleActuelle }: {
 
   return (
     <Modal open={open} onClose={onClose} title="Demander un devis Entreprise" widthClass="max-w-md">
-      <form noValidate onSubmit={(e) => { e.preventDefault(); envoi.mutate() }}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); setEssai(true); if (!errTel && !envoi.isPending) envoi.mutate() }}>
         <div className="space-y-4">
           <p className="text-sm text-gray-600 dark:text-gray-300">
             Votre demande arrive directement à l'équipe Hironda, avec le nom de votre agence
             {agence ? <> (<strong className="text-gray-900 dark:text-gray-100">{agence}</strong>)</> : null} et votre formule actuelle ({formuleActuelle}).
           </p>
           <Champ label="Téléphone pour vous rappeler" Icone={Phone} type="tel" inputMode="tel" autoComplete="tel" maxLength={50}
-            placeholder="+221 77 000 00 00" value={telephone} onChange={setTelephone} aide="Facultatif." />
+            placeholder="+221 77 000 00 00" value={telephone} onChange={setTelephone} erreur={essai && errTel} aide="Facultatif." />
           <Champ label="Votre besoin" Icone={StickyNote} lignes={3} maxLength={1000}
             placeholder="Nombre d'agences ou d'utilisateurs, intégrations, formation…" value={message} onChange={setMessage} aide="Facultatif." />
           <p className="text-xs text-gray-500 dark:text-gray-400">

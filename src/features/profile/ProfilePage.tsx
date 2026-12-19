@@ -21,6 +21,7 @@ import SessionsList from './SessionsList'
 import DoubleVerification from './DoubleVerification'
 import { PhotoProfil } from './PhotoProfil'
 import { toastErreur } from '../../lib/erreurs'
+import { ERREUR_TELEPHONE, erreurEmail, numeroWhatsAppValide } from '../../lib/saisie'
 
 const ROLES: Record<string, string> = { super_admin: 'Support Hironda', owner: 'Propriétaire', admin: 'Responsable', agent: 'Agent', employee: 'Agent' }
 
@@ -51,11 +52,12 @@ export default function ProfilePage() {
   const [profil, setProfil] = useState(depart)
   useEffect(() => { setProfil({ prenom: user?.prenom ?? '', nom: user?.nom ?? '', email: user?.email ?? '', telephone: user?.telephone ?? '' }) }, [user?.id, user?.prenom, user?.nom, user?.email, user?.telephone])
   const modifie = JSON.stringify(profil) !== JSON.stringify(depart)
-  const emailValide = /^\S+@\S+\.\S+$/.test(profil.email.trim())
+  const errEmail = erreurEmail(profil.email, "Indiquez votre adresse e-mail : elle sert à vous connecter.")
+  const errTel = profil.telephone.trim() && !numeroWhatsAppValide(profil.telephone) ? ERREUR_TELEPHONE : ''
   // Changer d'adresse, c'est changer la clé du compte : le mot de passe est demandé
   const emailChange = profil.email.trim().toLowerCase() !== depart.email.toLowerCase()
   const [mdpEmail, setMdpEmail] = useState('')
-  const profilPret = modifie && emailValide && (!emailChange || !!mdpEmail)
+  const profilPret = modifie && !errEmail && !errTel && (!emailChange || !!mdpEmail)
 
   const mProfil = useMutation({
     mutationFn: () => api.put('/profile', { prenom: profil.prenom.trim() || null, nom: profil.nom.trim() || null, email: profil.email.trim(), telephone: profil.telephone.trim() || null, ...(emailChange ? { current_password: mdpEmail } : {}) }),
@@ -117,13 +119,13 @@ export default function ProfilePage() {
                 <Champ label="Nom" autoComplete="family-name" maxLength={150} value={profil.nom} onChange={(v) => setProfil({ ...profil, nom: v })} />
               </GrilleChamps>
               <Champ label="Email de connexion" requis type="email" Icone={Mail} autoComplete="email" value={profil.email} onChange={(v) => setProfil({ ...profil, email: v })}
-                erreur={!emailValide && "Cet email n'est pas valide."} aide="Sert à vous connecter et à recevoir les notifications." />
-              {emailChange && emailValide && (
+                erreur={errEmail} aide="Sert à vous connecter et à recevoir les notifications." />
+              {emailChange && !errEmail && (
                 <MotDePasse label="Mot de passe actuel" value={mdpEmail} onChange={setMdpEmail} visible={false} autoComplete="current-password"
                   aide="Demandé pour changer d'adresse. Un lien de confirmation partira à la nouvelle." />
               )}
               <Champ label="Numéro WhatsApp" type="tel" Icone={Smartphone} inputMode="tel" autoComplete="tel" maxLength={30} placeholder="77 123 45 67"
-                value={profil.telephone} onChange={(v) => setProfil({ ...profil, telephone: v })} aide="Facultatif. Proposé aux clients dans vos annonces de voyages." />
+                value={profil.telephone} onChange={(v) => setProfil({ ...profil, telephone: v })} erreur={errTel} aide="Facultatif. Proposé aux clients dans vos annonces de voyages." />
             </div>
             <PiedFormulaire onAnnuler={modifie ? () => { setProfil(depart); setMdpEmail('') } : undefined} enCours={mProfil.isPending} IconeAction={Check} desactive={!profilPret}
               gauche={modifie && <span className="text-[13px] font-medium text-[var(--ut-orange-texte)] dark:text-[#fdba74]">Modifications non enregistrées</span>} />

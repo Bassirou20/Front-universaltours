@@ -25,6 +25,7 @@ import { jour } from '../factures/factureShared'
 import { initiales } from '../clients/clientShared'
 import { LogoExcel } from '../../ui/Logos'
 import { toastErreur } from '../../lib/erreurs'
+import { ERREUR_TELEPHONE, erreurEmail, numeroWhatsAppValide } from '../../lib/saisie'
 
 const PER_PAGE = 20
 type Membre = {
@@ -89,8 +90,9 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
   const [erreur, setErreur] = useState('')
   const e: Record<string, string> = {}
   if (!nom.trim()) e.nom = 'Le nom est requis.'
-  if (!/^\S+@\S+\.\S+$/.test(email.trim())) e.email = 'Un email valide est requis : il sert à se connecter.'
-  if (telephone.trim() && !/^\+?[\d\s().-]{8,29}$/.test(telephone.trim())) e.telephone = "Ce numéro n'est pas valide."
+  const errEmail = erreurEmail(email, "Indiquez l'adresse e-mail : elle sert à se connecter.")
+  if (errEmail) e.email = errEmail
+  if (telephone.trim() && !numeroWhatsAppValide(telephone)) e.telephone = ERREUR_TELEPHONE
   if (choisir && !motDePasseValide(motDePasse)) e.mdp = REGLE_MOT_DE_PASSE
 
   const mut = useMutation({

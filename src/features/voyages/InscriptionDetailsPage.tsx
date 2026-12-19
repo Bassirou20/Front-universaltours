@@ -12,6 +12,7 @@ import {
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money, normalizeList } from '../../lib/helpers'
+import { erreurTelephone } from '../../lib/saisie'
 import { openWhatsApp } from '../../lib/whatsapp'
 import { PaiementForm } from './PaiementForm'
 import { CarnetSection } from './CarnetVoyage'
@@ -91,10 +92,13 @@ function VoyageursForm({ i, max, completer, faire, pending, onCancel }: { i: Ins
     return completer ? [...saisis, ...Array.from({ length: Math.min(10, Math.max(0, max - saisis.length)) }, () => ({ ...VIDE }))] : saisis
   })
   const [erreur, setErreur] = useState('')
+  const [essai, setEssai] = useState(false)
   const maj = (k: number, p: Partial<Voyageur>) => setVs(vs.map((v, n) => (n === k ? { ...v, ...p } : v)))
   return (
     <form noValidate onSubmit={async (e) => {
       e.preventDefault()
+      setEssai(true)
+      if (vs.some((v) => v.nom.trim() && erreurTelephone(v.telephone ?? ''))) return
       const body = vs.filter((v) => v.nom.trim()).map((v) => ({ ...v, date_naissance: jour(v.date_naissance) || null, passeport_expiration: jour(v.passeport_expiration) || null }))
       const err = await faire({ voyageurs: body })
       if (err) setErreur(errorMessage(err, "Les voyageurs n'ont pas pu être enregistrés."))
@@ -110,7 +114,7 @@ function VoyageursForm({ i, max, completer, faire, pending, onCancel }: { i: Ins
             <GrilleChamps cols={3}>
               <Champ label="Prénom" Icone={User} maxLength={100} value={v.prenom ?? ''} onChange={(x) => maj(k, { prenom: x })} />
               <Champ label="Nom" requis maxLength={100} value={v.nom} onChange={(x) => maj(k, { nom: x })} />
-              <Champ label="Téléphone" Icone={Phone} type="tel" maxLength={40} value={v.telephone ?? ''} onChange={(x) => maj(k, { telephone: x })} />
+              <Champ label="Téléphone" Icone={Phone} type="tel" maxLength={40} value={v.telephone ?? ''} onChange={(x) => maj(k, { telephone: x })} erreur={essai && !!v.nom.trim() && erreurTelephone(v.telephone ?? '')} />
               <Champ label="Né(e) le" type="date" value={jour(v.date_naissance)} onChange={(x) => maj(k, { date_naissance: x })} />
               <Champ label="Nationalité" Icone={Globe2} maxLength={60} value={v.nationalite ?? ''} onChange={(x) => maj(k, { nationalite: x })} />
               <Champ label="Passeport" Icone={BookUser} maxLength={40} value={v.passeport_numero ?? ''} onChange={(x) => maj(k, { passeport_numero: x })} />
