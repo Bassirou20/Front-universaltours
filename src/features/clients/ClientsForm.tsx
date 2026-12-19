@@ -65,7 +65,7 @@ export function ClientsForm({ defaultValues: dv, onSubmit, onCancel, onOuvrir, s
                 <Champ label="N° de passeport" Icone={BookUser} maxLength={40} autoComplete="off" value={v.passeport_numero} onChange={set('passeport_numero')} />
                 <Champ label="Expire le" type="date" value={v.passeport_expiration} onChange={set('passeport_expiration')} />
               </GrilleChamps>
-              <p className="mt-2 text-[0.8rem] text-gray-500 dark:text-gray-400">Saisis une fois : proposés ensuite dans ses voyages et ses visas.</p>
+              <p className="mt-2 text-[13px] text-gray-500 dark:text-gray-400">Saisis une fois : proposés ensuite dans ses voyages et ses visas.</p>
             </div>
             <GrilleChamps>
               <ChampListe label="Pays" Icone={Globe} vide="Non précisé" options={pays} value={v.pays} onChange={set('pays')} />

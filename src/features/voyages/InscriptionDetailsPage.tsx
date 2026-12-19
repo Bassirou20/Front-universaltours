@@ -1,19 +1,20 @@
 // src/features/voyages/InscriptionDetailsPage.tsx — une inscription : personnes, voyageurs, argent
 import React, { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import {
-  Ban, BookUser, CalendarDays, Check, ChevronLeft, FileDown, MessageCircle, Pencil, Phone, Plus, Repeat, StickyNote, Trash2, User, Users, Wallet,
+  Ban, BookUser, CalendarDays, Check, ChevronLeft, FileDown, Globe2, ListChecks, MessageCircle, Pencil, Phone, Plus, Repeat, StickyNote, Trash2, User, Users, Wallet,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money, normalizeList } from '../../lib/helpers'
 import { openWhatsApp } from '../../lib/whatsapp'
 import { PaiementForm } from './PaiementForm'
+import { CarnetSection } from './CarnetVoyage'
 import { ActionsMenu } from '../../ui/ActionsMenu'
 import { LoadError } from '../../ui/LoadError'
 import { Modal } from '../../ui/Modal'
@@ -21,6 +22,7 @@ import { useToast } from '../../ui/Toasts'
 import { Champ, ChampListe, ChampMontant, ChoixRadio, ErreurFormulaire, GrilleChamps, GroupeChamps, PiedFormulaire } from '../../ui/Champs'
 import { EnteteFiche, LigneInfo, LignesInfos, menuFiche, SectionFiche } from '../../ui/Fiche'
 import { errorMessage } from '../visas/visaShared'
+import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
 import { initiales } from '../clients/clientShared'
 import { DossierBloc } from '../dossiers/dossierShared'
 import { carte, dateFr, DepartBadge, delai, InscriptionBadge, messageClient, modeLabel, MODES_SANS_AVOIR, ouvrirPdf, pluriel, Quantite, useRafraichir, useRetour, vk, type Depart, type DepartDetail, type Inscription, type Voyageur } from './voyageShared'
@@ -53,7 +55,7 @@ function PersonnesForm({ i, faire, pending, onCancel }: { i: Inscription; faire:
   }
   const rang = (cle: string, libelle: string, sous: string, n: number, set: (v: number) => void) => (
     <li key={cle} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-      <span className="min-w-0 text-sm font-medium text-gray-900 dark:text-gray-100">{libelle}<span className="block text-[0.8rem] font-normal text-gray-500 dark:text-gray-400">{sous}</span></span>
+      <span className="min-w-0 text-sm font-medium text-gray-900 dark:text-gray-100">{libelle}<span className="block text-[13px] font-normal text-gray-500 dark:text-gray-400">{sous}</span></span>
       <Quantite label={libelle} value={n} onChange={(v) => { set(v); setTrop(null); setErreur('') }} />
     </li>
   )
@@ -78,33 +80,41 @@ function PersonnesForm({ i, faire, pending, onCancel }: { i: Inscription; faire:
 }
 
 /* ── Voyageurs ───────────────────────────────────────────────────────────── */
-const VIDE: Voyageur = { nom: '', prenom: '', telephone: '', date_naissance: '', passeport_numero: '', remarques: '' }
-function VoyageursForm({ i, max, faire, pending, onCancel }: { i: Inscription; max: number; faire: (body: Record<string, unknown>) => Promise<any>; pending: boolean; onCancel: () => void }) {
-  const [vs, setVs] = useState<Voyageur[]>(i.voyageurs.length ? i.voyageurs.map((v) => ({ ...VIDE, ...v })) : [{ ...VIDE, nom: i.client?.nom ?? '', prenom: i.client?.prenom ?? '', telephone: i.client?.telephone ?? '', date_naissance: i.client?.date_naissance ?? null, passeport_numero: i.client?.passeport_numero ?? null }])
+const VIDE: Voyageur = { nom: '', prenom: '', telephone: '', date_naissance: '', passeport_numero: '', passeport_expiration: '', nationalite: '', remarques: '' }
+/** Date de l'API (« 2030-01-15T00:00:00Z ») pour un champ date. */
+const jour = (v?: string | null) => String(v ?? '').slice(0, 10)
+/** `completer` : une ligne vide par nom qui manque, pour ne pas les ajouter une à une. */
+function VoyageursForm({ i, max, completer, faire, pending, onCancel }: { i: Inscription; max: number; completer?: boolean; faire: (body: Record<string, unknown>) => Promise<any>; pending: boolean; onCancel: () => void }) {
+  const [vs, setVs] = useState<Voyageur[]>(() => {
+    const saisis = i.voyageurs.length ? i.voyageurs.map((v) => ({ ...VIDE, ...v })) : [{ ...VIDE, nom: i.client?.nom ?? '', prenom: i.client?.prenom ?? '', telephone: i.client?.telephone ?? '', date_naissance: i.client?.date_naissance ?? null, passeport_numero: i.client?.passeport_numero ?? null, passeport_expiration: i.client?.passeport_expiration ?? null }]
+    return completer ? [...saisis, ...Array.from({ length: Math.min(10, Math.max(0, max - saisis.length)) }, () => ({ ...VIDE }))] : saisis
+  })
   const [erreur, setErreur] = useState('')
   const maj = (k: number, p: Partial<Voyageur>) => setVs(vs.map((v, n) => (n === k ? { ...v, ...p } : v)))
   return (
     <form noValidate onSubmit={async (e) => {
       e.preventDefault()
-      const body = vs.filter((v) => v.nom.trim()).map((v) => ({ ...v, date_naissance: v.date_naissance ? String(v.date_naissance).slice(0, 10) : null }))
+      const body = vs.filter((v) => v.nom.trim()).map((v) => ({ ...v, date_naissance: jour(v.date_naissance) || null, passeport_expiration: jour(v.passeport_expiration) || null }))
       const err = await faire({ voyageurs: body })
       if (err) setErreur(errorMessage(err, "Les voyageurs n'ont pas pu être enregistrés."))
     }}>
       <div className="space-y-4">
-        <p className="text-sm text-gray-500 dark:text-gray-400">Les noms apparaissent sur la liste du guide et sur la facture. Un voyageur sans nom n'est pas gardé.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Les noms apparaissent sur les listes du départ, les bons d'échange, le carnet de voyage et la facture. Un voyageur sans nom n'est pas gardé.</p>
         {vs.map((v, k) => (
           <div key={k} role="group" aria-labelledby={`voyageur-${k}`} className="rounded-xl border border-[#052468]/[0.1] p-4 dark:border-white/[0.1]">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 id={`voyageur-${k}`} className="text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white">Voyageur {k + 1}</h3>
+              <h3 id={`voyageur-${k}`} className="text-[15px] font-bold text-[var(--ut-navy)] dark:text-white">Voyageur {k + 1}</h3>
               <IconButton size="small" aria-label={`Retirer le voyageur ${k + 1}`} title="Retirer" onClick={() => setVs(vs.filter((_, n) => n !== k))} sx={{ color: 'error.main' }}><Trash2 size={18} /></IconButton>
             </div>
             <GrilleChamps cols={3}>
               <Champ label="Prénom" Icone={User} maxLength={100} value={v.prenom ?? ''} onChange={(x) => maj(k, { prenom: x })} />
               <Champ label="Nom" requis maxLength={100} value={v.nom} onChange={(x) => maj(k, { nom: x })} />
               <Champ label="Téléphone" Icone={Phone} type="tel" maxLength={40} value={v.telephone ?? ''} onChange={(x) => maj(k, { telephone: x })} />
-              <Champ label="Né(e) le" type="date" value={String(v.date_naissance ?? '').slice(0, 10)} onChange={(x) => maj(k, { date_naissance: x })} />
+              <Champ label="Né(e) le" type="date" value={jour(v.date_naissance)} onChange={(x) => maj(k, { date_naissance: x })} />
+              <Champ label="Nationalité" Icone={Globe2} maxLength={60} value={v.nationalite ?? ''} onChange={(x) => maj(k, { nationalite: x })} />
               <Champ label="Passeport" Icone={BookUser} maxLength={40} value={v.passeport_numero ?? ''} onChange={(x) => maj(k, { passeport_numero: x })} />
-              <Champ label="Remarques pour le guide" maxLength={500} placeholder="Allergie, régime…" value={v.remarques ?? ''} onChange={(x) => maj(k, { remarques: x })} />
+              {(i.depart?.voyage?.passeport_requis || v.passeport_numero || v.passeport_expiration) && <Champ label="Passeport valable jusqu'au" type="date" value={jour(v.passeport_expiration)} onChange={(x) => maj(k, { passeport_expiration: x })} />}
+              <Champ className="sm:col-span-2" label="Remarques pour le guide" maxLength={500} placeholder="Allergie, régime…" value={v.remarques ?? ''} onChange={(x) => maj(k, { remarques: x })} />
             </GrilleChamps>
           </div>
         ))}
@@ -184,8 +194,15 @@ export default function InscriptionDetailsPage() {
   const qc = useQueryClient()
   const rafraichir = useRafraichir()
   const retour = useRetour('/inscriptions')
-  const [modale, setModale] = useState<'personnes' | 'voyageurs' | 'report' | 'annuler' | null>(null)
+  const [params, setParams] = useSearchParams()
+  // « Compléter les noms » depuis la page du départ ouvre directement la fenêtre des voyageurs
+  const [modale, setModale] = useState<'personnes' | 'voyageurs' | 'report' | 'annuler' | null>(params.get('ouvrir') === 'voyageurs' ? 'voyageurs' : null)
+  const [completer] = useState(modale === 'voyageurs')
+  useEffect(() => {
+    if (params.has('ouvrir')) setParams((p) => { p.delete('ouvrir'); return p }, { replace: true })
+  }, [params, setParams])
   const [encaisser, setEncaisser] = useState(false)
+  const ajoutTache = useAjoutTache()
   const [notes, setNotes] = useState<string | null>(null)
 
   const q = useQuery({ queryKey: vk.inscription(id!), queryFn: async () => (await api.get(`/inscriptions/${id}`)).data as Inscription, retry: (n, e: any) => e?.response?.status !== 404 && n < 2 })
@@ -241,6 +258,7 @@ export default function InscriptionDetailsPage() {
     if (e) toast.push({ title: errorMessage(e, 'Note non enregistrée.'), tone: 'error' })
     else setNotes(null)
   }
+  const sujetTache = { type: 'inscription' as const, id: i.id, client: i.client_id ? { id: i.client_id, label: nom } : null }
 
   return (
     <div className="space-y-4">
@@ -273,6 +291,7 @@ export default function InscriptionDetailsPage() {
               )}
               {actif && <ActionsMenu buttonClassName={menuFiche} items={[
                 ...(!aTraiter ? [{ label: 'Personnes et remise', icon: <Pencil size={15} />, onClick: () => setModale('personnes') }] : []),
+                { label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir(sujetTache) },
                 { label: 'Reporter', icon: <Repeat size={15} />, onClick: () => setModale('report') },
                 { label: 'Annuler', icon: <Ban size={15} />, tone: 'danger', onClick: () => setModale('annuler') },
               ]} />}
@@ -304,13 +323,15 @@ export default function InscriptionDetailsPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
+          <TachesFiche sujet={sujetTache} />
+          {ajoutTache.fenetre}
           <SectionFiche titre="Départ et prix" Icone={CalendarDays}>
             <div className="space-y-4">
               {i.depart && (
                 <Link to={`/departs/${i.depart.id}`} className="group flex items-start gap-3 rounded-[10px] bg-[#F3F6FB] px-4 py-3 hover:bg-[#EAF0F8] dark:bg-[#151f35] dark:hover:bg-[#1b2742]">
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-gray-900 group-hover:underline dark:text-gray-100">{i.depart.voyage?.nom}</span>
-                    <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">
+                    <span className="block text-[13px] text-gray-500 dark:text-gray-400">
                       {[`${dateFr(i.depart.date_depart)} (${delai(i.depart.date_depart)})`, i.depart.date_retour && `retour le ${dateFr(i.depart.date_retour)}`, i.depart.rendez_vous].filter(Boolean).join(', ')}
                     </span>
                   </span>
@@ -320,7 +341,7 @@ export default function InscriptionDetailsPage() {
               <ul className={liste}>
                 {i.lignes.map((l) => (
                   <li key={l.id} className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm">
-                    <span className="min-w-0 text-gray-900 dark:text-gray-100">{l.libelle}<span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">{l.quantite} à {money(l.prix_unitaire)}</span></span>
+                    <span className="min-w-0 text-gray-900 dark:text-gray-100">{l.libelle}<span className="block text-[13px] text-gray-500 dark:text-gray-400">{l.quantite} à {money(l.prix_unitaire)}</span></span>
                     <span className="shrink-0 tabular-nums">{money(l.quantite * l.prix_unitaire)}</span>
                   </li>
                 ))}
@@ -337,7 +358,7 @@ export default function InscriptionDetailsPage() {
                 {i.voyageurs.map((v) => (
                   <li key={v.id} className="px-4 py-2.5 text-sm">
                     <span className="font-medium text-gray-900 dark:text-gray-100">{[v.prenom, v.nom].filter(Boolean).join(' ')}</span>
-                    <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">{[v.telephone, v.passeport_numero && `passeport ${v.passeport_numero}`, v.remarques].filter(Boolean).join(', ') || 'Aucun détail'}</span>
+                    <span className="block text-[13px] text-gray-500 dark:text-gray-400">{[v.telephone, v.nationalite, v.passeport_numero && `passeport ${v.passeport_numero}${v.passeport_expiration ? ` (jusqu'au ${new Date(`${jour(v.passeport_expiration)}T00:00:00`).toLocaleDateString('fr-FR')})` : ''}`, v.remarques].filter(Boolean).join(', ') || 'Aucun détail'}</span>
                   </li>
                 ))}
               </ul>
@@ -359,6 +380,7 @@ export default function InscriptionDetailsPage() {
           </SectionFiche>
         </div>
 
+        <div className="min-w-0 space-y-4">
         <SectionFiche titre="Paiement" Icone={Wallet}
           actions={i.facture && i.facture.statut !== 'annule' && (
             <Button size="small" startIcon={<FileDown size={16} />} aria-label={`Ouvrir la facture ${i.facture.numero}`}
@@ -378,7 +400,7 @@ export default function InscriptionDetailsPage() {
               </>
             )}
             {i.paiements.length > 0 && (
-              <ul className="divide-y divide-[#052468]/[0.07] text-[0.8rem] dark:divide-white/[0.07]">
+              <ul className="divide-y divide-[#052468]/[0.07] text-[13px] dark:divide-white/[0.07]">
                 {i.paiements.map((p) => {
                   const n = Number(p.montant)
                   return (
@@ -400,10 +422,12 @@ export default function InscriptionDetailsPage() {
             ) : <Button variant="contained" color="primary" fullWidth onClick={() => setEncaisser(true)} startIcon={<Wallet size={18} />} sx={{ minHeight: 44 }}>Encaisser</Button>)}
           </div>
         </SectionFiche>
+        {i.statut === 'inscrit' && i.depart && i.depart.statut !== 'annule' && <CarnetSection i={i} />}
+        </div>
       </div>
 
       <Modal open={modale === 'personnes'} onClose={() => setModale(null)} title="Personnes et remise" widthClass="max-w-lg"><PersonnesForm i={i} faire={modifier} pending={pending} onCancel={() => setModale(null)} /></Modal>
-      <Modal open={modale === 'voyageurs'} onClose={() => setModale(null)} title="Voyageurs" widthClass="max-w-2xl"><VoyageursForm i={i} max={max} faire={modifier} pending={pending} onCancel={() => setModale(null)} /></Modal>
+      <Modal open={modale === 'voyageurs'} onClose={() => setModale(null)} title="Voyageurs" widthClass="max-w-2xl"><VoyageursForm i={i} max={max} completer={completer} faire={modifier} pending={pending} onCancel={() => setModale(null)} /></Modal>
       <Modal open={modale === 'report'} onClose={() => setModale(null)} title="Reporter sur un autre départ" widthClass="max-w-lg"><ReportForm i={i} faire={faire} pending={pending} onCancel={() => setModale(null)} /></Modal>
       <Modal open={modale === 'annuler'} onClose={() => setModale(null)} title="Annuler l'inscription ?" widthClass="max-w-md"><AnnulationForm i={i} faire={faire} pending={pending} onCancel={() => setModale(null)} /></Modal>
     </div>

@@ -1,5 +1,6 @@
 // src/features/cotations/types.ts
 import type { Createur } from '../../ui/Createur'
+import type { TonEtat } from '../../ui/Liste'
 
 /** variable = par personne ; chambre / véhicule = de « capacite » personnes ; fixe = pour le groupe */
 export type LigneType = 'variable' | 'chambre' | 'vehicule' | 'fixe'
@@ -58,6 +59,19 @@ export type CotationParams = {
   formule_choisie?: string | null
 }
 
+/** Page du client (lien secret) : créée au premier envoi. */
+export type LienProposition = { url: string; ouvertures: number; premiere_ouverture: string | null; derniere_ouverture: string | null; expire_le: string }
+/** Ce que le client a répondu sur sa page. */
+export type ReponseClient = {
+  id: number; type: 'accord' | 'question'; nom: string; message: string | null
+  formule: string | null; formule_nom: string | null; montant: number | string | null; created_at: string
+}
+/** Autre version du même devis (autres dates, autre nombre de voyageurs). */
+export type VersionCotation = {
+  id: number; reference: string | null; titre: string; statut: CotationStatut; date_debut: string | null; date_fin: string | null
+  pax_payants: number; enfants: number; prix_total: number
+}
+
 export type Cotation = CotationParams & {
   id?: number
   createur?: Createur | null
@@ -86,6 +100,9 @@ export type Cotation = CotationParams & {
   prix_total?: number
   lignes: CotationLigne[]
   lignes_count?: number
+  lien?: LienProposition | null
+  reponses?: ReponseClient[]
+  versions?: VersionCotation[]
   updated_at?: string
 }
 
@@ -126,9 +143,7 @@ export const STATUT_LABELS: Record<CotationStatut, string> = {
   brouillon: 'Brouillon', envoyee: 'Envoyée', acceptee: 'Acceptée', refusee: 'Refusée', expiree: 'Expirée',
 }
 
-export const STATUT_TONES: Record<CotationStatut, 'gray' | 'blue' | 'green' | 'red' | 'amber'> = {
-  brouillon: 'gray', envoyee: 'blue', acceptee: 'green', refusee: 'red', expiree: 'amber',
-}
+export const TONS_COTATION: Record<CotationStatut, TonEtat> = { brouillon: 'gris', envoyee: 'ciel', acceptee: 'vert', refusee: 'rouge', expiree: 'ambre' }
 
 /** « Pour » d'une ligne : type et, pour les chambres, le nombre de personnes. */
 export const POUR: { value: string; label: string; type: LigneType; capacite?: number }[] = [

@@ -82,6 +82,17 @@ export type WhatsAppContext = {
     libelle?: string | null
     enRetard?: boolean
   }
+  /** Proposition (cotation) : ce que le client peut savoir, jamais les coûts ni le prix par personne. */
+  proposition?: {
+    titre?: string | null
+    /** « du 12 au 15 janvier 2027 (4 jours, 3 nuits) » */
+    quand?: string | null
+    voyageurs?: string | null
+    prix?: { nom: string | null; total: number }[]
+    valable?: string | null
+    /** Page où il lit le programme et répond */
+    lien?: string | null
+  }
 }
 
 /** Assemble un message : retire les lignes absentes et garde un seul blanc entre deux paragraphes. */
@@ -229,6 +240,30 @@ export const templates = {
     ])
   },
 
+  /** Proposition (cotation) : l'essentiel, le lien mène au programme et à la réponse */
+  proposition: (ctx: WhatsAppContext): string => {
+    const ag = ctx.agencyName || 'votre agence'
+    const p = ctx.proposition ?? {}
+    const prix = p.prix ?? []
+    return assembler([
+      `${greet(ctx.client?.prenom)},`,
+      ``,
+      `Voici notre proposition${p.titre ? ` pour « ${p.titre} »` : ''}${p.quand ? `, ${p.quand}` : ''}${p.voyageurs ? `, pour ${p.voyageurs}` : ''}.`,
+      ``,
+      prix.length > 1 ? `*Prix total, selon la formule* :` : prix[0] ? `*Prix total* : ${money(prix[0].total)}` : null,
+      ...(prix.length > 1 ? prix.map((x) => `- ${x.nom} : ${money(x.total)}`) : []),
+      ``,
+      p.lien ? `Le programme détaillé est ici. Vous pouvez y donner votre accord ou poser une question :` : null,
+      p.lien ?? null,
+      ``,
+      p.valable ? `Ce prix est valable jusqu'au ${dateLongue(p.valable)}.` : null,
+      ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
+      ``,
+      `Cordialement,`,
+      `L'équipe ${ag}`,
+    ])
+  },
+
   /** Proposition (cotation) envoyée, restée sans réponse */
   relanceCotation: (ctx: WhatsAppContext): string => {
     const ag = ctx.agencyName || 'votre agence'
@@ -241,6 +276,7 @@ export const templates = {
       `Nous vous avons envoyé${envoi ? ` le ${envoi}` : ''} notre proposition${r.detail ? ` pour « ${r.detail} »` : ''}.`,
       `Avez-vous pu la regarder ? Nous pouvons l'adapter si besoin : dates, hébergement, nombre de voyageurs.`,
       fin ? `Le prix est garanti jusqu'au ${fin}.` : null,
+      ctx.proposition?.lien ? `\nVous pouvez la relire et y répondre ici :\n${ctx.proposition.lien}` : null,
       ``,
       `Répondez simplement à ce message.`,
       ctx.agencyPhone ? `Vous pouvez aussi nous appeler au ${ctx.agencyPhone}.` : null,
@@ -262,6 +298,25 @@ export const templates = {
       `Répondez simplement à ce message.`,
       ctx.agencyPhone ? `Vous pouvez aussi nous appeler au ${ctx.agencyPhone}.` : null,
       ``,
+      `L'équipe ${ag}`,
+    ])
+  },
+
+  /** Carnet de voyage (joint en PDF par e-mail, à joindre soi-même sur WhatsApp) */
+  carnet: (ctx: WhatsAppContext): string => {
+    const ag = ctx.agencyName || 'votre agence'
+    const r = ctx.rappel ?? {}
+    const quand = dateLongue(r.date)
+    return assembler([
+      `${greet(ctx.client?.prenom)},`,
+      ``,
+      `Voici votre carnet de voyage${r.detail ? ` pour « ${r.detail} »` : ''}${quand ? `, départ le ${quand}` : ''}.`,
+      `Vous y trouverez le rendez-vous, le programme, vos réservations avec leurs numéros de confirmation et les contacts utiles.`,
+      `Gardez-le avec vous pendant le voyage.`,
+      ``,
+      ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
+      ``,
+      `Bon voyage,`,
       `L'équipe ${ag}`,
     ])
   },
@@ -328,5 +383,7 @@ export const sujets: Record<string, (ctx: WhatsAppContext) => string> = {
   passeport: () => 'Votre passeport est à renouveler',
   relanceAnnee: () => 'Un nouveau voyage cette année ?',
   relanceCotation: () => 'Votre proposition de voyage',
+  proposition: (c) => `Votre proposition${c.proposition?.titre ? ` : ${c.proposition.titre}` : ' de voyage'}`,
+  carnet: () => 'Votre carnet de voyage',
   custom: (c) => `Message de ${c.agencyName || 'votre agence'}`,
 }

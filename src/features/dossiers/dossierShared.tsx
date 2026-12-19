@@ -86,7 +86,7 @@ export function contenuTexte(contenu: Record<string, number>) {
   return Object.entries(contenu).map(([k, n]) => `${n} ${(NATURES_PLURIEL[k] ?? [k, k])[n > 1 ? 1 : 0]}`).join(', ')
 }
 
-const pill = 'inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap'
+const pill = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold whitespace-nowrap'
 export function EtatElement({ e }: { e: ElementDossier }) {
   if (e.annule) return <span className={cx(pill, 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300')}>Annulé</span>
   if (e.devis) return <span className={cx(pill, 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200')}>{e.type === 'inscription' ? "Liste d'attente" : 'Devis'}</span>

@@ -3,7 +3,7 @@
 // Toute nouvelle route de App.tsx doit avoir une entrée ici.
 import React, { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { LayoutGrid, Users, Hotel, CalendarCheck, Stamp, FileText, CreditCard, TrendingDown, Truck, Activity, Settings, User, Bell, BarChart3, Building, Megaphone, Calculator, Compass, CalendarDays, Ticket, Banknote, Wallet, UserCheck, Crown, FolderOpen, AlarmClock } from '../ui/icons'
+import { LayoutGrid, Users, Hotel, CalendarCheck, Stamp, FileText, CreditCard, TrendingDown, Truck, Activity, Settings, User, Bell, BarChart3, Building, Megaphone, Calculator, Compass, CalendarDays, Ticket, Banknote, Wallet, UserCheck, Crown, FolderOpen, AlarmClock, ListChecks } from '../ui/icons'
 
 export type RouteMeta = {
   /** Libellé affiché dans le fil d'Ariane et le titre d'onglet. */
@@ -19,6 +19,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   // ── Application (authentifié) ──
   '/dashboard':       { label: 'Tableau de bord',        icon: <LayoutGrid size={14} /> },
   '/rappels':         { label: 'Rappels',                icon: <AlarmClock size={14} /> },
+  '/taches':          { label: 'Tâches',                 icon: <ListChecks size={14} /> },
   '/clients':         { label: 'Clients',                icon: <Users size={14} />,         parent: 'Opérations' },
   '/dossiers':        { label: 'Dossiers',               icon: <FolderOpen size={14} />,    parent: 'Opérations' },
   '/reservations':    { label: 'Réservations',           icon: <CalendarCheck size={14} />, parent: 'Opérations' },
@@ -57,6 +58,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/cgu':             { label: "Conditions d'utilisation" },
   '/confidentialite': { label: 'Politique de confidentialité' },
   '/suivi':           { label: 'Suivi de votre dossier' },
+  '/proposition':     { label: 'Votre proposition' },
 }
 
 /** Métadonnées de la route la plus précise correspondant au chemin (ex. /reservations/12 → /reservations). */

@@ -194,8 +194,8 @@ export default function VisasPage() {
         const nom = fullName(d.client) || '—'
         return (
           <>
-            <span className="block max-w-[16rem] truncate font-semibold text-gray-900 dark:text-gray-100" title={nom}>{nom}</span>
-            <span className="block max-w-[16rem] truncate text-xs text-gray-500 dark:text-gray-400">
+            <span className="block max-w-[max(16rem,18vw)] truncate font-semibold text-gray-900 dark:text-gray-100" title={nom}>{nom}</span>
+            <span className="block max-w-[max(16rem,18vw)] truncate text-xs text-gray-500 dark:text-gray-400">
               <span className="xl:hidden">{d.pays_destination}{d.type_visa ? `, ${typeVisaLabel(d.type_visa)}` : ''}, </span>{d.reference || `#${d.id}`}
             </span>
           </>
@@ -206,7 +206,7 @@ export default function VisasPage() {
       cle: 'destination', titre: 'Destination', des: 'xl', mobile: 'cache',
       rendu: (d) => (
         <>
-          <span className="block max-w-[10rem] truncate text-gray-800 dark:text-gray-100 md:mx-auto">{d.pays_destination}</span>
+          <span className="block max-w-[max(10rem,11vw)] truncate text-gray-800 dark:text-gray-100 md:mx-auto">{d.pays_destination}</span>
           {d.type_visa && <span className="block text-xs text-gray-500 dark:text-gray-400">{typeVisaLabel(d.type_visa)}</span>}
         </>
       ),

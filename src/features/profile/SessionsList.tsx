@@ -48,7 +48,7 @@ export default function SessionsList() {
   return (
     <SectionFiche titre="Appareils connectés" Icone={ShieldCheck} sansMarge
       actions={autres > 0 && <Button size="small" variant="outlined" color="error" onClick={() => setToutes(true)} startIcon={<LogOut size={16} />} sx={{ minHeight: 34 }}>Déconnecter les autres</Button>}>
-      <p className="px-4 pt-3 text-[0.8rem] text-gray-500 dark:text-gray-400">Un appareil inconnu ? Déconnectez-le, puis changez votre mot de passe.</p>
+      <p className="px-4 pt-3 text-[13px] text-gray-500 dark:text-gray-400">Un appareil inconnu ? Déconnectez-le, puis changez votre mot de passe.</p>
       {q.isError ? <div className="p-4"><LoadError what="vos appareils" onRetry={() => q.refetch()} /></div>
         : q.isLoading ? <SkeletonListe rows={2} />
         : (
@@ -58,7 +58,7 @@ export default function SessionsList() {
                 <span className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px]', s.is_current ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]')}><Icone ua={s.user_agent} /></span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-900 dark:text-gray-100"><span className="truncate">{s.device}</span>{s.is_current && <Etat ton="vert">Cet appareil</Etat>}</div>
-                  <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Utilisé {quand(s.last_used_at || s.created_at)}{s.ip_address ? `, adresse ${s.ip_address}` : ''}</p>
+                  <p className="text-[13px] text-gray-500 dark:text-gray-400">Utilisé {quand(s.last_used_at || s.created_at)}{s.ip_address ? `, adresse ${s.ip_address}` : ''}</p>
                 </div>
                 {!s.is_current && <Button color="error" onClick={() => setCible(s)} disabled={mUne.isPending} sx={{ flexShrink: 0, minHeight: 36 }}>Déconnecter</Button>}
               </li>

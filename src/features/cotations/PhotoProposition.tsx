@@ -51,7 +51,7 @@ export function PhotoProposition({ id, aPhoto, version, enCours, onChoisir, onRe
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onChoisir(f) }} />
       </div>
-      <p className="mt-1 text-[0.8rem] text-gray-500 dark:text-gray-400">En tête de la proposition PDF. JPG, PNG ou WebP, 8 Mo au plus.</p>
+      <p className="mt-1 text-[13px] text-gray-500 dark:text-gray-400">En tête de la proposition PDF. JPG, PNG ou WebP, 8 Mo au plus.</p>
     </div>
   )
 }

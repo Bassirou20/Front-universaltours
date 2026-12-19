@@ -4,19 +4,19 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LucideIcon } from './icons'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
-import { Send, Edit3, CheckCircle2, ClipboardList, AlarmClock, Banknote, PenLine, Plane, BadgeAlert, Repeat, CalendarDays, FileText, Mail, MessageCircle, Paperclip, Tag } from './icons'
+import { Send, Edit3, CheckCircle2, ClipboardList, AlarmClock, Banknote, BookOpen, PenLine, Plane, BadgeAlert, Repeat, CalendarDays, FileText, Mail, MessageCircle, Paperclip, Tag } from './icons'
 import { CaseACocher, CartesChoix, Champ, PiedFenetre } from './Champs'
 import { Modal } from './Modal'
 import { useToast } from './Toasts'
 import { api } from '../lib/axios'
 import { openWhatsApp, normalizePhone, sujets, templates, type WhatsAppContext } from '../lib/whatsapp'
 
-export type Template = 'reservationConfirmed' | 'invoiceReminder' | 'factureEnvoi' | 'paymentReceived' | 'devis' | 'departProche' | 'echeance' | 'passeport' | 'relanceAnnee' | 'relanceCotation' | 'custom'
+export type Template = 'reservationConfirmed' | 'invoiceReminder' | 'factureEnvoi' | 'paymentReceived' | 'devis' | 'departProche' | 'echeance' | 'passeport' | 'relanceAnnee' | 'relanceCotation' | 'proposition' | 'carnet' | 'custom'
 
 export type Canal = 'whatsapp' | 'email'
 
 /** Document joint en PDF quand le message part par e-mail. */
-export type PieceJointe = { type: 'facture' | 'recu' | 'devis' | 'cotation'; id: number; label: string }
+export type PieceJointe = { type: 'facture' | 'recu' | 'devis' | 'cotation' | 'carnet' | 'carnet_dossier' | 'bon_reservation'; id: number; label: string }
 
 const TEMPLATE_OPTIONS: Array<{ key: Template; label: string; hint: string; Icon: LucideIcon }> = [
   { key: 'reservationConfirmed', label: 'Confirmation de réservation', hint: 'Confirme une nouvelle résa au client', Icon: CheckCircle2 },
@@ -28,7 +28,9 @@ const TEMPLATE_OPTIONS: Array<{ key: Template; label: string; hint: string; Icon
   { key: 'echeance',             label: 'Échéance de paiement',        hint: 'Rappelle un versement prévu', Icon: CalendarDays },
   { key: 'passeport',            label: 'Passeport à renouveler',      hint: 'Prévient que le passeport sera trop court', Icon: BadgeAlert },
   { key: 'relanceAnnee',         label: 'Relance de l’an dernier',     hint: 'Propose un nouveau voyage', Icon: Repeat },
+  { key: 'proposition',          label: 'Envoyer la proposition',      hint: 'Le prix total et le lien vers sa page', Icon: ClipboardList },
   { key: 'relanceCotation',      label: 'Relance d’une proposition',   hint: 'Demande si la proposition convient', Icon: ClipboardList },
+  { key: 'carnet',               label: 'Carnet de voyage',            hint: 'Programme, réservations et contacts', Icon: BookOpen },
   { key: 'custom',               label: 'Message libre',               hint: 'Écrivez votre propre message', Icon: PenLine },
 ]
 
@@ -43,9 +45,12 @@ export default function WhatsAppSendModal({
   context,
   allowedTemplates,
   pieces = [],
+  onEnvoye,
 }: {
   open: boolean
   onClose: () => void
+  /** Appelé quand le message part (WhatsApp ouvert, ou e-mail envoyé) */
+  onEnvoye?: (canal: Canal, modele: Template) => void
   defaultTemplate?: Template
   /** Canal proposé à l'ouverture ; sinon WhatsApp quand le client a un numéro, e-mail sinon */
   defaultCanal?: Canal
@@ -84,7 +89,7 @@ export default function WhatsAppSendModal({
   const visibleOptions = useMemo(
     () => allowedTemplates && allowedTemplates.length > 0
       ? TEMPLATE_OPTIONS.filter((o) => allowedTemplates.includes(o.key))
-      : TEMPLATE_OPTIONS.filter((o) => !['departProche', 'echeance', 'passeport', 'relanceAnnee', 'factureEnvoi'].includes(o.key)),
+      : TEMPLATE_OPTIONS.filter((o) => !['departProche', 'echeance', 'passeport', 'relanceAnnee', 'factureEnvoi', 'proposition', 'carnet'].includes(o.key)),
     [allowedTemplates]
   )
 
@@ -127,6 +132,7 @@ export default function WhatsAppSendModal({
     onSuccess: (d) => {
       if (nouvelleAdresse && enregistrer) qc.invalidateQueries({ queryKey: ['client', clientId] })
       toast.push({ title: d.message || 'E-mail envoyé', tone: 'success' })
+      onEnvoye?.('email', template)
       onClose()
     },
     onError: (x: any) => setErreur(x?.response?.data?.message || "L'e-mail n'a pas pu partir. Réessayez dans un instant."),
@@ -139,6 +145,7 @@ export default function WhatsAppSendModal({
     if (!pret) return
     if (canal === 'email') { setErreur(''); envoi.mutate(); return }
     openWhatsApp(phone, message)
+    onEnvoye?.('whatsapp', template)
     onClose()
   }
 
@@ -182,6 +189,10 @@ export default function WhatsAppSendModal({
             aide={canal === 'email'
               ? 'Astuce : *texte* pour mettre en gras. Les coordonnées de l’agence sont ajoutées en bas de l’e-mail, et les réponses arrivent chez vous.'
               : `Astuce : *texte* pour mettre en gras, _texte_ pour l'italique. ${message.length} caractères.`} />
+
+          {canal === 'whatsapp' && template === 'carnet' && (
+            <Alert severity="info" sx={{ borderRadius: '10px' }}>WhatsApp n'envoie que le texte : ouvrez le carnet, puis joignez le PDF dans la conversation.</Alert>
+          )}
 
           {canal === 'email' && pieces.length > 0 && (
             <fieldset className="min-w-0">

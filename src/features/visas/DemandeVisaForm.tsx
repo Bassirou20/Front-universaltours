@@ -192,7 +192,7 @@ export function DemandeVisaForm({ defaultValues: dv, submitting, onCancel, onSub
             ))}
           </div>
           <Button startIcon={<Plus size={18} />} onClick={() => addRow()} sx={{ mt: 1, ml: -1 }}>Ajouter un demandeur</Button>
-          {show('demandeurs') && <p role="alert" className="mx-0.5 mt-1 text-[0.8rem] text-red-700 dark:text-red-400">{show('demandeurs')}</p>}
+          {show('demandeurs') && <p role="alert" className="mx-0.5 mt-1 text-[13px] text-red-700 dark:text-red-400">{show('demandeurs')}</p>}
         </div>
 
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">

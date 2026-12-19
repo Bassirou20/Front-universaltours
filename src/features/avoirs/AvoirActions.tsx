@@ -311,7 +311,7 @@ export function RemboursementModal({ cible, onClose }: { cible: { client: NonNul
               <ChampListe label="Remboursé en" value={mode} onChange={setMode} options={MODES_REMBOURSEMENT} />
             </GrilleChamps>
             <Champ label="Motif" Icone={StickyNote} placeholder="ex : voyage annulé" value={notes} onChange={setNotes} aide="Facultatif." />
-            <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">
+            <p className="text-[13px] text-gray-500 dark:text-gray-400">
               Solde après remboursement : <strong className="tabular-nums">{money(Math.max(0, cible.solde - montant))}</strong>. Un reçu à faire signer par le client s’ouvrira.
             </p>
           </div>

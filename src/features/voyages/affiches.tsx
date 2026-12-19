@@ -108,7 +108,7 @@ export function AffichesSection({ voyage }: { voyage: Voyage }) {
           <li key={x.id}>
             <button type="button" onClick={() => setOuverte(x.id)} className="block w-full text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)]" aria-label={`Voir l'affiche ${x.nom}`}>
               <AfficheImage id={x.id} alt="" className="w-full aspect-[4/5] object-cover rounded-xl border border-black/[0.06] dark:border-white/[0.1]" />
-              <span className="mt-1 block truncate text-[0.8rem] text-gray-600 dark:text-gray-300">{pour(x)}</span>
+              <span className="mt-1 block truncate text-[13px] text-gray-600 dark:text-gray-300">{pour(x)}</span>
             </button>
           </li>
         ))}

@@ -96,7 +96,7 @@ export function TelephoneManquant({ clientId, onAjoute }: { clientId: number; on
         <Button variant="outlined" disabled={!valable || envoi} onClick={ajouter} sx={{ minHeight: 40 }}
           startIcon={envoi ? <CircularProgress size={14} color="inherit" /> : undefined}>Ajouter</Button>
       </div>
-      {erreur && <p role="alert" className="mt-1 text-[0.8rem] text-red-700 dark:text-red-400">{erreur}</p>}
+      {erreur && <p role="alert" className="mt-1 text-[13px] text-red-700 dark:text-red-400">{erreur}</p>}
     </div>
   )
 }

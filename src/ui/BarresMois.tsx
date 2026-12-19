@@ -33,7 +33,7 @@ export function BarresMois({ data, format, nom, hauteur = 'h-56', enAvant, titre
   return (
     <figure className={`${hauteur} px-2 pt-4 pb-2 flex flex-col text-gray-700 dark:text-gray-300`} aria-label={`${nom} par ${par}`}>
       <div className="relative flex-1 flex">
-        <div className="w-11 shrink-0 relative text-[11px] opacity-60 tabular-nums" aria-hidden>
+        <div className="w-11 shrink-0 relative text-xs opacity-60 tabular-nums" aria-hidden>
           {graduations.map((g, i) => <span key={i} className="absolute right-2 -translate-y-1/2" style={{ top: `${(i / 2) * 100}%` }}>{compact(g)}</span>)}
         </div>
         <div className="relative flex-1">
@@ -64,7 +64,7 @@ export function BarresMois({ data, format, nom, hauteur = 'h-56', enAvant, titre
           </ul>
         </div>
       </div>
-      <div className="flex pl-11 gap-1 sm:gap-1.5 mt-1.5 text-[11px] opacity-60" aria-hidden>
+      <div className="flex pl-11 gap-1 sm:gap-1.5 mt-1.5 text-xs opacity-60" aria-hidden>
         {data.map((d, i) => <span key={d.mois} className={`flex-1 text-center truncate ${data.length > 8 && i % 2 === 1 ? 'invisible sm:visible' : ''}`}>{d.label}</span>)}
       </div>
     </figure>

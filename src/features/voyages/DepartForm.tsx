@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
-import { MapPin, Plus, Repeat, StickyNote, Trash2, Users } from '../../ui/icons'
+import { MapPin, Phone, Plus, Repeat, StickyNote, Trash2, Users } from '../../ui/icons'
 import { CaseACocher, Champ, ChampListe, ChampMontant, Depliant, ErreurFormulaire, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
@@ -20,7 +20,7 @@ export function DepartForm({ voyageId, tarifs, depart, onDone, onCancel }: Props
   const { isAdmin } = useRole()
   const [f, setF] = useState({
     date_depart: depart?.date_depart ?? '', date_retour: depart?.date_retour ?? '', date_limite: depart?.date_limite ?? '',
-    rendez_vous: depart?.rendez_vous ?? '', notes: depart?.notes ?? '',
+    rendez_vous: depart?.rendez_vous ?? '', contact_sur_place: depart?.contact_sur_place ?? '', notes: depart?.notes ?? '',
   })
   const [places, setPlaces] = useState<number | null>(depart ? depart.places : null)
   const [prix, setPrix] = useState<Record<string, number | null>>({ ...(depart?.prix ?? {}) })
@@ -39,7 +39,7 @@ export function DepartForm({ voyageId, tarifs, depart, onDone, onCancel }: Props
       const vide = (s: string) => s || null
       const body: Record<string, unknown> = {
         date_depart: f.date_depart, date_retour: vide(f.date_retour), date_limite: vide(f.date_limite),
-        rendez_vous: vide(f.rendez_vous.trim()), notes: vide(f.notes.trim()),
+        rendez_vous: vide(f.rendez_vous.trim()), contact_sur_place: vide(f.contact_sur_place.trim()), notes: vide(f.notes.trim()),
         prix: Object.fromEntries(Object.entries(prix).filter(([, v]) => v !== null && v !== undefined)),
         plan_paiement: plan.length ? plan.map((p) => ({ pourcentage: p.pourcentage, quand: p.quand, jours: p.quand === 'avant_depart' ? (p.jours ?? 0) : null })) : null,
       }
@@ -71,6 +71,8 @@ export function DepartForm({ voyageId, tarifs, depart, onDone, onCancel }: Props
             aide={depart && depart.places !== null && !isAdmin ? 'Seul un responsable peut en ajouter.' : undefined} />
           <Champ label="Inscriptions jusqu'au" type="date" max={f.date_depart || undefined} value={f.date_limite} onChange={(v) => maj({ date_limite: v })} />
           <Champ className="sm:col-span-2" label="Rendez-vous" Icone={MapPin} maxLength={190} placeholder="Agence, 6 h 30" value={f.rendez_vous} onChange={(v) => maj({ rendez_vous: v })} />
+          <Champ className="sm:col-span-2" label="Contact pendant le voyage" Icone={Phone} maxLength={190} placeholder="Lamine, guide, 77 000 00 00" value={f.contact_sur_place} onChange={(v) => maj({ contact_sur_place: v })}
+            aide="Imprimé dans le carnet de voyage des clients." />
         </GrilleChamps>
         {!depart && (
           <div className="space-y-3 rounded-xl bg-[#F3F6FB] p-4 dark:bg-[#151f35]">

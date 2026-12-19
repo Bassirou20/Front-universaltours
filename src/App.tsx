@@ -12,7 +12,7 @@ import { PAGES } from './lib/pages'
 const {
   home: HomePage, login: LoginPage, signup: SignupPage, verifyEmail: VerifyEmailPage,
   forgotPassword: ForgotPasswordPage, resetPassword: ResetPasswordPage, terms: TermsPage,
-  privacy: PrivacyPage, suivi: SuiviPage, installer: InstallerPage, dashboard: Dashboard, rappels: RappelsPage, clients: ClientsPage,
+  privacy: PrivacyPage, suivi: SuiviPage, proposition: PropositionPage, installer: InstallerPage, dashboard: Dashboard, rappels: RappelsPage, taches: TachesPage, clients: ClientsPage,
   produits: ProduitsPage, reservations: ReservationsPage, reservationDetails: ReservationDetailsPage,
   visas: VisasPage, visaDetails: VisaDetailsPage, voyages: VoyagesPage, voyageDetails: VoyageDetailsPage,
   departs: DepartsPage, departDetails: DepartDetailsPage, inscriptions: InscriptionsPage,
@@ -73,6 +73,8 @@ export default function App() {
       <Route path="/confidentialite"   element={<L><PrivacyPage /></L>} />
       {/* Suivi d'un dossier par le client de l'agence (lien secret, sans compte) */}
       <Route path="/suivi/:token"      element={<L><SuiviPage /></L>} />
+      {/* Proposition (cotation) lue et acceptée par le client (lien secret, sans compte) */}
+      <Route path="/proposition/:token" element={<L><PropositionPage /></L>} />
       {/* Installer Hironda comme une application (lien envoyé à l'équipe) */}
       <Route path="/installer"         element={<L><InstallerPage /></L>} />
 
@@ -98,6 +100,7 @@ export default function App() {
         <Route path="/departs/:id"          element={<L><DepartDetailsPage /></L>} />
         <Route path="/inscriptions"         element={<L><InscriptionsPage /></L>} />
         <Route path="/inscriptions/:id"     element={<L><InscriptionDetailsPage /></L>} />
+        <Route path="/taches"               element={<L><TachesPage /></L>} />
         <Route path="/cotations"            element={<L><CotationsPage /></L>} />
         <Route path="/cotations/nouvelle"   element={<L><CotationEditorPage /></L>} />
         <Route path="/cotations/:id"        element={<L><CotationEditorPage /></L>} />

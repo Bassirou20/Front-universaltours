@@ -9,7 +9,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import LinearProgress from '@mui/material/LinearProgress'
 import {
   ChevronLeft, Pencil, CheckCircle2, CreditCard, FileDown, FileText, AlertTriangle, XCircle, Trash2, Users, StickyNote,
-  MessageCircle, Receipt, ArrowRight,
+  MessageCircle, Receipt, ArrowRight, Ticket, ListChecks,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
@@ -26,6 +26,7 @@ import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
 import { useRole } from '../../hooks/useRole'
 import { useAgency } from '../../hooks/useAgency'
 import { errorMessage, fullName } from '../visas/visaShared'
+import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
 import { dateFr, modeLabel, ouvrirPdf, pluriel } from '../voyages/voyageShared'
 import { LogoMode } from '../../ui/Logos'
 import { EncaisserForm, jour, useRafraichirArgent } from '../factures/factureShared'
@@ -75,12 +76,12 @@ function Prestation({ r }: { r: any }) {
               <div className="flex items-center gap-3 rounded-[10px] bg-[#F3F6FB] px-3 py-3 dark:bg-[#151f35]">
                 <div className="min-w-0 flex-1 text-center">
                   <p className="truncate text-lg font-bold text-[var(--ut-navy)] dark:text-white">{v?.ville_depart || 'À préciser'}</p>
-                  <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">{v?.date_depart ? dateFr(v.date_depart) : 'Date à préciser'}</p>
+                  <p className="text-[13px] text-gray-500 dark:text-gray-400">{v?.date_depart ? dateFr(v.date_depart) : 'Date à préciser'}</p>
                 </div>
                 <ArrowRight size={20} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />
                 <div className="min-w-0 flex-1 text-center">
                   <p className="truncate text-lg font-bold text-[var(--ut-navy)] dark:text-white">{v?.ville_arrivee || 'À préciser'}</p>
-                  <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">{v?.date_arrivee ? dateFr(v.date_arrivee) : 'Date à préciser'}</p>
+                  <p className="text-[13px] text-gray-500 dark:text-gray-400">{v?.date_arrivee ? dateFr(v.date_arrivee) : 'Date à préciser'}</p>
                 </div>
               </div>
             ) : <p className="text-sm text-gray-500 dark:text-gray-400">Trajet non renseigné : complétez-le avec « Modifier ».</p>}
@@ -156,7 +157,7 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
         {total > 0 && <LinearProgress variant="determinate" value={pct} color="success" aria-label={`Payé à ${pct} %`} sx={{ height: 6, borderRadius: 3 }} />}
 
         {(achat || r.fournisseur_nom) && (
-          <dl className="space-y-1 rounded-[10px] bg-[#F3F6FB] px-3 py-2.5 text-[0.8rem] dark:bg-[#151f35]" aria-label="Détail interne, jamais montré au client">
+          <dl className="space-y-1 rounded-[10px] bg-[#F3F6FB] px-3 py-2.5 text-[13px] dark:bg-[#151f35]" aria-label="Détail interne, jamais montré au client">
             {r.fournisseur_nom && <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>Fournisseur</dt><dd className="min-w-0 break-words text-right font-medium text-gray-800 dark:text-gray-100">{r.fournisseur_nom}</dd></div>}
             {achat && <>
               <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>{libelleAchat}</dt><dd className="tabular-nums">{money(r.montant_sous_total)}</dd></div>
@@ -181,7 +182,7 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
         )}
 
         {lignes.length > 0 && (
-          <ul className="divide-y divide-[#052468]/[0.07] text-[0.8rem] dark:divide-white/[0.07]">
+          <ul className="divide-y divide-[#052468]/[0.07] text-[13px] dark:divide-white/[0.07]">
             {lignes.map((p: any) => {
               const recu = !p.statut || p.statut === 'recu'
               const rendu = Number(p.montant) < 0
@@ -204,12 +205,12 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
         )}
 
         {devis ? (
-          <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Rien n'est dû tant que le client n'a pas accepté. Confirmez le devis pour émettre la facture et encaisser.</p>
+          <p className="text-[13px] text-gray-500 dark:text-gray-400">Rien n'est dû tant que le client n'a pas accepté. Confirmez le devis pour émettre la facture et encaisser.</p>
         ) : aRegler ? (
           <Button variant="contained" color="primary" fullWidth onClick={() => onEncaisser(aRegler)} startIcon={<CreditCard size={18} />} sx={{ minHeight: 44 }}>Encaisser un paiement</Button>
         ) : !factures.length && !annulee && Number(r.montant_total) > 0 ? (
           <div className="space-y-2">
-            <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Aucune facture : elle n'entre pas encore dans le reste à encaisser.</p>
+            <p className="text-[13px] text-gray-500 dark:text-gray-400">Aucune facture : elle n'entre pas encore dans le reste à encaisser.</p>
             <Button variant="contained" fullWidth onClick={onFacturer} disabled={facturation} sx={{ minHeight: 44 }}
               startIcon={facturation ? <CircularProgress size={16} color="inherit" /> : <Receipt size={18} />}>
               {r.statut === 'en_attente' ? 'Préparer la facture' : 'Facturer'}
@@ -231,6 +232,7 @@ export default function ReservationDetailsPage() {
   const [modif, setModif] = useState(false)
   const [fenetre, setFenetre] = useState<'penalite' | 'annuler' | 'supprimer' | 'whatsapp' | null>(null)
   const [encaisser, setEncaisser] = useState<any | null>(null)
+  const ajoutTache = useAjoutTache()
 
   const q = useQuery({
     queryKey: ['reservation', Number(id)],
@@ -287,9 +289,16 @@ export default function ReservationDetailsPage() {
   const facturesActives: any[] = (Array.isArray(r.factures) ? r.factures : []).filter((f: any) => f.statut !== 'annule' && f.statut !== 'brouillon')
   const pdfDevis = () => ouvrirPdf(`/reservations/${r.id}/devis-pdf`).catch(() => toast.push({ title: "Le devis n'a pas pu être ouvert.", tone: 'error' }))
 
+  // Bon d'échange à remettre à l'hôtel ou au loueur, une fois la réservation confirmée
+  const avecBon = sejour && r.statut === 'confirmee'
+  const pdfBon = () => ouvrirPdf(`/reservations/${r.id}/bon`).catch(() => toast.push({ title: "Le bon d'échange n'a pas pu être ouvert.", tone: 'error' }))
+
+  const sujetTache = { type: 'reservation' as const, id: Number(r.id), client: client?.id ? { id: Number(client.id), label: fullName(client) } : null }
   const menu = [
+    ...(avecBon ? [{ label: "Bon d'échange (PDF)", icon: <Ticket size={15} />, onClick: pdfBon }] : []),
     { label: 'Devis (PDF)', icon: <FileText size={15} />, onClick: pdfDevis },
     ...(client?.telephone || client?.id ? [{ label: 'Écrire au client', icon: <MessageCircle size={15} />, onClick: () => setFenetre('whatsapp') }] : []),
+    { label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir(sujetTache) },
     ...(client?.id ? [{ label: 'Autres réservations du client', icon: <Users size={15} />, onClick: () => navigate(`/reservations?client_id=${client.id}&client_label=${encodeURIComponent(fullName(client))}`) }] : []),
     ...(!annulee ? [
       { label: 'Facturer une pénalité', icon: <AlertTriangle size={15} />, onClick: () => setFenetre('penalite') },
@@ -307,7 +316,7 @@ export default function ReservationDetailsPage() {
           titre={<span className="inline-flex flex-wrap items-center gap-2 break-all">{r.reference || `Réservation ${r.id}`}<StatutResa statut={r.statut} /></span>}
           sousTitre={(
             <>
-              {client ? <Link to={`/clients/${client.id}`} className="hover:underline">{fullName(client) || client.nom}</Link> : 'Client supprimé'}
+              {client ? <Link to={`/clients?voir=${client.id}`} className="hover:underline">{fullName(client) || client.nom}</Link> : 'Client supprimé'}
               {', '}{type.label}{resume ? `, ${resume}` : ''}{r.createur ? `, créée par ${nomMembre(r.createur)}` : ''}
               <DossierBloc type="reservation" id={r.id} clientId={client?.id ?? r.client_id} dossier={r.dossier} className="mt-1" />
             </>
@@ -334,16 +343,18 @@ export default function ReservationDetailsPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-4 min-w-0">
+          <TachesFiche sujet={sujetTache} />
+          {ajoutTache.fenetre}
           <Prestation r={r} />
 
           <SectionFiche titre={r.type === 'billet_avion' ? 'Passagers' : r.type === 'assurance' ? 'Assuré' : 'Bénéficiaires'} Icone={Users} sansMarge={gens.length > 0}
-            actions={<span className="text-[0.8rem] text-gray-500 dark:text-gray-400">{pluriel(Math.max(gens.length, Number(r.nombre_personnes) || 0), 'personne')}</span>}>
+            actions={<span className="text-[13px] text-gray-500 dark:text-gray-400">{pluriel(Math.max(gens.length, Number(r.nombre_personnes) || 0), 'personne')}</span>}>
             {gens.length ? (
               <ul className="divide-y divide-[#052468]/[0.07] dark:divide-white/[0.07]">
                 {gens.map((p, i) => (
                   <li key={p.id ?? i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                     <span className="min-w-0 truncate font-medium text-gray-900 dark:text-gray-100">{[p.prenom, p.nom].filter(Boolean).join(' ')}</span>
-                    {p.passport && <span className="shrink-0 text-[0.8rem] text-gray-500 dark:text-gray-400">Passeport {p.passport}</span>}
+                    {p.passport && <span className="shrink-0 text-[13px] text-gray-500 dark:text-gray-400">Passeport {p.passport}</span>}
                   </li>
                 ))}
               </ul>
@@ -359,8 +370,8 @@ export default function ReservationDetailsPage() {
                       <span className="font-semibold text-gray-900 dark:text-gray-100">{PENALITES[p.type] ?? p.type}</span>
                       <span className="font-bold tabular-nums text-[var(--ut-orange-texte)] dark:text-[#fdba74]">{money(p.montant)}</span>
                     </div>
-                    {p.motif && <p className="mt-0.5 text-[0.8rem] text-gray-600 dark:text-gray-300">{p.motif}</p>}
-                    <p className="mt-0.5 text-[0.8rem] text-gray-500 dark:text-gray-400">
+                    {p.motif && <p className="mt-0.5 text-[13px] text-gray-600 dark:text-gray-300">{p.motif}</p>}
+                    <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
                       {[
                         jour(p.imposed_at ?? p.created_at),
                         p.imposed_by ? `par ${fullName(p.imposed_by)}` : null,
@@ -384,7 +395,7 @@ export default function ReservationDetailsPage() {
         <div className="space-y-4 min-w-0">
           <Argent r={r} onEncaisser={setEncaisser} onFacturer={() => mFacturer.mutate()} facturation={mFacturer.isPending} />
           <SuiviAgencePanel type="reservation" id={Number(r.id)} onPaiement={rafraichir} />
-          <p className="px-1 text-[0.8rem] text-gray-500 dark:text-gray-400">Créée le {jour(r.created_at)}{r.updated_at && r.updated_at !== r.created_at ? `, modifiée le ${jour(r.updated_at)}` : ''}.</p>
+          <p className="px-1 text-[13px] text-gray-500 dark:text-gray-400">Créée le {jour(r.created_at)}{r.updated_at && r.updated_at !== r.created_at ? `, modifiée le ${jour(r.updated_at)}` : ''}.</p>
         </div>
       </div>
 
@@ -432,6 +443,7 @@ export default function ReservationDetailsPage() {
           }}
           allowedTemplates={['reservationConfirmed', 'devis', ...(facturesActives[0] ? ['factureEnvoi' as const] : []), 'paymentReceived', 'custom']}
           pieces={[
+            ...(avecBon ? [{ type: 'bon_reservation' as const, id: r.id, label: `Bon d'échange ${r.reference}` }] : []),
             { type: 'devis', id: r.id, label: `Devis ${r.reference}` },
             ...facturesActives.map((f: any) => ({ type: 'facture' as const, id: f.id, label: `Facture ${f.numero}` })),
           ]}

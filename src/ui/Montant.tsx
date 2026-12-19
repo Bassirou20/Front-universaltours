@@ -2,9 +2,10 @@
 // Champ montant : « 45 000 » au repos, chiffres bruts pendant la saisie.
 import React, { useState } from 'react'
 import TextField from '@mui/material/TextField'
+import { nombreFr } from '../lib/helpers'
 
 const affiche = (n: number | null | undefined, decimales: number) =>
-  n === null || n === undefined || !Number.isFinite(n) ? '' : n.toLocaleString('fr-FR', { maximumFractionDigits: decimales })
+  n === null || n === undefined || !Number.isFinite(n) ? '' : nombreFr(n, decimales)
 
 type Props = {
   value: number | null

@@ -172,7 +172,7 @@ export function Card({ title, sub, action, children, className }: { title: React
     <section className={cx(panneau, 'overflow-hidden flex flex-col', className)}>
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-black/[0.05] dark:border-white/[0.06]">
         <div className="min-w-0">
-          <h2 className="text-[0.95rem] font-bold text-gray-900 dark:text-gray-100">{title}</h2>
+          <h2 className="text-[15px] font-bold text-gray-900 dark:text-gray-100">{title}</h2>
           {sub && <p className="text-xs text-gray-500 dark:text-gray-400">{sub}</p>}
         </div>
         {action}
@@ -211,7 +211,7 @@ export function useQuitterAgence() {
 
 /** Noms des fiches dans le journal (« DemandeVisa #708 supprimé ») : nom en français et accord. */
 const FICHES: Record<string, [string, 'm' | 'f']> = {
-  Client: ['Client', 'm'], ClientAvoir: ['Avoir', 'm'], Cotation: ['Cotation', 'f'], DemandeVisa: ['Demande de visa', 'f'],
+  Client: ['Client', 'm'], ClientAvoir: ['Avoir', 'm'], Cotation: ['Cotation', 'f'], DepartPrestation: ['Prestation', 'f'], DemandeVisa: ['Demande de visa', 'f'],
   Depense: ['Dépense', 'f'], Dossier: ['Dossier', 'm'], Facture: ['Facture', 'f'], Forfait: ['Forfait', 'm'],
   Fournisseur: ['Fournisseur', 'm'], Inscription: ['Inscription', 'f'], Paiement: ['Paiement', 'm'], Produit: ['Produit', 'm'],
   Reservation: ['Réservation', 'f'], Voyage: ['Voyage', 'm'], VoyageAffiche: ['Affiche de voyage', 'f'], VoyageDepart: ['Départ', 'm'],

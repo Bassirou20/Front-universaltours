@@ -12,7 +12,7 @@ import TextField from '@mui/material/TextField'
 import { MoreHorizontal, StickyNote, Tag, Truck, X } from '../../ui/icons'
 import { Champ, ChampListe } from '../../ui/Champs'
 import { useMontant } from '../../ui/Montant'
-import { money } from '../../lib/helpers'
+import { money, nombreFr } from '../../lib/helpers'
 import { ChampPrestation, type Suggestion } from './ChampPrestation'
 import { CATEGORIES, POUR, UNITES, pourDe, type CotationLigne, type Devise, type Formule, type Unite } from './types'
 
@@ -39,7 +39,7 @@ function PetitMontant({ label, value, onChange, decimales = 0, zeroVide = true, 
       slotProps={{
         inputLabel: { shrink: true },
         htmlInput: { inputMode: m.inputMode, className: 'text-right tabular-nums', ...rest },
-        input: fin ? { endAdornment: <InputAdornment position="end"><span className="text-[0.75rem] font-semibold">{fin}</span></InputAdornment> } : undefined,
+        input: fin ? { endAdornment: <InputAdornment position="end"><span className="text-xs font-semibold">{fin}</span></InputAdornment> } : undefined,
       }} />
   )
 }
@@ -58,7 +58,7 @@ function CoutLigne({ i, value, devise, onChange, onDevise, onKeyDown }: {
           endAdornment: (
             <InputAdornment position="end">
               <Select variant="standard" disableUnderline value={devise} onChange={(e) => onDevise(e.target.value as Devise)}
-                inputProps={{ 'aria-label': `Devise du coût ${i + 1}` }} sx={{ fontSize: '0.8rem', fontWeight: 600, '& .MuiSelect-select': { py: 0, pr: '20px !important' } }}>
+                inputProps={{ 'aria-label': `Devise du coût ${i + 1}` }} sx={{ fontSize: 13, fontWeight: 600, '& .MuiSelect-select': { py: 0, pr: '20px !important' } }}>
                 <MenuItem value="XOF">XOF</MenuItem>
                 <MenuItem value="EUR">EUR</MenuItem>
               </Select>
@@ -156,11 +156,11 @@ export function LigneCout({ i, l, montant, ctx, ouvert, onBasculer, onChange, on
         </TextField>
         {ctx.enfants && parPersonne && (
           <PetitMontant label="Coût enfant" width={138} value={l.cout_enfant ?? null} fin={dev}
-            placeholder={Math.round(part).toLocaleString('fr-FR')} onChange={(n) => onChange({ cout_enfant: n })} />
+            placeholder={nombreFr(Math.round(part))} onChange={(n) => onChange({ cout_enfant: n })} />
         )}
         {ctx.individuelles && parPersonne && (
           <PetitMontant label={l.type === 'chambre' ? 'Chambre seule' : 'En individuelle'} width={150} value={l.cout_individuelle ?? null} fin={dev}
-            placeholder={(Number(l.cout_unitaire) || 0).toLocaleString('fr-FR')} onChange={(n) => onChange({ cout_individuelle: n })} />
+            placeholder={nombreFr(Number(l.cout_unitaire) || 0)} onChange={(n) => onChange({ cout_individuelle: n })} />
         )}
         {ctx.formules.length > 1 && (
           <TextField select size="small" label="Formule" value={l.formule ?? ''} onChange={(e) => onChange({ formule: e.target.value || null })} sx={{ width: 160 }} slotProps={vide0}>
@@ -169,7 +169,7 @@ export function LigneCout({ i, l, montant, ctx, ouvert, onBasculer, onChange, on
           </TextField>
         )}
         {montant !== null && montant > 0 && (
-          <span className="ml-auto text-right text-[0.8rem] text-gray-600 dark:text-gray-400">
+          <span className="ml-auto text-right text-[13px] text-gray-600 dark:text-gray-400">
             Pour le voyage : <strong className="tabular-nums text-gray-800 dark:text-gray-100">{money(montant)}</strong>
           </span>
         )}
@@ -183,7 +183,7 @@ export function LigneCout({ i, l, montant, ctx, ouvert, onBasculer, onChange, on
           <Champ label="Note interne" Icone={StickyNote} maxLength={255} value={l.note ?? ''} onChange={(v) => onChange({ note: v })} />
         </div>
       ) : resume && (
-        <p className="mt-2 px-0.5 text-[0.8rem] text-gray-500 dark:text-gray-400">{resume}</p>
+        <p className="mt-2 px-0.5 text-[13px] text-gray-500 dark:text-gray-400">{resume}</p>
       )}
     </div>
   )

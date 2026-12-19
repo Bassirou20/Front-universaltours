@@ -3,11 +3,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/axios'
 
-export type CategorieRappel = 'reste' | 'echeances' | 'passeports' | 'devis' | 'visas' | 'cotations' | 'relancer'
+export type CategorieRappel = 'reste' | 'echeances' | 'prestations' | 'passeports' | 'devis' | 'visas' | 'cotations' | 'relancer'
 
 export type Rappel = {
   cle: string
-  source: 'reservation' | 'inscription' | 'visa' | 'facture' | 'cotation'
+  source: 'reservation' | 'inscription' | 'visa' | 'facture' | 'cotation' | 'depart'
   id: number
   url: string
   reference?: string | null
@@ -25,6 +25,8 @@ export type Rappel = {
   /** passeports */
   personne?: string
   expiration?: string
+  /** Page où le client relit sa proposition et répond */
+  lien?: string | null
   expire_avant_depart?: boolean
   apres?: 'retour' | 'depart'
   /** visas */
@@ -39,20 +41,25 @@ export type Rappel = {
   retard?: number
   /** cotations : jours depuis l'envoi ; « expiration » = fin de validité du prix */
   jours?: number
+  /** prestations : « nombre » restent à réserver sur « total » ; option la plus proche de sa fin */
+  total?: number
+  option?: string | null
+  option_passee?: boolean
 }
 
 export type Regles = {
   jours_reste: number; jours_passeport: number; mois_validite: number; jours_devis: number
-  jours_visa: number; fenetre_relance: number; jours_sans_vente: number; jours_echeance: number; jours_cotation?: number
+  jours_visa: number; fenetre_relance: number; jours_sans_vente: number; jours_echeance: number; jours_cotation?: number; jours_prestations?: number; jours_option?: number
 }
 
 export type RappelsPayload = { rappels: Record<CategorieRappel, Rappel[]>; regles: Regles; urgents: number }
 
-export const URGENTS: CategorieRappel[] = ['reste', 'echeances', 'passeports', 'devis', 'visas', 'cotations']
+export const URGENTS: CategorieRappel[] = ['reste', 'echeances', 'prestations', 'passeports', 'devis', 'visas', 'cotations']
 
 const LIBELLES: Record<Exclude<CategorieRappel, 'relancer'>, [string, string]> = {
   reste: ['départ avec un reste à payer', 'départs avec un reste à payer'],
   echeances: ['échéance à relancer', 'échéances à relancer'],
+  prestations: ['départ avec des prestations à réserver', 'départs avec des prestations à réserver'],
   passeports: ['passeport à vérifier', 'passeports à vérifier'],
   devis: ['devis pas encore confirmé', 'devis pas encore confirmés'],
   visas: ['visa pas encore obtenu', 'visas pas encore obtenus'],

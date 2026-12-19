@@ -369,7 +369,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
       </div>
 
       <aside className="space-y-4 self-start rounded-xl border border-[#052468]/[0.1] bg-[#F3F6FB] p-4 dark:border-white/[0.1] dark:bg-[#151f35] lg:sticky lg:top-0">
-        <h3 className="text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white">Récapitulatif</h3>
+        <h3 className="text-[15px] font-bold text-[var(--ut-navy)] dark:text-white">Récapitulatif</h3>
         <dl className="space-y-2.5 text-sm">
           <div><dt className="text-xs text-gray-500 dark:text-gray-400">Client</dt><dd className="break-words font-medium text-gray-900 dark:text-gray-100">{clientName || 'À choisir'}</dd></div>
           <div><dt className="text-xs text-gray-500 dark:text-gray-400">{isHotel ? 'Hôtel' : 'Véhicule'}</dt><dd className="break-words font-medium text-gray-900 dark:text-gray-100">{name.trim() || 'À préciser'}</dd></div>

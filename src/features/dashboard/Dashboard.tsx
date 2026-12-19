@@ -15,6 +15,8 @@ import { typeDe } from '../reservations/reservationShared'
 import { textePaye, texteReste } from '../../ui/Liste'
 import { Portrait, nomMembre, type Createur } from '../../ui/Createur'
 import { resumeRappels, useRappels } from '../rappels/useRappels'
+import { LigneTache } from '../taches/LigneTache'
+import { useTaches } from '../taches/tacheShared'
 import { Compass } from '../../ui/icons/Compass'
 import { api, getImpersonatedAgency } from '../../lib/axios'
 import { useAuth } from '../../store/auth'
@@ -286,6 +288,8 @@ export default function Dashboard() {
   })
   const rappels = useRappels(!superAdminSansAgence)
   const nbRappels = rappels.data?.urgents ?? 0
+  const taches = useTaches({ qui: 'moi', limite: 5 }, !superAdminSansAgence)
+  const ct = taches.data?.compteurs
   const d = q.data
   const k = d?.kpis
   const loading = q.isLoading
@@ -390,6 +394,14 @@ export default function Dashboard() {
           <span className="min-w-0 flex-1"><strong className="font-semibold">{visasADeposer} visa{visasADeposer > 1 ? 's' : ''} à déposer</strong>, départ dans moins de 3 semaines</span>
           <ChevronRight size={16} className="shrink-0 text-gray-500" />
         </Link>
+      )}
+
+      {/* Mes tâches : rien à l'écran tant qu'il n'y en a pas */}
+      {!!ct?.total && (
+        <Card title="Mes tâches" sub={[ct.retard > 0 && `${ct.retard} en retard`, ct.aujourdhui > 0 && `${ct.aujourdhui} pour aujourd'hui`].filter(Boolean).join(', ') || "Rien d'urgent aujourd'hui"}
+          action={<Link to="/taches" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline">Tout voir ({ct.total})</Link>}>
+          <ul className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">{taches.data!.data.map((t) => <LigneTache key={t.id} t={t} compacte />)}</ul>
+        </Card>
       )}
 
       {/* Dernières ventes et relances */}

@@ -27,7 +27,7 @@ function MontantCourt({ label, unite, value, onChange, decimales = 0 }: { label:
     <TextField size="small" value={m.value} onChange={(e) => m.onChange(e.target.value)} onFocus={m.onFocus} onBlur={m.onBlur} placeholder="0" sx={{ width: 190 }}
       slotProps={{
         htmlInput: { inputMode: m.inputMode, 'aria-label': label, className: 'text-right font-semibold tabular-nums' },
-        input: { endAdornment: <InputAdornment position="end"><span className="text-[0.8rem] font-semibold">{unite}</span></InputAdornment> },
+        input: { endAdornment: <InputAdornment position="end"><span className="text-[13px] font-semibold">{unite}</span></InputAdornment> },
       }} />
   )
 }

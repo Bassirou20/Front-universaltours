@@ -10,8 +10,6 @@ export const MARINE = '#052468'
 export const BLEU = '#265EF2'
 export const BLEU_CLAIR = '#7D9CF7'
 export const ORANGE_FONCE = '#B9540D'
-// Titres en Raleway, texte en Open Sans (polices de l'ancienne appli Sonatel Academy)
-const TITRES = 'Raleway, "Open Sans", ui-sans-serif, system-ui, sans-serif'
 
 function useSombre() {
   const [sombre, setSombre] = useState(() => document.documentElement.classList.contains('dark'))
@@ -50,11 +48,10 @@ export function creerTheme(sombre: boolean) {
     typography: {
       // La racine vaut 14px sur ordinateur et 16px sur téléphone (index.css) : MUI suit.
       htmlFontSize: 14,
-      fontFamily: '"Open Sans", ui-sans-serif, system-ui, -apple-system, sans-serif',
-      ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((v) => [v, { fontFamily: TITRES }])),
+      fontFamily: 'Figtree, ui-sans-serif, system-ui, -apple-system, sans-serif',
       // Texte courant à 14px comme le reste de l'application (MUI en met 16 par défaut)
       body1: { fontSize: '1rem' },
-      body2: { fontSize: '0.93rem' },
+      body2: { fontSize: 14 },
       button: { textTransform: 'none', fontWeight: 600 },
     },
     components: {
@@ -92,9 +89,9 @@ export function creerTheme(sombre: boolean) {
       },
       MuiTableCell: {
         styleOverrides: {
-          root: { borderBottom: `1px solid ${trait}`, padding: '13px 12px', fontSize: '0.93rem' },
+          root: { borderBottom: `1px solid ${trait}`, padding: '13px 10px', fontSize: 14, '@media (max-width: 1199px)': { paddingLeft: 6, paddingRight: 6 } },
           head: {
-            position: 'relative', whiteSpace: 'nowrap', fontWeight: 600, fontSize: '0.93rem',
+            position: 'relative', whiteSpace: 'nowrap', fontWeight: 600, fontSize: 14,
             color: sombre ? '#e2e8f0' : '#1f2a44',
             backgroundColor: sombre ? '#151f35' : '#F3F6FB',
             borderBottom: 'none',
@@ -123,8 +120,8 @@ export function creerTheme(sombre: boolean) {
         styleOverrides: {
           root: { borderBottom: 'none', color: sombre ? '#9ca3af' : '#4b5563' },
           toolbar: { minHeight: 52, paddingLeft: 0, flexWrap: 'wrap', rowGap: 4 },
-          selectLabel: { fontSize: '0.93rem' },
-          displayedRows: { fontSize: '0.93rem', fontVariantNumeric: 'tabular-nums' },
+          selectLabel: { fontSize: 14 },
+          displayedRows: { fontSize: 14, fontVariantNumeric: 'tabular-nums' },
           select: { fontWeight: 600 },
         },
       },
@@ -138,10 +135,10 @@ export function creerTheme(sombre: boolean) {
       },
       MuiBackdrop: { styleOverrides: { root: { '&:not(.MuiBackdrop-invisible)': { backgroundColor: 'rgba(5,16,40,0.55)' } } } },
       MuiDialogActions: { styleOverrides: { root: { padding: '12px 24px 20px', gap: 8 } } },
-      MuiFormHelperText: { styleOverrides: { root: { marginLeft: 2, marginRight: 0, fontSize: '0.8rem' } } },
+      MuiFormHelperText: { styleOverrides: { root: { marginLeft: 2, marginRight: 0, fontSize: 13 } } },
       MuiInputAdornment: { styleOverrides: { root: { color: sombre ? '#9ca3af' : '#6b7280' } } },
-      MuiMenuItem: { styleOverrides: { root: { fontSize: '0.93rem', minHeight: 40 } } },
-      MuiTooltip: { styleOverrides: { tooltip: { fontSize: '0.8rem', backgroundColor: sombre ? '#334155' : '#1f2a44' } } },
+      MuiMenuItem: { styleOverrides: { root: { fontSize: 14, minHeight: 40 } } },
+      MuiTooltip: { styleOverrides: { tooltip: { fontSize: 13, backgroundColor: sombre ? '#334155' : '#1f2a44' } } },
       MuiBreadcrumbs: { styleOverrides: { separator: { marginLeft: 6, marginRight: 6 } } },
       MuiSkeleton: { defaultProps: { animation: 'wave' } },
     },

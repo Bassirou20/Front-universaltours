@@ -15,7 +15,7 @@ import StepButton from '@mui/material/StepButton'
 import Stepper from '@mui/material/Stepper'
 import {
   ChevronLeft, Stamp, Pencil, Trash2, FileDown, Globe, Calendar, CalendarCheck, CreditCard,
-  Check, Ban, Users, StickyNote, Clock, RotateCcw, Building2,
+  Check, Ban, Users, StickyNote, Clock, RotateCcw, Building2, ListChecks,
 } from '../../ui/icons'
 import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
 import { api } from '../../lib/axios'
@@ -28,6 +28,7 @@ import { LoadError } from '../../ui/LoadError'
 import { Skeleton } from '../../ui/Skeleton'
 import { ActionLibelle, Champ, ChampListe, ChampMontant } from '../../ui/Champs'
 import { EnteteFiche, Info, InfosFiche, LigneInfo, LignesInfos, SectionFiche } from '../../ui/Fiche'
+import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
 import { DemandeVisaForm } from './DemandeVisaForm'
 import { DemandeurCard } from './DemandeurCard'
 import { VisaDocumentsPanel } from './VisaDocumentsPanel'
@@ -63,7 +64,7 @@ function Etapes({ d, busy, onChange }: { d: DemandeVisa; busy: boolean; onChange
           return (
             <Step key={e.value} completed={i < current}>
               <StepButton onClick={() => onChange(e.value)} disabled={busy || i === current} title={i === current ? 'Étape actuelle' : `Passer à « ${e.label} »`}
-                optional={date ? <span className="block text-center text-[0.75rem] text-gray-500 dark:text-gray-400">{formatDateShort(date)}</span> : undefined}>
+                optional={date ? <span className="block text-center text-xs text-gray-500 dark:text-gray-400">{formatDateShort(date)}</span> : undefined}>
                 {e.label}
               </StepButton>
             </Step>
@@ -71,7 +72,7 @@ function Etapes({ d, busy, onChange }: { d: DemandeVisa; busy: boolean; onChange
         })}
       </Stepper>
       {current >= 0 && (
-        <p className="mt-3 text-center text-[0.8rem] text-gray-600 dark:text-gray-300 sm:hidden" aria-hidden="true">
+        <p className="mt-3 text-center text-[13px] text-gray-600 dark:text-gray-300 sm:hidden" aria-hidden="true">
           Étape {current + 1} sur {ETAPES.length} : <span className="font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">{ETAPES[current].label}</span>
           {currentDate ? `, le ${formatDateShort(currentDate)}` : ''}
           <span className="block text-gray-500 dark:text-gray-400">Touchez une étape pour faire avancer le dossier.</span>
@@ -136,7 +137,7 @@ function Encaissement({ d }: { d: DemandeVisa }) {
     <SectionFiche titre="Facturation" Icone={CreditCard}
       actions={d.facture && <Button size="small" onClick={pdf} startIcon={<FileDown size={16} />} title="Télécharger la facture">{d.facture.numero}</Button>}>
       <div className="space-y-4">
-        <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">
+        <p className="text-[13px] text-gray-500 dark:text-gray-400">
           {n} demandeur{n > 1 ? 's' : ''}, {money(d.frais_consulaires)} de frais consulaires et {money(d.frais_service)} de service par personne.
           {Number(d.montant_tva) > 0 && <> TVA{d.tva_taux ? ` ${tauxTexte(d.tva_taux)}` : ''} sur les frais de service : {money(d.montant_tva)}.</>}
         </p>
@@ -147,13 +148,13 @@ function Encaissement({ d }: { d: DemandeVisa }) {
         </LignesInfos>
         <LinearProgress variant="determinate" value={pct} color="success" aria-label={`Payé à ${pct} %`} sx={{ height: 6, borderRadius: 3 }} />
         {!d.facture && d.statut !== 'annule' && total > 0 && (
-          <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">
+          <p className="text-[13px] text-gray-500 dark:text-gray-400">
             Sans facture (visa importé) : il n'entre pas encore dans le reste à encaisser. Déjà payé ? Dites-le dans <Link to="/factures/tri" className="font-semibold underline">Ventes sans facture</Link>. Sinon, le premier paiement crée sa facture.
           </p>
         )}
 
         {(d.paiements ?? []).length > 0 && (
-          <ul className="divide-y divide-[#052468]/[0.07] text-[0.8rem] dark:divide-white/[0.07]">
+          <ul className="divide-y divide-[#052468]/[0.07] text-[13px] dark:divide-white/[0.07]">
             {(d.paiements ?? []).map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2 py-2">
                 <span className="flex min-w-0 items-center gap-2 text-gray-600 dark:text-gray-300">
@@ -238,6 +239,7 @@ export default function VisaDetailsPage() {
   })
 
   const mSave = useSaveDemandeVisa(d?.id)
+  const ajoutTache = useAjoutTache()
 
   const retour = (
     <Link to="/visas" className="group inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">
@@ -268,6 +270,7 @@ export default function VisaDetailsPage() {
 
   const alertes = new Map((d.alertes ?? []).map((a) => [a.demandeur_id, a.message]))
   const paye = Number(d.paye || 0)
+  const sujetTache = { type: 'visa' as const, id: d.id, client: d.client ? { id: d.client.id, label: fullName(d.client) } : null }
 
   return (
     <div className="space-y-4">
@@ -278,7 +281,7 @@ export default function VisaDetailsPage() {
           titre={<span className="inline-flex flex-wrap items-center gap-2">{d.reference || `Demande ${d.id}`}<StatutBadge statut={d.statut} /></span>}
           sousTitre={(
             <>
-              {d.client ? <Link to={`/clients/${d.client.id}`} className="hover:underline">{fullName(d.client)}</Link> : 'Client supprimé'}
+              {d.client ? <Link to={`/clients?voir=${d.client.id}`} className="hover:underline">{fullName(d.client)}</Link> : 'Client supprimé'}
               {', '}{d.pays_destination}{d.type_visa ? `, ${typeVisaLabel(d.type_visa)}` : ''}{d.createur ? `, créée par ${nomMembre(d.createur)}` : ''}
               <DossierBloc type="visa" id={d.id} clientId={d.client_id} dossier={d.dossier} className="mt-1" />
             </>
@@ -294,6 +297,7 @@ export default function VisaDetailsPage() {
               {d.statut === 'annule' && (
                 <Button variant="outlined" onClick={() => mStatut.mutate('constitution')} disabled={mStatut.isPending} startIcon={<RotateCcw size={18} />} sx={{ minHeight: 40 }}>Rouvrir le dossier</Button>
               )}
+              <IconButton onClick={() => ajoutTache.ouvrir(sujetTache)} aria-label="Ajouter une tâche" title="Ajouter une tâche"><ListChecks size={20} /></IconButton>
               {paye <= 0 && (
                 <IconButton onClick={() => setConfirm('delete')} aria-label="Supprimer la demande" title="Supprimer la demande" sx={{ '&:hover': { color: 'error.main' } }}>
                   <Trash2 size={20} />
@@ -302,6 +306,9 @@ export default function VisaDetailsPage() {
             </>
           )} />
       </div>
+
+      <TachesFiche sujet={sujetTache} />
+      {ajoutTache.fenetre}
 
       {/* Étapes */}
       {d.statut === 'annule' ? (
@@ -327,10 +334,10 @@ export default function VisaDetailsPage() {
         <div className="lg:col-span-2 space-y-4 min-w-0">
           <section aria-label="Demandeurs">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white">
+              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[var(--ut-navy)] dark:text-white">
                 <Users size={18} className="text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" /> Demandeurs ({d.demandeurs.length})
               </h2>
-              <span className="text-[0.8rem] text-gray-500 dark:text-gray-400">{decisionsSummary(d.demandeurs)}</span>
+              <span className="text-[13px] text-gray-500 dark:text-gray-400">{decisionsSummary(d.demandeurs)}</span>
             </div>
             <div className="grid gap-3 xl:grid-cols-2">
               {d.demandeurs.map((p, i) => <DemandeurCard key={p.id} demande={d} d={p} index={i} alerte={alertes.get(p.id!)} />)}

@@ -111,7 +111,7 @@ export default function ProfilePage() {
                 value={profil.telephone} onChange={(v) => setProfil({ ...profil, telephone: v })} aide="Facultatif. Proposé aux clients dans vos annonces de voyages." />
             </div>
             <PiedFormulaire onAnnuler={modifie ? () => setProfil(depart) : undefined} enCours={mProfil.isPending} IconeAction={Check} desactive={!modifie || !emailValide}
-              gauche={modifie && <span className="text-[0.8rem] font-medium text-[var(--ut-orange-texte)] dark:text-[#fdba74]">Modifications non enregistrées</span>} />
+              gauche={modifie && <span className="text-[13px] font-medium text-[var(--ut-orange-texte)] dark:text-[#fdba74]">Modifications non enregistrées</span>} />
           </form>
         </SectionFiche>
 
@@ -126,7 +126,7 @@ export default function ProfilePage() {
               </MotDePasse>
               <MotDePasse label="Le même, une seconde fois" value={mdp.confirmation} onChange={(v) => setMdp({ ...mdp, confirmation: v })} visible={voir.nouveau} autoComplete="new-password"
                 erreur={identiques === false && 'Les deux ne sont pas identiques.'} aide={identiques ? 'Les deux sont identiques.' : undefined} />
-              <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Changer de mot de passe déconnecte vos autres appareils.</p>
+              <p className="text-[13px] text-gray-500 dark:text-gray-400">Changer de mot de passe déconnecte vos autres appareils.</p>
             </div>
             <PiedFormulaire enCours={mMdp.isPending} libelle="Changer le mot de passe" IconeAction={KeyRound} desactive={!mdpPret} />
           </form>

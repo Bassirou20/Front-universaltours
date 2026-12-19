@@ -94,7 +94,7 @@ export function ClientPicker({ value, newClient, onSelect, onNewClient, error, a
       <div>
         <span className="label">{label}</span>
         <div className="flex min-h-[2.5rem] items-center gap-3 rounded-[10px] border border-[#052468]/[0.14] bg-[#F3F6FB] py-1.5 pl-2 pr-1.5 dark:border-white/[0.12] dark:bg-[#151f35]">
-          <Avatar aria-hidden sx={{ width: 32, height: 32, fontSize: '0.8rem', fontWeight: 700, bgcolor: 'primary.main', color: 'primary.contrastText' }}>{initiales(value.label)}</Avatar>
+          <Avatar aria-hidden sx={{ width: 32, height: 32, fontSize: 13, fontWeight: 700, bgcolor: 'primary.main', color: 'primary.contrastText' }}>{initiales(value.label)}</Avatar>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{value.label}</div>
             {telConnu && <div className="text-xs tabular-nums text-gray-500 dark:text-gray-400">{telConnu}</div>}
@@ -192,7 +192,7 @@ export function ClientPicker({ value, newClient, onSelect, onNewClient, error, a
           </button>}
         </div>
       )}
-      {error && <p role="alert" className="mx-0.5 mt-1 text-[0.8rem] text-red-700 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="mx-0.5 mt-1 text-[13px] text-red-700 dark:text-red-400">{error}</p>}
     </div>
   )
 }

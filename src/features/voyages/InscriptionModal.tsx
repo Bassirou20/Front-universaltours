@@ -36,13 +36,13 @@ export function InscriptionModal({ open, onClose, departId, voyageId, client }: 
             <div className="min-w-0">
               <div className="font-semibold text-gray-900 dark:text-gray-100">{nom}</div>
               <div className="text-sm text-gray-600 dark:text-gray-300">{fait.depart?.voyage?.nom}, {dateFr(fait.depart?.date_depart)}</div>
-              <div className="text-[0.8rem] text-gray-500 dark:text-gray-400">{fait.reference}, {fait.lignes.map((l) => `${l.libelle} (${l.quantite})`).join(', ')}</div>
+              <div className="text-[13px] text-gray-500 dark:text-gray-400">{fait.reference}, {fait.lignes.map((l) => `${l.libelle} (${l.quantite})`).join(', ')}</div>
             </div>
           </div>
           {fait.statut === 'inscrit' ? (
             <dl className="grid grid-cols-3 gap-2 text-center">
               {([['Total', fait.montant_total, ''], ['Encaissé', fait.paye, 'text-emerald-700 dark:text-emerald-300'], ['Reste', fait.reste, fait.reste > 0 ? 'text-red-700 dark:text-red-400' : '']] as const).map(([l, n, c]) => (
-                <div key={l} className="rounded-[10px] bg-[#F3F6FB] px-2 py-2.5 dark:bg-[#151f35]"><dt className="text-[0.8rem] text-gray-500 dark:text-gray-400">{l}</dt><dd className={`text-sm font-bold tabular-nums ${c}`}>{money(n)}</dd></div>
+                <div key={l} className="rounded-[10px] bg-[#F3F6FB] px-2 py-2.5 dark:bg-[#151f35]"><dt className="text-[13px] text-gray-500 dark:text-gray-400">{l}</dt><dd className={`text-sm font-bold tabular-nums ${c}`}>{money(n)}</dd></div>
               ))}
             </dl>
           ) : <p className="text-sm text-gray-600 dark:text-gray-300">Vous serez prévenu dès qu'une place se libère.</p>}

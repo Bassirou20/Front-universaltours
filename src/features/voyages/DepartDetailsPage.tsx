@@ -1,4 +1,4 @@
-// src/features/voyages/DepartDetailsPage.tsx — un départ : inscrits, argent, coûts
+// src/features/voyages/DepartDetailsPage.tsx — un départ : inscrits et argent, voyageurs, prestations
 import React, { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -8,9 +8,11 @@ import Chip from '@mui/material/Chip'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import {
-  Ban, Check, ChevronLeft, Compass, Copy, FileDown, Lock, Megaphone, MessageCircle, Pencil, Plus, Receipt, Repeat, Search,
+  Ban, Check, ChevronDown, ChevronLeft, Compass, Copy, FileDown, ListChecks, Lock, Megaphone, MessageCircle, Pencil, Plus, Receipt, Repeat, Search,
   StickyNote, Tag, Trash2, TrendingUp, Truck, Users, Wallet,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
@@ -23,13 +25,19 @@ import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { Champ, ChampListe, ChampMontant, ErreurFormulaire, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { EnteteFiche, menuFiche, SectionFiche, TuileFiche } from '../../ui/Fiche'
+import { OngletsListe } from '../../ui/Liste'
+import { useUrlState } from '../../hooks/useUrlState'
 import { errorMessage } from '../visas/visaShared'
+import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
 import { auj, carte, Categorie, dateFr, delai, DepartBadge, InscriptionBadge, ouvrirPdf, placeEnRetard, Places, pluriel, Reglement, useRafraichir, useRetour, vk, type DepartDetail, type InscriptionLigne } from './voyageShared'
 import { DepartForm } from './DepartForm'
 import { InscriptionModal } from './InscriptionModal'
 import { PaiementForm } from './PaiementForm'
 import { ReportGroupeModal } from './ReportGroupeModal'
 import { AnnonceModal } from './AnnonceModal'
+import { PrestationsOnglet } from './PrestationsOnglet'
+import { VoyageursOnglet } from './VoyageursOnglet'
+import { actives } from './prestationShared'
 
 const CATEGORIES_COUT = [
   { value: 'transport', label: 'Transport' }, { value: 'hotel_externe', label: 'Hôtel' }, { value: 'billet_externe', label: 'Billet' }, { value: 'autre', label: 'Autre' },
@@ -65,6 +73,37 @@ function DepenseForm({ departId, onDone, onCancel }: { departId: number; onDone:
   )
 }
 
+/** Les deux listes du départ : l'une pour l'agence et son guide, l'autre pour l'hôtel ou le transporteur. */
+function DocumentsDepart({ id }: { id: number }) {
+  const toast = useToast()
+  const [ancre, setAncre] = useState<HTMLElement | null>(null)
+  const [pdf, setPdf] = useState(false)
+  const ouvrir = async (url: string) => {
+    setAncre(null); setPdf(true)
+    try { await ouvrirPdf(url) } catch { toast.push({ title: "Le document n'a pas pu être ouvert.", tone: 'error' }) }
+    setPdf(false)
+  }
+  const choix = [
+    { url: `/departs/${id}/liste`, label: 'Liste du guide', aide: 'Téléphones, remarques et restes à payer' },
+    { url: `/departs/${id}/participants`, label: 'Liste des participants', aide: "Pour l'hôtel ou le transporteur, sans les prix" },
+  ]
+  return (
+    <>
+      <Button variant="outlined" disabled={pdf} sx={{ minHeight: 40 }} aria-haspopup="menu" aria-expanded={!!ancre} onClick={(e) => setAncre(e.currentTarget)}
+        startIcon={pdf ? <CircularProgress size={16} color="inherit" /> : <FileDown size={18} />} endIcon={<ChevronDown size={18} />}>
+        Documents
+      </Button>
+      <Menu anchorEl={ancre} open={!!ancre} onClose={() => setAncre(null)}>
+        {choix.map((c) => (
+          <MenuItem key={c.url} onClick={() => ouvrir(c.url)} sx={{ py: 1 }}>
+            <span><span className="block text-sm font-medium">{c.label}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{c.aide}</span></span>
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  )
+}
+
 export default function DepartDetailsPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -72,8 +111,9 @@ export default function DepartDetailsPage() {
   const rafraichir = useRafraichir()
   const [modale, setModale] = useState<'editer' | 'inscrire' | 'depense' | 'annuler' | 'reporter' | 'annonce' | null>(null)
   const [supprimer, setSupprimer] = useState(false)
+  const ajoutTache = useAjoutTache()
   const [motif, setMotif] = useState('')
-  const [pdf, setPdf] = useState(false)
+  const [onglet, setOnglet] = useUrlState<string>('onglet', 'inscrits')
   const [recherche, setRecherche] = useState('')
   const [impayes, setImpayes] = useState(false)
   const [voirAnnulees, setVoirAnnulees] = useState(false)
@@ -130,9 +170,9 @@ export default function DepartDetailsPage() {
       <Link to={`/inscriptions/${i.id}`} className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 py-2.5 pl-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_140px]">
         <span className="min-w-0">
           <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">{i.client?.nom ?? 'Client supprimé'}</span>
-          <span className="block truncate text-[0.8rem] text-gray-500 dark:text-gray-400">{i.detail}{placeEnRetard(i) && <span className="font-semibold text-[var(--ut-orange-texte)] dark:text-[#fdba74]">, sans acompte</span>}</span>
+          <span className="block truncate text-[13px] text-gray-500 dark:text-gray-400">{i.detail}{placeEnRetard(i) && <span className="font-semibold text-[var(--ut-orange-texte)] dark:text-[#fdba74]">, sans acompte</span>}</span>
         </span>
-        <span className="hidden min-w-0 truncate text-[0.8rem] text-gray-500 dark:text-gray-400 sm:block">{i.voyageurs.length ? i.voyageurs.join(', ') : 'Noms des voyageurs à compléter'}</span>
+        <span className="hidden min-w-0 truncate text-[13px] text-gray-500 dark:text-gray-400 sm:block">{i.voyageurs.length ? i.voyageurs.join(', ') : 'Noms des voyageurs à compléter'}</span>
         <span className="text-right"><span className="block text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">{money(i.statut === 'annulee' ? i.montant_du : i.montant_total)}</span><Reglement i={i} /></span>
       </Link>
       <span className={cx('flex shrink-0 justify-end', large ? 'w-[84px]' : 'w-10')}>{extra}</span>
@@ -161,15 +201,12 @@ export default function DepartDetailsPage() {
           sousTitre={sousTitre}
           actions={(
             <>
-              <Button variant="outlined" disabled={pdf} sx={{ minHeight: 40 }}
-                startIcon={pdf ? <CircularProgress size={16} color="inherit" /> : <FileDown size={18} />}
-                onClick={async () => { setPdf(true); try { await ouvrirPdf(`/departs/${id}/liste`) } catch { toast.push({ title: 'Liste indisponible.', tone: 'error' }) } setPdf(false) }}>
-                Liste du guide
-              </Button>
+              <DocumentsDepart id={d.id} />
               {peutInscrire && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
               {!annule && <ActionsMenu buttonClassName={menuFiche} items={[
                 ...(peutInscrire && !d.prive ? [{ label: 'Annonce', icon: <Megaphone size={15} />, onClick: () => setModale('annonce') }] : []),
                 { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => setModale('editer') },
+                { label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir({ type: 'depart', id: d.id }) },
                 ...(!d.passe ? [{ label: d.statut === 'ferme' ? 'Rouvrir' : 'Fermer', icon: <Lock size={15} />, onClick: () => m.mutate({ type: 'statut' }) }] : []),
                 ...(inscrits.length ? [{ label: 'Copier les numéros', icon: <Copy size={15} />, onClick: copierNumeros }] : []),
                 ...(d.inscriptions.length ? [{ label: 'Annuler le départ', icon: <Ban size={15} />, tone: 'danger' as const, onClick: () => { setMotif(''); setModale('annuler') } }]
@@ -189,7 +226,7 @@ export default function DepartDetailsPage() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="min-w-0 rounded-xl border border-[#052468]/[0.09] bg-white p-3.5 dark:border-white/[0.09] dark:bg-white/[0.02]">
-          <div className="mb-1.5 text-[0.8rem] font-medium text-gray-500 dark:text-gray-400">Places</div>
+          <div className="mb-1.5 text-[13px] font-medium text-gray-500 dark:text-gray-400">Places</div>
           <Places d={d} />
         </div>
         <TuileFiche label="Vendu" Icone={Receipt} valeur={money(d.bilan.vendu)} />
@@ -199,7 +236,16 @@ export default function DepartDetailsPage() {
           : <TuileFiche label="Bénéfice prévu" Icone={TrendingUp} valeur={money(d.bilan.benefice)} ton={d.bilan.benefice < 0 ? 'alerte' : 'ok'} />}
       </div>
 
-      <div className={cx('grid items-start gap-4', d.module_depenses && 'lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]')}>
+      <TachesFiche sujet={{ type: 'depart', id: d.id }} />
+      {ajoutTache.fenetre}
+
+      <OngletsListe label="Départ" onglets={[
+        { cle: 'inscrits', label: 'Inscrits', n: inscrits.length + attente.length, actif: !['voyageurs', 'prestations'].includes(onglet), onClick: () => setOnglet('inscrits') },
+        { cle: 'voyageurs', label: 'Voyageurs', n: d.voyageurs.reduce((s, g) => s + g.attendus, 0), actif: onglet === 'voyageurs', onClick: () => setOnglet('voyageurs') },
+        { cle: 'prestations', label: 'Prestations', n: actives(d.prestations).length, actif: onglet === 'prestations', onClick: () => setOnglet('prestations') },
+      ]} />
+
+      {onglet === 'prestations' ? <PrestationsOnglet d={d} /> : onglet === 'voyageurs' ? <VoyageursOnglet d={d} /> : <div className={cx('grid items-start gap-4', d.module_depenses && 'lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]')}>
         <div className="min-w-0 space-y-4">
           <SectionFiche titre={`Inscrits${inscrits.length ? ` (${inscrits.length})` : ''}`} Icone={Users} sansMarge
             actions={nbImpayes > 0 && (
@@ -247,7 +293,7 @@ export default function DepartDetailsPage() {
                   <li key={x.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
                     <span className="min-w-0">
                       <span className="block truncate text-gray-900 dark:text-gray-100">{x.libelle}</span>
-                      <span className="block truncate text-[0.8rem] text-gray-500 dark:text-gray-400">{[x.fournisseur_nom, x.statut === 'paye' ? 'Payé' : 'À payer'].filter(Boolean).join(', ')}</span>
+                      <span className="block truncate text-[13px] text-gray-500 dark:text-gray-400">{[x.fournisseur_nom, x.statut === 'paye' ? 'Payé' : 'À payer'].filter(Boolean).join(', ')}</span>
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums">{money(x.montant)}</span>
                   </li>
@@ -255,10 +301,10 @@ export default function DepartDetailsPage() {
                 <li className="flex justify-between gap-3 py-2 text-sm font-bold"><span>Total</span><span className="tabular-nums">{money(d.bilan.couts)}</span></li>
               </ul>
             )}
-            {d.depenses.length > 0 && <Link to="/depenses" className="mt-1 inline-block text-[0.8rem] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">Gérer dans Dépenses</Link>}
+            {d.depenses.length > 0 && <Link to="/depenses" className="mt-1 inline-block text-[13px] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">Gérer dans Dépenses</Link>}
           </SectionFiche>
         )}
-      </div>
+      </div>}
       {d.notes && (
         <SectionFiche titre="Notes internes" Icone={StickyNote}>
           <p className="whitespace-pre-line text-sm text-gray-700 dark:text-gray-300">{d.notes}</p>

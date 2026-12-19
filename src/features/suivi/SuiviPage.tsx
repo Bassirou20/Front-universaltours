@@ -3,26 +3,20 @@
 // Sobre, pensée pour le téléphone, toujours en clair, à la couleur de l'agence.
 // Le lien ouvre un achat (réservation, visa) ou un dossier entier : chacun de ses achats,
 // puis l'argent de tout le dossier, ses échéances et ses documents.
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import axios from 'axios'
+import React, { useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { API_BASE } from '../../lib/axios'
 import { money } from '../../lib/helpers'
-import { normalizePhone } from '../../lib/whatsapp'
-import logoHironda from '../../assets/brand/hironda-mark.png'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles'
 import { Champ } from '../../ui/Champs'
-import { Copy, MessageCircle, Phone, Mail, RefreshCw, Send, Upload } from '../../ui/icons'
+import { Copy, Send, Upload } from '../../ui/icons'
+import { CadrePublic, Contact, couleurSure, dateFr, EnTete, http, Indisponible, messageErreur, Section, type AgencePublique } from './pagePublique'
 
 type Etat = 'recue' | 'verification' | 'refusee' | 'manquante'
 type Piece = { type: string; libelle: string; etat: Etat; motif: string | null }
-type Agence = {
-  nom: string; logo_url: string | null; couleur: string; telephone: string | null; email: string | null; adresse: string | null
-  whatsapp: string | null; moyens: { label: string; valeur: string }[]
-}
+type Agence = AgencePublique & { moyens: { label: string; valeur: string }[] }
 type Etapes = { courante: number; total: number; libelle: string; libelles: string[] }
 type EtatPieces = { demandeurs: { id: number; nom: string; pieces: Piece[] }[]; total: number; recues: number; ouvert: boolean }
 type Element = {
@@ -51,31 +45,6 @@ type Suivi = {
 
 const MAX_OCTETS = 10 * 1024 * 1024
 const ACCEPT = 'image/jpeg,image/png,application/pdf'
-const DEFAUT = '#052468'
-
-// Client HTTP à part : ni jeton d'un agent, ni redirection vers la connexion.
-const http = axios.create({ baseURL: API_BASE })
-
-const dateFr = (d: string) => new Date(d.length === 10 ? `${d}T00:00:00` : d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
-
-function messageErreur(e: any, defaut: string): string {
-  const errs = e?.response?.data?.errors
-  const premier = errs ? (Object.values(errs).flat()[0] as string | undefined) : undefined
-  if (e?.response?.status === 413) return 'Le fichier dépasse 10 Mo.'
-  if (e?.response?.status === 429) return 'Trop de tentatives. Patientez une minute puis réessayez.'
-  return premier || e?.response?.data?.message || defaut
-}
-
-/** Couleur lisible en texte blanc ; sinon le marine par défaut. */
-function couleurSure(hex?: string | null): string {
-  if (!hex || !/^#[0-9A-Fa-f]{6}$/.test(hex)) return DEFAUT
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return 1.05 / (l + 0.05) >= 4.5 ? hex : DEFAUT
-}
 
 export default function SuiviPage() {
   const { token = '' } = useParams()
@@ -94,43 +63,16 @@ export default function SuiviPage() {
   const agence: Agence | null = s?.agence ?? (q.error as any)?.response?.data?.agence ?? null
   const couleur = couleurSure(agence?.couleur)
 
-  // Page privée : ni indexation, ni adresse transmise aux autres sites ; fond clair
-  useEffect(() => {
-    const metas = [['robots', 'noindex,nofollow'], ['referrer', 'no-referrer']].map(([name, content]) => {
-      const m = document.createElement('meta')
-      m.name = name; m.content = content
-      document.head.appendChild(m)
-      return m
-    })
-    const racine = document.documentElement
-    const sombre = racine.classList.contains('dark')
-    racine.classList.remove('dark')
-    return () => { metas.forEach((m) => m.remove()); if (sombre) racine.classList.add('dark') }
-  }, [])
-  useEffect(() => {
-    if (agence?.nom) document.title = s?.reference ? `${s.reference} – ${agence.nom}` : agence.nom
-  }, [agence?.nom, s?.reference])
-
   const maj = (next: Suivi) => qc.setQueryData(cle, next)
-  // Boutons et champs Material à la couleur de l'agence, pas à celle d'Hironda
-  const theme = useMemo(() => (outer: Theme) => createTheme({ ...outer, palette: { ...outer.palette, primary: { main: couleur, contrastText: '#fff' } } }), [couleur])
 
   return (
-    <ThemeProvider theme={theme}>
-    <div className="min-h-screen bg-[#f6f7f9] text-[#111827] text-sm leading-relaxed" style={{ colorScheme: 'light' }}>
-      <div className="mx-auto min-h-screen w-full max-w-lg bg-white sm:border-x border-[#eceef2] flex flex-col">
-        {q.isLoading ? (
-          <div className="flex-1 flex items-center justify-center" role="status">
-            <CircularProgress size={28} /><span className="sr-only">Chargement de votre dossier</span>
-          </div>
-        ) : q.isError ? (
-          <Indisponible erreur={q.error} agence={agence} couleur={couleur} reessayer={() => q.refetch()} />
-        ) : s ? (
-          <Contenu s={s} agence={agence} token={token} couleur={couleur} maj={maj} apercu={apercu} />
-        ) : null}
-      </div>
-    </div>
-    </ThemeProvider>
+    <CadrePublic agence={agence} titre={s?.reference} chargement={q.isLoading ? 'Chargement de votre dossier' : null}>
+      {q.isError ? (
+        <Indisponible erreur={q.error} agence={agence} quoi="Le dossier" reessayer={() => q.refetch()} />
+      ) : s ? (
+        <Contenu s={s} agence={agence} token={token} couleur={couleur} maj={maj} apercu={apercu} />
+      ) : null}
+    </CadrePublic>
   )
 }
 
@@ -144,7 +86,7 @@ function Contenu({ s, agence, token, couleur, maj, apercu }: { s: Suivi; agence:
   return (
     <>
       {apercu && <p className="bg-[#f1f2f5] px-5 py-2 text-xs text-[#4b5563]">Aperçu : voici ce que voit votre client. Les envois sont désactivés.</p>}
-      <EnTete agence={agence} couleur={couleur} reference={s.reference} />
+      <EnTete agence={agence} reference={s.reference} />
 
       <main className="flex-1">
         <Section>
@@ -469,36 +411,6 @@ function SousSection({ titre, droite, children }: { titre?: string; droite?: str
   )
 }
 
-function EnTete({ agence, couleur, reference }: { agence: Agence | null; couleur: string; reference?: string | null }) {
-  const [casse, setCasse] = useState(false)
-  return (
-    <header className="flex items-center justify-between gap-3 border-b border-[#eceef2] px-5 py-3.5">
-      <div className="flex items-center gap-2.5 min-w-0">
-        {/* Tant que l'agence n'a pas mis son logo : celui de Hironda, à côté de son nom */}
-        {agence && !casse
-          ? <img src={agence.logo_url || logoHironda} alt="" onError={() => setCasse(true)} className="h-9 max-w-[7rem] object-contain" />
-          : <span className="h-8 w-8 shrink-0 rounded-md flex items-center justify-center text-xs font-semibold text-white" style={{ background: couleur }} aria-hidden="true">{(agence?.nom ?? '').split(/\s+/).map((m) => m[0]).join('').slice(0, 2).toUpperCase()}</span>}
-        <span className="font-semibold truncate">{agence?.nom}</span>
-      </div>
-      {reference && <span className="shrink-0 text-xs text-[#6b7280]">{reference}</span>}
-    </header>
-  )
-}
-
-function Section({ titre, droite, children }: { titre?: string; droite?: string; children: React.ReactNode }) {
-  return (
-    <section className="border-b border-[#eceef2] px-5 py-4">
-      {titre && (
-        <div className="mb-2.5 flex items-baseline justify-between gap-3">
-          <h2 className="text-[13px] font-semibold text-[#374151]">{titre}</h2>
-          {droite && <span className="text-xs text-[#6b7280]">{droite}</span>}
-        </div>
-      )}
-      {children}
-    </section>
-  )
-}
-
 const Ligne = ({ label, valeur }: { label: string; valeur: string }) => (
   <div className="flex items-baseline justify-between gap-4"><dt className="text-xs text-[#6b7280]">{label}</dt><dd>{valeur}</dd></div>
 )
@@ -516,33 +428,5 @@ function Moyen({ label, valeur }: { label: string; valeur: string }) {
       </div>
       <p className="break-words select-all tabular-nums">{valeur}</p>
     </div>
-  )
-}
-
-function Contact({ agence, reference }: { agence: Agence | null; reference?: string | null }) {
-  const numero = agence?.whatsapp ? normalizePhone(agence.whatsapp) : ''
-  const sx = { minHeight: 48, color: '#111827', borderColor: '#d1d5db' }
-  if (/^\d{8,15}$/.test(numero)) {
-    const texte = reference ? `Bonjour, au sujet de mon dossier ${reference} : ` : 'Bonjour, '
-    return <Button component="a" variant="outlined" fullWidth sx={sx} startIcon={<MessageCircle size={18} />} href={`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noopener noreferrer">Contacter l'agence sur WhatsApp</Button>
-  }
-  if (agence?.telephone) return <Button component="a" variant="outlined" fullWidth sx={sx} startIcon={<Phone size={18} />} href={`tel:${agence.telephone.replace(/\s/g, '')}`}>Appeler l'agence</Button>
-  if (agence?.email) return <Button component="a" variant="outlined" fullWidth sx={sx} startIcon={<Mail size={18} />} href={`mailto:${agence.email}`}>Écrire à l'agence</Button>
-  return null
-}
-
-function Indisponible({ erreur, agence, couleur, reessayer }: { erreur: any; agence: Agence | null; couleur: string; reessayer: () => void }) {
-  const reponse = erreur?.response
-  const reseau = !reponse || reponse.status >= 500 || reponse.status === 429
-  return (
-    <>
-      {agence && <EnTete agence={agence} couleur={couleur} />}
-      <div className="flex-1 flex flex-col items-center justify-center px-6 text-center gap-2">
-        <h1 className="text-lg font-semibold">{reseau ? 'Le dossier ne se charge pas' : reponse.status === 404 ? 'Lien introuvable' : "Ce lien n'est plus actif"}</h1>
-        <p className="text-[#4b5563] max-w-sm">{reseau ? 'Vérifiez votre connexion puis réessayez.' : reponse.data?.message}</p>
-        {reseau && <Button variant="outlined" onClick={reessayer} startIcon={<RefreshCw size={18} />} sx={{ mt: 1, minHeight: 44 }}>Réessayer</Button>}
-      </div>
-      <div className="px-5 py-5"><Contact agence={agence} /></div>
-    </>
   )
 }

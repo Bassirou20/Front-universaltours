@@ -52,9 +52,12 @@ export const normalizeList = (input: any): any[] => {
 
 // ─── Currency formatter ───────────────────────────────────────────────────────
 
+/** « 2 100 000 » : espace insécable normale entre les milliers, l'espace fine est presque invisible en Figtree. */
+export const nombreFr = (n: number, decimales = 2) =>
+  n.toLocaleString('fr-FR', { maximumFractionDigits: decimales }).replace(/\u202f/g, '\u00a0')
+
 /** Le franc CFA n'a pas de centimes : montants XOF arrondis à l'unité. */
-export const money = (n: unknown, devise = 'XOF') =>
-  `${Number(n || 0).toLocaleString('fr-FR', { maximumFractionDigits: devise === 'XOF' ? 0 : 2 })} ${devise}`
+export const money = (n: unknown, devise = 'XOF') => `${nombreFr(Number(n || 0), devise === 'XOF' ? 0 : 2)} ${devise}`
 
 // ─── Date formatters ──────────────────────────────────────────────────────────
 

@@ -243,7 +243,7 @@ function Section({ titre, action, children }: { titre: string; action?: React.Re
   return (
     <section>
       <div className="flex items-center justify-between gap-2 mb-2">
-        <h3 className="text-[0.9rem] font-bold text-[var(--ut-navy)] dark:text-white">{titre}</h3>
+        <h3 className="text-[14px] font-bold text-[var(--ut-navy)] dark:text-white">{titre}</h3>
         {action}
       </div>
       {children}

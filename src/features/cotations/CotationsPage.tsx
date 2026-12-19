@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { Calculator, Plus, FileText, Copy, Trash2, Pencil } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { money, cx } from '../../lib/helpers'
-import { BarreListe, BoutonListe, CarteListe, dateCourte, EnteteListe, Etat, OngletsListe, PiedListe, VideListe, type Onglet, type TonEtat } from '../../ui/Liste'
+import { BarreListe, BoutonListe, CarteListe, dateCourte, EnteteListe, Etat, OngletsListe, PiedListe, VideListe, type Onglet } from '../../ui/Liste'
 import { Tableau, type Colonne } from '../../ui/Tableau'
 import { ActionsMenu } from '../../ui/ActionsMenu'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
@@ -14,10 +14,10 @@ import { useToast } from '../../ui/Toasts'
 import { useUrlState, useUrlNumber } from '../../hooks/useUrlState'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
 import { pluriel } from '../voyages/voyageShared'
-import { STATUT_LABELS, type Cotation, type CotationStatut } from './types'
+import { NouvelleVersion } from './NouvelleVersion'
+import { STATUT_LABELS, TONS_COTATION, type Cotation, type CotationStatut } from './types'
 
 const PER_PAGE = 20
-const TONS_COTATION: Record<CotationStatut, TonEtat> = { brouillon: 'gris', envoyee: 'ciel', acceptee: 'vert', refusee: 'rouge', expiree: 'ambre' }
 
 export async function openCotationPdf(id: number, onError: (msg: string) => void) {
   try {
@@ -43,6 +43,7 @@ export default function CotationsPage() {
   const r = useRecherche(setPage)
   const search = r.search
   const [toDelete, setToDelete] = useState<Cotation | null>(null)
+  const [aCopier, setACopier] = useState<Cotation | null>(null)
 
   const q = useQuery({
     queryKey: ['cotations', { search, statut, page, parPage }],
@@ -53,15 +54,6 @@ export default function CotationsPage() {
   const counts: Record<string, number> = q.data?.counts ?? {}
   const total = Object.values(counts).reduce((a, b) => a + Number(b || 0), 0)
 
-  const mDupliquer = useMutation({
-    mutationFn: async (id: number) => (await api.post(`/cotations/${id}/dupliquer`)).data as Cotation,
-    onSuccess: (c) => {
-      qc.invalidateQueries({ queryKey: ['cotations'] })
-      toast.push({ tone: 'success', title: 'Copie créée : ajustez le client, les dates et les prix' })
-      navigate(`/cotations/${c.id}`)
-    },
-    onError: (err: any) => toast.push({ tone: 'error', title: err?.response?.data?.message || 'Duplication impossible.' }),
-  })
   const mDelete = useMutation({
     mutationFn: async (id: number) => api.delete(`/cotations/${id}`),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['cotations'] }); toast.push({ tone: 'success', title: 'Cotation supprimée' }) },
@@ -71,7 +63,7 @@ export default function CotationsPage() {
   const actions = (c: Cotation) => [
     { label: 'Proposition client', icon: <FileText size={15} />, onClick: () => openCotationPdf(c.id!, (m) => toast.push({ tone: 'error', title: m })) },
     { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => navigate(`/cotations/${c.id}`) },
-    { label: 'Dupliquer', icon: <Copy size={15} />, onClick: () => mDupliquer.mutate(c.id!) },
+    { label: 'Autre version', icon: <Copy size={15} />, onClick: () => setACopier(c) },
     { label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setToDelete(c) },
   ]
   const voyageurs = (c: Cotation) => (c.enfants
@@ -93,8 +85,8 @@ export default function CotationsPage() {
       cle: 'voyage', titre: 'Voyage', align: 'left', mobile: 'titre',
       rendu: (c) => (
         <>
-          <span className="block max-w-[20rem] truncate font-semibold text-gray-900 dark:text-gray-100" title={c.titre}>{c.titre}</span>
-          <span className="block max-w-[20rem] truncate text-xs text-gray-500 dark:text-gray-400">{[c.reference, c.destination].filter(Boolean).join(', ')}</span>
+          <span className="block max-w-[max(20rem,22vw)] truncate font-semibold text-gray-900 dark:text-gray-100" title={c.titre}>{c.titre}</span>
+          <span className="block max-w-[max(20rem,22vw)] truncate text-xs text-gray-500 dark:text-gray-400">{[c.reference, c.destination].filter(Boolean).join(', ')}</span>
         </>
       ),
     },
@@ -102,7 +94,7 @@ export default function CotationsPage() {
       cle: 'client', titre: 'Client',
       rendu: (c) => (
         <>
-          <span className={cx('block max-w-[14rem] truncate md:mx-auto', c.client ? 'text-gray-800 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400')}>{clientName(c.client)}</span>
+          <span className={cx('block max-w-[max(14rem,15vw)] truncate md:mx-auto', c.client ? 'text-gray-800 dark:text-gray-200' : 'text-gray-500 dark:text-gray-400')}>{clientName(c.client)}</span>
           <span className="block text-xs text-gray-500 dark:text-gray-400">{voyageurs(c)}</span>
         </>
       ),
@@ -147,6 +139,7 @@ export default function CotationsPage() {
         </CarteListe>
       )}
 
+      {aCopier && <NouvelleVersion cotation={aCopier} onClose={() => setACopier(null)} onCreee={(c) => navigate(`/cotations/${c.id}`)} />}
       <ConfirmDialog open={!!toDelete} itemName={toDelete?.titre} message="La cotation sera supprimée. Une réservation déjà créée à partir d'elle n'est pas touchée."
         onCancel={() => setToDelete(null)} onConfirm={() => { if (toDelete?.id) mDelete.mutate(toDelete.id); setToDelete(null) }} />
     </div>

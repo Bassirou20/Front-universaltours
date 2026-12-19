@@ -132,7 +132,7 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
           <p className="py-2 text-sm text-gray-500 dark:text-gray-400">Aucune pièce déposée pour le moment.</p>
         ) : groups.map((g) => (
           <div key={g.key}>
-            {!seul && <h4 className="mb-2 text-[0.8rem] font-semibold text-gray-600 dark:text-gray-300">{g.title}</h4>}
+            {!seul && <h4 className="mb-2 text-[13px] font-semibold text-gray-600 dark:text-gray-300">{g.title}</h4>}
             <ul className="divide-y divide-[#052468]/[0.07] overflow-hidden rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]">
               {g.items.map((doc) => (
                 <li key={doc.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
@@ -153,14 +153,14 @@ export function VisaDocumentsPanel({ demande }: { demande: DemandeVisa }) {
                         else mPatch.mutate({ id: doc.id, body: { statut } })
                       }}
                       slotProps={{ select: { native: true, inputProps: { 'aria-label': 'Statut de la pièce', className: cx('font-semibold', DOC_STATUT_TONE[doc.statut]) } } }}
-                      sx={{ '& .MuiNativeSelect-select': { py: '5px', fontSize: '0.8rem', borderRadius: '10px' } }}>
+                      sx={{ '& .MuiNativeSelect-select': { py: '5px', fontSize: 13, borderRadius: '10px' } }}>
                       {(Object.keys(DOC_STATUT_LABEL) as DocStatut[]).map((s) => <option key={s} value={s}>{DOC_STATUT_LABEL[s]}</option>)}
                     </TextField>
                     {!seul && (
                       <TextField select size="small" value={String(doc.demandeur_id ?? '')} disabled={busyId === doc.id}
                         onChange={(e) => mPatch.mutate({ id: doc.id, body: { demandeur_id: e.target.value ? Number(e.target.value) : null } })}
                         slotProps={{ select: { native: true, inputProps: { 'aria-label': 'Demandeur concerné' } } }}
-                        sx={{ maxWidth: 160, '& .MuiNativeSelect-select, & .MuiSelect-select': { py: '5px', fontSize: '0.8rem' } }}>
+                        sx={{ maxWidth: 160, '& .MuiNativeSelect-select, & .MuiSelect-select': { py: '5px', fontSize: 13 } }}>
                         {demandeurs.map((d) => <option key={d.id} value={String(d.id)}>{fullName(d) || d.nom}</option>)}
                         <option value="">Tout le dossier</option>
                       </TextField>

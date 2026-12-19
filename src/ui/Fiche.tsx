@@ -64,7 +64,7 @@ export function TuileFiche({ Icone, label, valeur, sous, ton = 'neutre', chargem
   return (
     <div className={cx('min-w-0 rounded-xl border border-[#052468]/[0.09] bg-white p-3.5 dark:border-white/[0.09] dark:bg-white/[0.02]', className)}>
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[0.8rem] font-medium text-gray-500 dark:text-gray-400">{label}</span>
+        <span className="text-[13px] font-medium text-gray-500 dark:text-gray-400">{label}</span>
         {Icone && <span aria-hidden className={cx('-mr-0.5 -mt-0.5 hidden h-8 w-8 shrink-0 sm:inline-flex items-center justify-center rounded-full', t.icone)}><Icone size={17} /></span>}
       </div>
       {chargement ? <Skeleton width="70%" height={28} /> : (
@@ -91,7 +91,7 @@ export function SectionFiche({ titre, Icone, actions, children, sansMarge, class
     <section className={cx('min-w-0 overflow-hidden rounded-xl border border-[#052468]/[0.1] bg-white dark:border-white/[0.1] dark:bg-transparent', className)} aria-label={titre}>
       <header className="flex min-h-[48px] items-center gap-2 border-b border-[#052468]/[0.08] bg-[#F3F6FB] px-4 py-2 dark:border-white/[0.08] dark:bg-[#151f35]">
         {Icone && <Icone size={18} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />}
-        <h3 className="min-w-0 flex-1 truncate text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white">{titre}</h3>
+        <h3 className="min-w-0 flex-1 truncate text-[15px] font-bold text-[var(--ut-navy)] dark:text-white">{titre}</h3>
         {actions && <div className="flex shrink-0 items-center gap-1">{actions}</div>}
       </header>
       <div className={sansMarge ? '' : 'p-4'}>{children}</div>
@@ -122,7 +122,7 @@ export function Info({ Icone, label, valeur, copier, note, alerte, className }: 
   const aCopier = copier === true && typeof valeur === 'string' ? valeur : typeof copier === 'string' ? copier : ''
   return (
     <div className={cx('relative min-w-0', Icone && 'pl-12', className)}>
-      <dt className="text-[0.8rem] font-medium text-gray-500 dark:text-gray-400">
+      <dt className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
         {Icone && (
           <span aria-hidden className="absolute left-0 top-0.5 inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#052468]/[0.06] text-[var(--ut-navy)] dark:bg-white/[0.07] dark:text-[var(--ut-bleu)]">
             <Icone size={18} />
@@ -131,7 +131,7 @@ export function Info({ Icone, label, valeur, copier, note, alerte, className }: 
         {label}
       </dt>
       <dd className="flex min-w-0 items-center gap-1">
-        <span className={cx('min-w-0 break-words text-[0.93rem]', vide ? 'text-gray-500 dark:text-gray-400' : 'font-medium text-gray-900 dark:text-gray-100')}>
+        <span className={cx('min-w-0 break-words text-[14px]', vide ? 'text-gray-500 dark:text-gray-400' : 'font-medium text-gray-900 dark:text-gray-100')}>
           {vide ? 'Non renseigné' : valeur}
         </span>
         {!vide && aCopier && <BoutonCopier texte={aCopier} quoi={label.toLowerCase()} />}

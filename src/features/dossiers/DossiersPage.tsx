@@ -141,8 +141,8 @@ export default function DossiersPage() {
       cle: 'dossier', titre: 'Dossier', align: 'left', mobile: 'titre',
       rendu: (d) => (
         <>
-          <span className="block max-w-[20rem] truncate font-semibold text-gray-900 dark:text-gray-100">{nomDossier(d)}</span>
-          <span className="block max-w-[20rem] truncate text-xs text-gray-500 dark:text-gray-400">{nomClient(d.client)}, {d.reference}</span>
+          <span className="block max-w-[max(20rem,22vw)] truncate font-semibold text-gray-900 dark:text-gray-100">{nomDossier(d)}</span>
+          <span className="block max-w-[max(20rem,22vw)] truncate text-xs text-gray-500 dark:text-gray-400">{nomClient(d.client)}, {d.reference}</span>
         </>
       ),
     },

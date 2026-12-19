@@ -59,9 +59,9 @@ function Fusion({ fiches, prudent, onFait, autres }: { fiches: Fiche[]; prudent?
                 <div className="text-sm font-semibold text-gray-900 dark:text-gray-100 break-words">{f.nom}</div>
                 <div className="text-xs text-gray-500 dark:text-gray-400">{[f.telephone, f.email, f.dossiers !== undefined ? (f.dossiers ? pluriel(f.dossiers, 'dossier') : 'aucun dossier') : null].filter(Boolean).join(', ') || 'Aucune coordonnée'}</div>
               </div>
-              <FormControlLabel label="Garder" sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: '0.86rem', fontWeight: 600 } }}
+              <FormControlLabel label="Garder" sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: 13, fontWeight: 600 } }}
                 control={<Radio size="small" checked={on} onChange={() => { setGarde(f.id); setSel(proposees(f.id)) }} slotProps={{ input: { 'aria-label': `Garder la fiche de ${f.nom}` } }} />} />
-              <FormControlLabel label="Fusionner" className={cx(on && 'invisible')} sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: '0.86rem', fontWeight: 600 } }}
+              <FormControlLabel label="Fusionner" className={cx(on && 'invisible')} sx={{ mr: 0, '& .MuiFormControlLabel-label': { fontSize: 13, fontWeight: 600 } }}
                 control={<Checkbox size="small" checked={!on && sel.includes(f.id)} onChange={(e) => setSel((s) => (e.target.checked ? [...s, f.id] : s.filter((x) => x !== f.id)))} slotProps={{ input: { 'aria-label': `Fusionner ${f.nom}` } }} />} />
             </li>
           )
@@ -96,7 +96,7 @@ export function DoublonsListe() {
       <p className="text-sm text-gray-600 dark:text-gray-300">Rien n'est fusionné sans vous : un même numéro peut être celui d'une famille.</p>
       {q.data.map((g) => (
         <section key={g.cle} aria-label={RAISON[g.raison]}>
-          <h3 className="mb-2 text-[0.93rem] font-bold text-[var(--ut-navy)] dark:text-white">{RAISON[g.raison]}</h3>
+          <h3 className="mb-2 text-[14px] font-bold text-[var(--ut-navy)] dark:text-white">{RAISON[g.raison]}</h3>
           <Fusion key={g.clients.map((c) => c.id).join()} fiches={g.clients} onFait={() => {}}
             prudent={g.raison === 'telephone'}
             autres={<Button variant="outlined" disabled={ignorer.isPending} onClick={() => ignorer.mutate(g.cle)}>Ce sont des personnes différentes</Button>} />

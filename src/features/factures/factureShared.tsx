@@ -77,7 +77,7 @@ export function useRafraichirArgent() {
   const qc = useQueryClient()
   return () => {
     for (const k of ['factures', 'factures-light', 'paiements', 'clients', 'client-resume', 'client-reservations', 'client-solde-avoir', 'reservations', 'reservation',
-      'demandes-visa', 'demande-visa', 'inscriptions', 'departs', 'voyages', 'avoirs', 'avoir-detail', 'depenses', 'dashboard', 'notifications', 'dossiers', 'rappels', 'rapports']) qc.invalidateQueries({ queryKey: [k] })
+      'demandes-visa', 'demande-visa', 'inscriptions', 'departs', 'voyages', 'avoirs', 'avoir-detail', 'depenses', 'dashboard', 'notifications', 'dossiers', 'rappels', 'rapports', 'taches']) qc.invalidateQueries({ queryKey: [k] })
   }
 }
 

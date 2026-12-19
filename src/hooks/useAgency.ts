@@ -5,6 +5,7 @@ import { api, getImpersonatedAgency } from '../lib/axios'
 import { useAuth } from '../store/auth'
 import type { CotationReglages } from '../features/cotations/types'
 import type { VoyageReglages } from '../features/voyages/VoyageReglagesSection'
+import type { TacheReglages } from '../features/taches/TacheReglagesSection'
 
 export type Agency = {
   id: number
@@ -36,6 +37,8 @@ export type Agency = {
   cotation_reglages?: CotationReglages
   /** Catégories de voyages et délai des places sans acompte */
   voyage_reglages?: VoyageReglages
+  /** Tâches créées toutes seules, et leur délai */
+  tache_reglages?: TacheReglages
   days_left_in_trial?: number | null
   // Limites de la formule courante (gating « accès selon la formule »)
   plan_limits?: {

@@ -106,8 +106,10 @@ export const AppShell: React.FC = () => {
 
           <Topbar onOpenSidebar={() => setSidebarOpen(true)} />
 
-          <main className="flex-1 overflow-y-auto">
-            <div className="max-w-7xl mx-auto px-3 md:px-4 lg:px-6 xl:px-8 py-4 lg:py-6">
+          {/* « relative » : les textes cachés (lecteurs d'écran) restent dans la zone qui défile, sinon la page entière s'allonge */}
+          <main className="relative flex-1 overflow-y-auto">
+            {/* Toute la largeur : le contenu s'étend quand la barre latérale se réduit */}
+            <div className="px-3 md:px-4 lg:px-6 py-4 lg:py-6">
               <Outlet />
             </div>
           </main>

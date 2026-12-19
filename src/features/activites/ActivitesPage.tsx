@@ -4,7 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { api } from '../../lib/axios'
 import { cx, normalizePaged } from '../../lib/helpers'
 import { LoadError } from '../../ui/LoadError'
-import { Activity, ArrowRight, ChevronDown, CreditCard, Eye, Link2, LogIn, LogOut, Pencil, Plus, Trash2, Upload } from '../../ui/icons'
+import { Activity, ArrowRight, Check, ChevronDown, CreditCard, Eye, Link2, LogIn, LogOut, MessageSquare, Pencil, Plus, Trash2, Upload } from '../../ui/icons'
 import { BarreListe, BoutonListe, CarteListe, DateFiltre, EnteteListe, dateCourte, OngletsListe, PiedListe, VideListe, type Onglet, type TonEtat } from '../../ui/Liste'
 import { useUrlState, useUrlNumber } from '../../hooks/useUrlState'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
@@ -41,9 +41,11 @@ const MODELES: Record<string, [string, Genre]> = {
   Voyage: ['Voyage', 'm'],
   VoyageTarif: ['Tarif de voyage', 'm'],
   VoyageDepart: ['Départ', 'm'],
+  DepartPrestation: ['Prestation', 'f'],
   VoyageAffiche: ['Affiche', 'f'],
   Inscription: ['Inscription', 'f'],
   Cotation: ['Cotation', 'f'],
+  Tache: ['Tâche', 'f'],
   DemandeVisa: ['Demande de visa', 'f'],
   Fournisseur: ['Fournisseur', 'm'],
   User: ['Membre', 'm'],
@@ -62,6 +64,9 @@ const ACTIONS: Record<string, { Icone: typeof Plus; ton: TonEtat }> = {
   suivi_ouvert: { Icone: Eye, ton: 'orange' },
   suivi_justificatif: { Icone: Upload, ton: 'orange' },
   suivi_piece: { Icone: Upload, ton: 'orange' },
+  proposition_ouverte: { Icone: Eye, ton: 'orange' },
+  proposition_question: { Icone: MessageSquare, ton: 'orange' },
+  proposition_acceptee: { Icone: Check, ton: 'vert' },
   abonnement: { Icone: CreditCard, ton: 'orange' },
 }
 const TEINTES: Record<TonEtat, string> = {
@@ -249,7 +254,7 @@ export default function ActivitesPage() {
             <div className={cx('space-y-1 transition-opacity', q.isFetching && q.isPlaceholderData && 'opacity-60')}>
               {jours.map((j) => (
                 <section key={j.cle} aria-label={libelleJour(j.cle)}>
-                  <h2 className="rounded-lg bg-[#052468]/[0.03] px-3 py-2 text-[0.8rem] font-bold text-[var(--ut-navy)] dark:bg-[#7D9CF7]/[0.06] dark:text-[var(--ut-bleu)]">{libelleJour(j.cle)}</h2>
+                  <h2 className="rounded-lg bg-[#052468]/[0.03] px-3 py-2 text-[13px] font-bold text-[var(--ut-navy)] dark:bg-[#7D9CF7]/[0.06] dark:text-[var(--ut-bleu)]">{libelleJour(j.cle)}</h2>
                   <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                     {j.items.map((l) => <Ligne key={l.id} log={l} />)}
                   </ul>

@@ -2,7 +2,7 @@
 import React, { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, Plus } from '../../ui/icons'
+import { CalendarDays, Check, Plus } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money, normalizeList, normalizePaged } from '../../lib/helpers'
 import { useUrlNumber, useUrlState } from '../../hooks/useUrlState'
@@ -68,7 +68,7 @@ export default function DepartsPage() {
       cle: 'voyage', titre: 'Voyage', mobile: 'titre',
       rendu: (d) => (
         <>
-          <span className="block max-w-[18rem] truncate font-semibold text-gray-900 dark:text-gray-100 md:mx-auto md:font-medium">{d.voyage?.nom}</span>
+          <span className="block max-w-[max(18rem,20vw)] truncate font-semibold text-gray-900 dark:text-gray-100 md:mx-auto md:font-medium">{d.voyage?.nom}</span>
           <span className="block text-xs text-gray-500 dark:text-gray-400">
             <span className="md:hidden">{dateCourte(d.date_depart)}, <Echeance iso={d.date_depart} />{d.voyage?.categorie ? `, ${d.voyage.categorie}` : ''}</span>
             <span className="hidden md:inline">{d.voyage?.categorie}</span>
@@ -77,6 +77,19 @@ export default function DepartsPage() {
       ),
     },
     { cle: 'places', titre: 'Places', rendu: (d) => <Places d={d} className="max-w-[200px] md:mx-auto" /> },
+    {
+      cle: 'prestations', titre: 'Prestations',
+      rendu: (d) => {
+        const p = d.production
+        if (!p?.total) return <span className="text-gray-400 dark:text-gray-500" aria-label="Aucune prestation">-</span>
+        const fini = p.reservees >= p.total
+        return (
+          <span title={`${p.reservees} réservée${p.reservees > 1 ? 's' : ''} sur ${p.total}`} className={cx('inline-flex items-center gap-1 whitespace-nowrap text-sm tabular-nums', fini ? 'text-emerald-700 dark:text-emerald-300' : 'text-gray-700 dark:text-gray-200')}>
+            {fini && <Check size={16} />}{p.reservees} sur {p.total}
+          </span>
+        )
+      },
+    },
     { cle: 'etat', titre: 'État', rendu: (d) => <EtatDepart d={d} /> },
     {
       cle: 'vendu', titre: 'Vendu', mobile: 'droite',

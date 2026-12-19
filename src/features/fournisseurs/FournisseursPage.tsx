@@ -67,7 +67,7 @@ function FournisseurForm({ f, onDone, onCancel }: { f: Fournisseur | null; onDon
           <Champ label="Email" Icone={Mail} type="email" maxLength={255} placeholder="Facultatif" value={email} onChange={setEmail}
             erreur={essai && emailInvalide && "Cet email n'est pas valide."} />
           <Champ className="sm:col-span-2" label="Site web" Icone={Globe} maxLength={255} placeholder="Facultatif" value={site} onChange={setSite} />
-          <Champ className="sm:col-span-2" label="Note" Icone={StickyNote} lignes={2} placeholder="Conditions, interlocuteur, délais de paiement…" value={description} onChange={setDescription} />
+          <Champ className="sm:col-span-2" label="Note" Icone={StickyNote} lignes={2} placeholder="Ville, interlocuteur, conditions, délais de paiement…" value={description} onChange={setDescription} />
         </GrilleChamps>
         <ErreurFormulaire>{erreur}</ErreurFormulaire>
       </div>
@@ -125,7 +125,7 @@ export default function FournisseursPage() {
           <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]"><Truck size={16} /></span>
           <span className="min-w-0">
             <span className="block font-semibold text-gray-900 dark:text-gray-100">{f.nom}</span>
-            {f.description && <span className="block max-w-[18rem] truncate text-xs text-gray-500 dark:text-gray-400">{f.description}</span>}
+            {f.description && <span className="block max-w-[max(18rem,20vw)] truncate text-xs text-gray-500 dark:text-gray-400">{f.description}</span>}
           </span>
         </span>
       ),
@@ -194,7 +194,7 @@ export default function FournisseursPage() {
               </>} />
           ) : <>
             <BarreListe nbFiltres={type ? 1 : 0} onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
-              recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Nom, email ou téléphone" />}
+              recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Nom, ville, email ou téléphone" />}
               filtres={
                 <ChampChoix label="Type" value={type} largeur={200} onChange={(x) => { setType(x.target.value); setPage(1) }}>
                   <option value="">Tous les types</option>

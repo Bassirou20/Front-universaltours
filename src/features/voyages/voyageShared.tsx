@@ -13,10 +13,11 @@ import { EnteteListe, Etat, type TonEtat } from '../../ui/Liste'
 import type { DossierLien } from '../dossiers/dossierShared'
 import type { Createur } from '../../ui/Createur'
 import { LogoMode } from '../../ui/Logos'
+import type { GroupeVoyageurs, Prestation } from './prestationShared'
 
 export type InscriptionStatut = 'inscrit' | 'attente' | 'annulee'
 export type Tarif = { id: number; libelle: string; prix: number; personnes: number; actif: boolean; prix_base?: number }
-export type VoyageLite = { id: number; nom: string; categorie: string; sur_mesure?: boolean; destination?: string | null; duree?: string | null }
+export type VoyageLite = { id: number; nom: string; categorie: string; sur_mesure?: boolean; destination?: string | null; duree?: string | null; passeport_requis?: boolean }
 export type Depart = {
   id: number; voyage_id: number; date_depart: string; date_retour: string | null; date_limite: string | null; rendez_vous: string | null
   statut: 'ouvert' | 'ferme' | 'annule'; prive: boolean; passe: boolean; notes: string | null; prix: Record<string, number>
@@ -24,6 +25,10 @@ export type Depart = {
   voyage?: VoyageLite | null; vendu?: number; reste?: number
   /** Paiement en plusieurs fois proposé à chaque inscription. */
   plan_paiement?: PartPlan[]
+  /** Nom et téléphone à joindre pendant le voyage, imprimés dans le carnet. */
+  contact_sur_place?: string | null
+  /** Prestations à réserver et déjà réservées (liste des départs). */
+  production?: { total: number; reservees: number }
 }
 export type PartPlan = { pourcentage: number; quand: 'inscription' | 'avant_depart'; jours: number | null }
 export type Affiche = { id: number; voyage_id: number; depart_id: number | null; nom: string; taille: number; largeur: number; hauteur: number }
@@ -31,6 +36,7 @@ export type Voyage = VoyageLite & {
   createur?: Createur | null
   affiches?: Affiche[]; affiche_id?: number | null; accroche?: string | null
   description: string | null; inclus: string | null; conditions: string | null; actif: boolean
+  programme?: { titre: string; texte: string }[] | null; infos_pratiques?: string | null
   tarifs: Tarif[]; departs?: Depart[]; prix_min?: number | null; prochain_depart?: Depart | null; departs_a_venir?: number
 }
 export type InscriptionLigne = {
@@ -39,24 +45,31 @@ export type InscriptionLigne = {
   client: { id: number; nom: string; telephone: string | null } | null
   depart: { id: number; date_depart: string; statut: string; voyage: VoyageLite | null } | null
   voyageurs: string[]; place_gardee_jusqu_au: string | null; created_at: string
+  /** Ce que le client doit verser ensuite (page du départ). */
+  prochaine_echeance?: { date: string; montant: number; en_retard: boolean } | null
 }
 export type DepartDetail = Depart & {
   tarifs: Tarif[]; motif_annulation: string | null; inscriptions: InscriptionLigne[]
   bilan: { vendu: number; encaisse: number; reste: number; couts: number | null; benefice: number | null }
   depenses: { id: number; date_depense: string; categorie: string; libelle: string; fournisseur_nom: string | null; montant: number | string; statut: string }[]
   module_depenses: boolean
+  voyageurs: GroupeVoyageurs[]; prestations: Prestation[]
+  /** Ce qui peut être repris sans rien retaper : coûts déjà saisis, départ précédent. */
+  reprise: { couts: number; precedent: { date_depart: string; nombre: number } | null }
 }
-export type Voyageur = { id?: number; nom: string; prenom: string | null; telephone: string | null; date_naissance: string | null; passeport_numero: string | null; remarques: string | null }
+export type Voyageur = { id?: number; nom: string; prenom: string | null; telephone: string | null; date_naissance: string | null; passeport_numero: string | null; passeport_expiration?: string | null; nationalite?: string | null; remarques: string | null }
 export type Inscription = {
   id: number; reference: string; statut: InscriptionStatut; nb_places: number; remise: number; montant_total: number; montant_du: number
   penalite: number; notes: string | null; place_gardee_jusqu_au: string | null; annulee_le: string | null; motif_annulation: string | null
-  client_id: number; client: { id: number; nom: string; prenom: string | null; telephone: string | null; email: string | null; date_naissance?: string | null; passeport_numero?: string | null } | null
+  client_id: number; client: { id: number; nom: string; prenom: string | null; telephone: string | null; email: string | null; date_naissance?: string | null; passeport_numero?: string | null; passeport_expiration?: string | null } | null
   lignes: { id: number; tarif_id: number | null; libelle: string; prix_unitaire: number; personnes: number; quantite: number }[]
   voyageurs: Voyageur[]; depart: (Depart & { voyage: (VoyageLite & { inclus: string | null }) | null }) | null
   createur: Createur | null; created_at: string; dossier?: DossierLien
   facture: { id: number; numero: string; statut: string; montant_total: number } | null
   paiements: { id: number; montant: number | string; mode_paiement: string; reference: string | null; date_paiement: string; statut: string; notes: string | null }[]
   paye: number; reste: number
+  /** Prestations déjà dans le carnet de voyage, et celles qui attendent d'être réservées. */
+  carnet?: { reservees: number; a_reserver: string[] } | null
 }
 
 export const vk = {
@@ -72,7 +85,7 @@ export const vk = {
 export function useRafraichir() {
   const qc = useQueryClient()
   return () => {
-    for (const k of ['voyages', 'departs', 'inscriptions', 'factures', 'paiements', 'depenses', 'avoirs', 'avoir-detail', 'dashboard', 'clients', 'client-resume', 'client-solde-avoir', 'notifications', 'dossiers', 'rappels']) {
+    for (const k of ['voyages', 'departs', 'inscriptions', 'factures', 'paiements', 'depenses', 'avoirs', 'avoir-detail', 'dashboard', 'clients', 'client-resume', 'client-solde-avoir', 'notifications', 'dossiers', 'rappels', 'taches']) {
       qc.invalidateQueries({ queryKey: [k] })
     }
   }
@@ -150,9 +163,11 @@ export function messageClient(i: Inscription) {
   ].join('\n')
 }
 
-export async function ouvrirPdf(url: string) {
+/** `avant` : ce qu'il faut enregistrer d'abord. L'onglet s'ouvre dès le clic, sinon le navigateur le bloque. */
+export async function ouvrirPdf(url: string, avant?: () => Promise<unknown>) {
   const onglet = window.open('', '_blank')
   try {
+    await avant?.()
     const { data } = await api.get(url, { responseType: 'blob' })
     const lien = URL.createObjectURL(data)
     if (onglet) onglet.location.href = lien
@@ -168,7 +183,7 @@ export async function ouvrirPdf(url: string) {
 export const carte = 'rounded-xl border border-[#052468]/[0.1] bg-white dark:border-white/[0.1] dark:bg-transparent'
 /** Rangée de pastilles défilante, sans barre de défilement */
 export const rangee = 'flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-export const titreCarte = 'text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white'
+export const titreCarte = 'text-[15px] font-bold text-[var(--ut-navy)] dark:text-white'
 export const chip = (active: boolean) => cx(
   'shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-9 sm:min-h-0',
   active ? 'bg-[#265EF2] text-white border-transparent dark:bg-[var(--ut-bleu)] dark:text-[#052468]'

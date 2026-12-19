@@ -28,6 +28,7 @@ import { errorMessage } from '../visas/visaShared'
 import { pastille } from '../factures/factureShared'
 import { CotationReglagesSection } from '../cotations/CotationReglagesSection'
 import type { CotationReglages } from '../cotations/types'
+import { TacheReglagesSection, type TacheReglages } from '../taches/TacheReglagesSection'
 import { VoyageReglagesSection, type VoyageReglages } from '../voyages/VoyageReglagesSection'
 import { CachetSection } from './CachetSection'
 
@@ -37,10 +38,10 @@ type Agency = {
   invoice_footer: string | null; legal_mentions: string | null
   paiement_mobile: string | null; paiement_virement: string | null; paiement_especes: string | null; paiement_whatsapp: string | null
   tva_active?: boolean; tva_taux?: number; facture_afficher_statut?: boolean
-  primary_color: string; cotation_reglages?: CotationReglages; voyage_reglages?: VoyageReglages
+  primary_color: string; cotation_reglages?: CotationReglages; voyage_reglages?: VoyageReglages; tache_reglages?: TacheReglages
   plan: string; status: string; has_cachet?: boolean
 }
-type Formulaire = Pick<Agency, 'name' | 'ref_prefix' | 'primary_color' | 'cotation_reglages' | 'voyage_reglages'> & { tva_active: boolean; tva_taux: number; facture_afficher_statut: boolean } & Record<
+type Formulaire = Pick<Agency, 'name' | 'ref_prefix' | 'primary_color' | 'cotation_reglages' | 'voyage_reglages' | 'tache_reglages'> & { tva_active: boolean; tva_taux: number; facture_afficher_statut: boolean } & Record<
   'email_contact' | 'phone' | 'address' | 'invoice_footer' | 'legal_mentions' | 'paiement_mobile' | 'paiement_virement' | 'paiement_especes' | 'paiement_whatsapp', string>
 
 const ETATS: Record<string, [string, string]> = {
@@ -71,6 +72,7 @@ const versFormulaire = (a: Agency): Formulaire => ({
   facture_afficher_statut: !!a.facture_afficher_statut, tva_active: !!a.tva_active, tva_taux: Number(a.tva_taux ?? 18) || 18,
   ...(a.cotation_reglages ? { cotation_reglages: a.cotation_reglages } : {}),
   ...(a.voyage_reglages ? { voyage_reglages: a.voyage_reglages } : {}),
+  ...(a.tache_reglages ? { tache_reglages: a.tache_reglages } : {}),
 })
 
 function Bloc({ titre, Icone, aide, children, droite }: { titre: string; Icone: IconComponent; aide?: string; children?: React.ReactNode; droite?: React.ReactNode }) {
@@ -133,7 +135,7 @@ export default function AgencySettingsPage() {
   }
 
   const maj = <K extends keyof Formulaire>(k: K, v: Formulaire[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
-  const texte = (k: Exclude<keyof Formulaire, 'cotation_reglages' | 'voyage_reglages' | 'tva_active' | 'tva_taux' | 'facture_afficher_statut'>) => ({ value: String(form[k] ?? ''), onChange: (v: string) => maj(k, v) })
+  const texte = (k: Exclude<keyof Formulaire, 'cotation_reglages' | 'voyage_reglages' | 'tache_reglages' | 'tva_active' | 'tva_taux' | 'facture_afficher_statut'>) => ({ value: String(form[k] ?? ''), onChange: (v: string) => maj(k, v) })
   const choisirLogo = (f: File | null) => {
     if (!f) return
     if (f.size > 2 * 1024 * 1024) return toast.push({ tone: 'error', title: 'Le fichier dépasse 2 Mo.' })
@@ -204,11 +206,11 @@ export default function AgencySettingsPage() {
               <TextField size="small" value={couleur} onChange={(e) => maj('primary_color', e.target.value.toUpperCase())} error={!couleurValide}
                 slotProps={{ htmlInput: { maxLength: 7, 'aria-label': 'Code de la couleur', className: 'font-mono uppercase' } }} sx={{ width: 120 }} />
             </div>
-            {!couleurValide ? <p role="alert" className="mt-2 text-[0.8rem] text-red-700 dark:text-red-400">Écrivez la couleur au format #RRGGBB.</p>
+            {!couleurValide ? <p role="alert" className="mt-2 text-[13px] text-red-700 dark:text-red-400">Écrivez la couleur au format #RRGGBB.</p>
               : contraste! < 3 ? <Alert severity="warning" sx={{ mt: 1.5, borderRadius: '10px', py: 0 }}>Couleur claire : le texte blanc de vos documents sera difficile à lire.</Alert> : null}
             <div className="mt-3 max-w-xs overflow-hidden rounded-xl border border-black/10 dark:border-white/10" aria-hidden>
               <div className="flex justify-between px-3 py-2 text-xs font-semibold text-white" style={{ backgroundColor: couleurValide ? couleur : '#052468' }}><span>{form.name || 'Votre agence'}</span><span>Facture</span></div>
-              <div className="bg-white px-3 py-2 text-[11px] text-gray-500">Aperçu de l'en-tête de vos documents</div>
+              <div className="bg-white px-3 py-2 text-xs text-gray-500">Aperçu de l'en-tête de vos documents</div>
             </div>
           </fieldset>
         </div>
@@ -260,6 +262,8 @@ export default function AgencySettingsPage() {
         droite={<Button size="small" component={Link} to="/hotels-vehicules" endIcon={<ArrowRight size={16} />}>Voir la liste</Button>} />
 
       {form.cotation_reglages && <CotationReglagesSection value={form.cotation_reglages} onChange={(r) => maj('cotation_reglages', r)} />}
+
+      {form.tache_reglages && <TacheReglagesSection value={form.tache_reglages} onChange={(r) => maj('tache_reglages', r)} />}
 
       {/* Barre d'enregistrement : visible dès qu'un réglage a changé */}
       <div className={cx('sticky bottom-0 z-10 -mx-1 px-1 pt-2 transition-opacity', modifie ? 'opacity-100' : 'pointer-events-none opacity-0')} aria-hidden={!modifie}>

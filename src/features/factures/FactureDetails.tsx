@@ -79,7 +79,7 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
             ? <>{', '}<button type="button" className="font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]" onClick={() => setEcheance(f.due_date?.slice(0, 10) ?? '')}>{f.due_date ? `à payer avant le ${jour(f.due_date)}` : 'fixer une échéance'}</button></>
             : (
               <div className="ml-1 inline-flex items-center gap-1.5">
-                <SaisieDate size="small" autoFocus fullWidth={false} ariaLabel="Échéance" value={echeance} onChange={setEcheance} sx={{ width: 170, '& .MuiInputBase-input': { py: '5px', fontSize: '0.8rem' } }} />
+                <SaisieDate size="small" autoFocus fullWidth={false} ariaLabel="Échéance" value={echeance} onChange={setEcheance} sx={{ width: 170, '& .MuiInputBase-input': { py: '5px', fontSize: 13 } }} />
                 <Button size="small" variant="contained" disabled={mEcheance.isPending} onClick={() => mEcheance.mutate(echeance)}>Enregistrer</Button>
                 <Button size="small" onClick={() => setEcheance(null)}>Annuler</Button>
               </div>

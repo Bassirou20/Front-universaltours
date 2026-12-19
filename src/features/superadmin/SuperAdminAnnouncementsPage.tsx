@@ -107,17 +107,17 @@ export default function SuperAdminAnnouncementsPage() {
                 {body.trim() ? body.trim().slice(0, 280) + (body.trim().length > 280 ? '…' : '') : 'Le message apparaîtra ici.'}
               </p>
               {url.trim() && (
-                <span className="mt-1.5 inline-flex items-center gap-1 text-[0.8rem] font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">
+                <span className="mt-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]">
                   {ctaLabel.trim() || 'Ouvrir'} <ExternalLink size={14} />
                 </span>
               )}
-              <p className="mt-1.5 text-[0.8rem] text-gray-500 dark:text-gray-400">Hironda, à l'instant</p>
+              <p className="mt-1.5 text-[13px] text-gray-500 dark:text-gray-400">Hironda, à l'instant</p>
             </div>
           </div>
         </SectionFiche>
       </div>
 
-      <SectionFiche titre="Annonces envoyées" Icone={History} sansMarge actions={<span className="text-[0.8rem] text-gray-500 dark:text-gray-400">20 dernières</span>}>
+      <SectionFiche titre="Annonces envoyées" Icone={History} sansMarge actions={<span className="text-[13px] text-gray-500 dark:text-gray-400">20 dernières</span>}>
         {info.isLoading ? (
           <div className="p-4 space-y-3">{[0, 1].map((i) => <Skeleton key={i} className="h-12 w-full" />)}</div>
         ) : !info.data?.historique.length ? (
@@ -130,9 +130,9 @@ export default function SuperAdminAnnouncementsPage() {
                 <li key={`${h.created_at}-${i}`} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{h.title}</p>
-                    {h.body && <p className="text-[0.8rem] text-gray-500 dark:text-gray-400 truncate">{h.body}</p>}
+                    {h.body && <p className="text-[13px] text-gray-500 dark:text-gray-400 truncate">{h.body}</p>}
                   </div>
-                  <div className="flex items-center gap-4 shrink-0 text-[0.8rem] text-gray-500 dark:text-gray-400">
+                  <div className="flex items-center gap-4 shrink-0 text-[13px] text-gray-500 dark:text-gray-400">
                     <span>{h.destinataires} personne{h.destinataires > 1 ? 's' : ''}, {h.agences} agence{h.agences > 1 ? 's' : ''}</span>
                     <span className="w-24">
                       <span className="block text-gray-700 dark:text-gray-200 font-semibold tabular-nums">{taux} % lue{taux > 1 ? 's' : ''}</span>

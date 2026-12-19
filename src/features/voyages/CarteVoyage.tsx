@@ -62,19 +62,19 @@ export function CarteVoyage({ v, onOuvrir }: { v: Voyage; onOuvrir: () => void }
       {/* Contenu */}
       <div className={cx('flex flex-1 flex-col gap-3 p-4', !v.actif && 'opacity-70')}>
         <div className="min-w-0">
-          <h3 className="line-clamp-2 break-words text-[1.05rem] font-bold leading-snug text-gray-900 dark:text-gray-100">{v.nom}</h3>
+          <h3 className="line-clamp-2 break-words text-[16px] font-bold leading-snug text-gray-900 dark:text-gray-100">{v.nom}</h3>
           {lieu.length > 0 ? (
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.8rem] text-gray-600 dark:text-gray-300">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-gray-600 dark:text-gray-300">
               {v.destination && <span className="inline-flex min-w-0 items-center gap-1"><MapPin size={14} className="shrink-0 text-[var(--ut-bleu)]" /><span className="truncate">{v.destination}</span></span>}
               {v.duree && <span className="inline-flex items-center gap-1"><Clock size={14} className="shrink-0 text-[var(--ut-bleu)]" />{v.duree}</span>}
             </div>
-          ) : <div className="mt-1.5 text-[0.8rem] text-gray-500 dark:text-gray-400">Durée non précisée</div>}
+          ) : <div className="mt-1.5 text-[13px] text-gray-500 dark:text-gray-400">Durée non précisée</div>}
         </div>
 
         {/* Prochain départ */}
         <div className="mt-auto rounded-xl bg-[#265EF2]/[0.06] p-3 dark:bg-white/[0.05]">
           {!v.actif ? (
-            <p className="text-[0.8rem] text-gray-600 dark:text-gray-300">Plus d'inscription ni d'annonce. Vous pouvez le remettre en vente depuis sa fiche.</p>
+            <p className="text-[13px] text-gray-600 dark:text-gray-300">Plus d'inscription ni d'annonce. Vous pouvez le remettre en vente depuis sa fiche.</p>
           ) : d ? (
             <>
               <div className="flex items-center gap-2">
@@ -86,7 +86,7 @@ export function CarteVoyage({ v, onOuvrir }: { v: Voyage; onOuvrir: () => void }
               <Places d={d} className="mt-2" />
             </>
           ) : (
-            <div className="flex items-center gap-2 text-[0.8rem] text-gray-600 dark:text-gray-300">
+            <div className="flex items-center gap-2 text-[13px] text-gray-600 dark:text-gray-300">
               <CalendarDays size={16} className="shrink-0 text-gray-500 dark:text-gray-400" />Sur demande, aucune date prévue
             </div>
           )}

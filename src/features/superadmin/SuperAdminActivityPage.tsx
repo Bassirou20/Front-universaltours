@@ -109,7 +109,7 @@ export default function SuperAdminActivityPage() {
       rendu: (log) => (
         <span className="flex min-w-0 flex-col items-start gap-1">
           <ActionBadge action={log.action} />
-          <span className="max-w-[28rem] text-sm text-gray-800 dark:text-gray-200 md:truncate" title={log.description}>{descriptionLisible(log.description)}</span>
+          <span className="max-w-[max(28rem,31vw)] text-sm text-gray-800 dark:text-gray-200 md:truncate" title={log.description}>{descriptionLisible(log.description)}</span>
         </span>
       ),
     },
@@ -124,7 +124,7 @@ export default function SuperAdminActivityPage() {
     },
     {
       cle: 'qui', titre: 'Par', des: 'lg',
-      rendu: (log) => <span className="block max-w-[12rem] truncate text-xs text-gray-700 dark:text-gray-300">{log.user ? `${log.user.prenom} ${log.user.nom}` : 'Système'}</span>,
+      rendu: (log) => <span className="block max-w-[max(12rem,13vw)] truncate text-xs text-gray-700 dark:text-gray-300">{log.user ? `${log.user.prenom} ${log.user.nom}` : 'Système'}</span>,
     },
   ]
 

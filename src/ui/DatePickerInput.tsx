@@ -62,7 +62,7 @@ const CLASSES = {
   root: 'px-3 pb-2',
   month_caption: 'sr-only',
   month_grid: 'w-full border-collapse',
-  weekday: 'h-8 p-0 text-center text-[0.75rem] font-semibold text-gray-500 dark:text-gray-400',
+  weekday: 'h-8 p-0 text-center text-xs font-semibold text-gray-500 dark:text-gray-400',
   day: 'p-0 text-center',
   day_button: cx('mx-auto my-px flex w-9 items-center justify-center tabular-nums', pastille, pastilleLibre),
   selected: '[&>button]:!bg-[#265EF2] [&>button]:font-semibold [&>button]:!text-white dark:[&>button]:!bg-[#7D9CF7] dark:[&>button]:!text-[#052468]',
@@ -217,7 +217,7 @@ export function SaisieDate({
             className="w-[312px] overflow-hidden rounded-[14px] border border-[#052468]/[0.12] bg-white dark:border-white/[0.12] dark:bg-[#151f35]">
             <div className="flex items-center gap-1 px-3 pb-1 pt-3">
               <ButtonBase onClick={() => setVue(vue === 'jours' ? 'annees' : 'jours')} aria-label={vue === 'jours' ? 'Choisir une autre année' : 'Revenir aux jours'}
-                className="gap-0.5 rounded-lg px-2 py-1 text-[0.95rem] font-bold text-[var(--ut-navy)] hover:bg-[#052468]/[0.06] dark:text-white dark:hover:bg-white/[0.08]">
+                className="gap-0.5 rounded-lg px-2 py-1 text-[15px] font-bold text-[var(--ut-navy)] hover:bg-[#052468]/[0.06] dark:text-white dark:hover:bg-white/[0.08]">
                 {MOIS[mois.getMonth()]} {mois.getFullYear()}
                 <ChevronDown size={20} className={cx('transition-transform', vue !== 'jours' && 'rotate-180')} />
               </ButtonBase>

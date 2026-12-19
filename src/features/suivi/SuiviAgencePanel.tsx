@@ -195,7 +195,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
                     Lien expiré : en créer un nouveau
                   </Button>
                 )}
-                <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">
+                <p className="text-[13px] text-gray-500 dark:text-gray-400">
                   {[
                     lien.envoye_le ? `Envoyé ${timeAgo(lien.envoye_le)} ${CANAL[lien.envoye_par_canal ?? ''] ?? ''}`.trim() : 'Pas encore envoyé',
                     lien.derniere_ouverture ? `ouvert ${lien.ouvertures} fois, ${timeAgo(lien.derniere_ouverture)}` : 'jamais ouvert',
@@ -208,13 +208,13 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
             {/* Justificatifs à vérifier */}
             {aVerifier.length > 0 && (
               <div>
-                <h4 className="mb-2 text-[0.8rem] font-semibold text-gray-600 dark:text-gray-300">Justificatifs de paiement reçus</h4>
+                <h4 className="mb-2 text-[13px] font-semibold text-gray-600 dark:text-gray-300">Justificatifs de paiement reçus</h4>
                 <ul className="space-y-2">
                   {aVerifier.map((j) => (
                     <li key={j.id} className="flex items-center justify-between gap-3 rounded-[10px] border border-[#F07A1C]/30 bg-[#F07A1C]/[0.05] p-3">
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold tabular-nums text-gray-900 dark:text-gray-100">{j.montant ? money(j.montant) : 'Montant non précisé'}</span>
-                        <span className="block truncate text-[0.8rem] text-gray-500 dark:text-gray-400">{[timeAgo(j.created_at), j.original_name].filter(Boolean).join(', ')}</span>
+                        <span className="block truncate text-[13px] text-gray-500 dark:text-gray-400">{[timeAgo(j.created_at), j.original_name].filter(Boolean).join(', ')}</span>
                       </span>
                       <Button size="small" variant="contained" onClick={() => setVerif(j)} sx={{ flexShrink: 0, minHeight: 36 }}>Vérifier</Button>
                     </li>
@@ -223,7 +223,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
               </div>
             )}
             {traites.length > 0 && (
-              <ul className="space-y-0.5 text-[0.8rem] text-gray-500 dark:text-gray-400">
+              <ul className="space-y-0.5 text-[13px] text-gray-500 dark:text-gray-400">
                 {traites.slice(0, 5).map((j) => (
                   <li key={j.id} className="flex items-center justify-between gap-2">
                     <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
@@ -238,7 +238,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
 
             {/* Documents remis */}
             <div>
-              <h4 className="mb-2 text-[0.8rem] font-semibold text-gray-600 dark:text-gray-300">Documents remis au client</h4>
+              <h4 className="mb-2 text-[13px] font-semibold text-gray-600 dark:text-gray-300">Documents remis au client</h4>
               {s.documents.length > 0 && (
                 <ul className="mb-3 divide-y divide-[#052468]/[0.07] rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]">
                   {s.documents.map((d) => (
@@ -246,7 +246,7 @@ function PanneauSuivi({ type, id, onPaiement }: Props) {
                       <FileText size={18} className="shrink-0 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">{d.label || CATEGORIES.find((c) => c.value === d.categorie)?.label || 'Document'}</span>
-                        <span className="block truncate text-[0.8rem] text-gray-500 dark:text-gray-400">{d.original_name}</span>
+                        <span className="block truncate text-[13px] text-gray-500 dark:text-gray-400">{d.original_name}</span>
                       </span>
                       <IconButton aria-label="Télécharger" disabled={busyDoc === d.id} onClick={() => telecharger(d)}><Download size={20} /></IconButton>
                       <IconButton aria-label="Retirer ce document" onClick={() => setASupprimer(d)} sx={{ '&:hover': { color: 'error.main' } }}><Trash2 size={20} /></IconButton>

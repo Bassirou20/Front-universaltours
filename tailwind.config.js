@@ -9,14 +9,20 @@ export default {
         panel:   "#0f172a",
         surface: "#0b1220",
       },
-      // La base est à 14px (cf index.css) : sans ce réglage, text-xs vaudrait 10,5px.
-      // On fixe le plus petit texte de l'application à 12px.
-      fontSize: { xs: ['12px', { lineHeight: '16px' }] },
+      // Tailles normales, en px : la racine est à 14px sur ordinateur (index.css), les tailles
+      // en rem de Tailwind y seraient réduites (text-sm à 12,25px). Rien sous 12px.
+      fontSize: {
+        xs: ['12px', { lineHeight: '16px' }],
+        sm: ['14px', { lineHeight: '20px' }],
+        base: ['16px', { lineHeight: '24px' }],
+        lg: ['18px', { lineHeight: '26px' }],
+        xl: ['20px', { lineHeight: '28px' }],
+        '2xl': ['24px', { lineHeight: '32px' }],
+        '3xl': ['30px', { lineHeight: '36px' }],
+      },
       boxShadow: { soft: "0 6px 24px -8px rgba(0,0,0,.25)" },
       fontFamily: {
-        sans: ['"Open Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
-        // Les h1…h6 l'ont déjà (index.css) ; font-titre pour un titre qui n'est pas une balise de titre
-        titre: ['Raleway', '"Open Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Figtree', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
       },
       animation: {
         // Landing page animations

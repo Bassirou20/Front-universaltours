@@ -157,8 +157,8 @@ export default function DepensesPage() {
           <span className="flex min-w-0 items-center gap-3">
             <span className={cx('inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full', c.teinte)} title={c.label}><c.Icone size={16} /></span>
             <span className="min-w-0">
-              <span className="block max-w-[20rem] truncate font-semibold text-gray-900 dark:text-gray-100" title={d.libelle}>{d.libelle}</span>
-              <span className="block max-w-[20rem] truncate text-xs text-gray-500 dark:text-gray-400">
+              <span className="block max-w-[max(20rem,22vw)] truncate font-semibold text-gray-900 dark:text-gray-100" title={d.libelle}>{d.libelle}</span>
+              <span className="block max-w-[max(20rem,22vw)] truncate text-xs text-gray-500 dark:text-gray-400">
                 {c.label}{lien && <>, <Link to={lien.to} className="inline-flex items-center gap-0.5 hover:underline">{lien.l}<ExternalLink size={11} /></Link></>}
               </span>
             </span>
@@ -167,7 +167,7 @@ export default function DepensesPage() {
       },
     },
     { cle: 'date', titre: 'Date', rendu: (d) => <span className="whitespace-nowrap">{jour(d.date_depense)}</span> },
-    { cle: 'fournisseur', titre: 'Fournisseur', rendu: (d) => d.fournisseur_nom ? <span className="inline-block max-w-[12rem] truncate align-middle">{d.fournisseur_nom}</span> : <span className="text-gray-500">—</span> },
+    { cle: 'fournisseur', titre: 'Fournisseur', rendu: (d) => d.fournisseur_nom ? <span className="inline-block max-w-[max(12rem,13vw)] truncate align-middle">{d.fournisseur_nom}</span> : <span className="text-gray-500">—</span> },
     {
       cle: 'montant', titre: 'Montant', mobile: 'droite',
       rendu: (d) => (

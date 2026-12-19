@@ -1,0 +1,79 @@
+// src/features/taches/TacheForm.tsx
+// Écrire une tâche en une phrase ; la date se choisit d'un clic. Le reste est facultatif.
+import React, { useState } from 'react'
+import { useMutation } from '@tanstack/react-query'
+import { api } from '../../lib/axios'
+import { useAuth } from '../../store/auth'
+import { Champ, ChampListe, Pastilles, PiedFormulaire } from '../../ui/Champs'
+import { nomMembre, useEquipe } from '../../ui/Createur'
+import { Check, StickyNote, Users } from '../../ui/icons'
+import { Modal } from '../../ui/Modal'
+import { useToast } from '../../ui/Toasts'
+import { ClientPicker } from '../visas/ClientPicker'
+import { errorMessage } from '../visas/visaShared'
+import { dansJours, useActionsTache, type SujetType, type Tache } from './tacheShared'
+
+/** La fiche depuis laquelle on ajoute la tâche : elle et son client sont repris. */
+export type SujetTache = { type: SujetType; id: number; client?: { id: number; label: string } | null }
+
+type Quand = 'aucune' | 'jour' | 'demain' | 'trois' | 'semaine' | 'autre'
+const JOURS: Partial<Record<Quand, number>> = { jour: 0, demain: 1, trois: 3, semaine: 7 }
+const quandDe = (iso: string): Quand => (!iso ? 'aucune' : (Object.keys(JOURS) as Quand[]).find((k) => dansJours(JOURS[k]!) === iso) ?? 'autre')
+
+export function TacheForm({ tache, sujet, onClose }: { tache?: Tache; sujet?: SujetTache; onClose: () => void }) {
+  const toast = useToast()
+  const { user } = useAuth()
+  const { relire } = useActionsTache()
+  const membres = (useEquipe().data ?? []).filter((m) => m.actif || m.id === tache?.assigne?.id)
+  const [titre, setTitre] = useState(tache?.titre ?? '')
+  const [echeance, setEcheance] = useState(tache ? tache.echeance ?? '' : dansJours(0))
+  const [quand, setQuand] = useState<Quand>(quandDe(echeance))
+  const [assigne, setAssigne] = useState(tache ? String(tache.assigne?.id ?? '') : String(user?.id ?? ''))
+  const [note, setNote] = useState(tache?.note ?? '')
+  const clientDe = tache?.client ? { id: tache.client.id, label: nomMembre(tache.client) } : null
+  const [client, setClient] = useState<{ id: number; label: string; telephone?: string | null } | null>(clientDe)
+  const [erreur, setErreur] = useState('')
+
+  const m = useMutation({
+    mutationFn: async () => {
+      const corps = {
+        titre: titre.trim(), echeance: echeance || null, assigne_a: assigne ? Number(assigne) : null, note: note.trim() || null,
+        ...(sujet ? { sujet_type: sujet.type, sujet_id: sujet.id } : { client_id: client?.id ?? null }),
+      }
+      return tache ? api.put(`/taches/${tache.id}`, corps) : api.post('/taches', corps)
+    },
+    onSuccess: () => { relire(); toast.push({ tone: 'success', title: tache ? 'Tâche modifiée' : 'Tâche ajoutée' }); onClose() },
+    onError: (e) => setErreur(errorMessage(e, "La tâche n'a pas pu être enregistrée.")),
+  })
+  const choisirQuand = (q: Quand) => {
+    setQuand(q)
+    if (q === 'aucune') setEcheance('')
+    else if (q !== 'autre') setEcheance(dansJours(JOURS[q]!))
+  }
+
+  return (
+    <Modal open onClose={onClose} title={tache ? 'Modifier la tâche' : 'Nouvelle tâche'} widthClass="max-w-xl">
+      <form noValidate onSubmit={(e: React.FormEvent) => { e.preventDefault(); if (!titre.trim()) { setErreur("Écrivez ce qu'il faut faire."); return } m.mutate() }}>
+        <div className="space-y-4">
+          <Champ label="À faire" requis autoFocus maxLength={190} placeholder="Confirmer l'option de l'hôtel" value={titre} onChange={(v) => { setTitre(v); setErreur('') }} erreur={erreur} />
+          <div>
+            <Pastilles label="Pour quand" value={quand} onChange={choisirQuand} options={[
+              { value: 'jour', label: "Aujourd'hui" }, { value: 'demain', label: 'Demain' }, { value: 'trois', label: 'Dans 3 jours' },
+              { value: 'semaine', label: 'Dans une semaine' }, { value: 'autre', label: 'Autre date' }, { value: 'aucune', label: 'Sans date' },
+            ]} />
+            {quand === 'autre' && <Champ className="mt-3 sm:max-w-[260px]" label="Date" type="date" value={echeance} onChange={setEcheance} />}
+          </div>
+          {membres.length > 1 && (
+            <ChampListe label="Pour qui" Icone={Users} value={assigne} onChange={setAssigne} vide="Toute l'équipe"
+              options={membres.map((x) => ({ value: String(x.id), label: x.id === user?.id ? `Moi (${nomMembre(x)})` : nomMembre(x) || 'Sans nom' }))} />
+          )}
+          {sujet ? sujet.client && <p className="text-sm text-gray-600 dark:text-gray-400">Client : <span className="font-medium text-gray-900 dark:text-gray-100">{sujet.client.label}</span></p>
+            : !tache?.sujet && <ClientPicker label="Client (facultatif)" sansCreation value={client} newClient={null} onNewClient={() => {}}
+              onSelect={(c) => setClient(c ? { id: c.id, label: c.label, telephone: c.telephone } : null)} />}
+          <Champ label="Note" Icone={StickyNote} lignes={2} maxLength={2000} placeholder="Numéro, détails, ce qui a été dit…" value={note} onChange={setNote} />
+        </div>
+        <PiedFormulaire onAnnuler={onClose} enCours={m.isPending} libelle={tache ? 'Enregistrer' : 'Ajouter'} IconeAction={Check} />
+      </form>
+    </Modal>
+  )
+}

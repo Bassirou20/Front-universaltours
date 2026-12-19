@@ -35,28 +35,20 @@
 }
 html, body, #root { height: 100%; }
 
-/* Base font-size shrink: passes navigateur defaults from 16px to 14px,
-   so all rem-based components (Tailwind) render compacter on standard laptops */
+/* Racine à 14px sur ordinateur : elle resserre les espacements (en rem). Les textes ont leur
+   propre échelle en px (tailwind.config.js) : 14px pour le texte, 12 ou 13px pour les détails. */
 html { font-size: 14px; }
 
 /* base */
 body {
   @apply text-gray-900 font-sans antialiased;
-  font-family: 'Open Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'Figtree', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-size: 14px;
   background: var(--ut-bg);
   color: var(--ut-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-/* Titres en Raleway, comme dans l'ancienne appli Sonatel Academy. Chiffres alignés sur
-   les lettres (Raleway les écrit « à l'ancienne » par défaut) : références et montants
-   restent lisibles. */
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Raleway', 'Open Sans', ui-sans-serif, system-ui, sans-serif;
-  font-variant-numeric: lining-nums;
-}
-/* tabular-nums (Tailwind) réécrit font-variant-numeric : on garde les chiffres alignés dedans aussi */
-:is(h1, h2, h3, h4, h5, h6), :is(h1, h2, h3, h4, h5, h6) * { --tw-numeric-figure: lining-nums; }
 .dark body, body.dark { 
   @apply text-gray-200;
 }
@@ -145,12 +137,12 @@ select.input:disabled { cursor: not-allowed; opacity: 0.6; }
 
 /* Fenêtres : barre de titre teintée, contenu aéré */
 .ut-dialog-titre { @apply flex items-center gap-3 border-b border-[#052468]/[0.08] bg-[#F3F6FB] dark:border-white/[0.08] dark:bg-[#151f35]; padding: 12px 14px 12px 24px !important; }
-.ut-dialog-titre h2 { @apply text-[1.07rem] font-bold text-[var(--ut-navy)] dark:text-white; }
+.ut-dialog-titre h2 { @apply text-[17px] font-bold text-[var(--ut-navy)] dark:text-white; }
 .ut-dialog-titre + .ut-dialog-contenu, .ut-dialog-contenu { padding: 20px 24px 24px; }
 /* Pied des formulaires : Annuler et Enregistrer à droite ; collé en bas des fenêtres */
 .ut-pied-form { @apply mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-[#052468]/[0.08] pt-4 dark:border-white/[0.08]; }
 .ut-dialog-contenu .ut-pied-form {
-  position: sticky; bottom: 0; z-index: 2;
+  position: sticky; bottom: -24px; z-index: 2; /* la marge intérieure de la fenêtre, sinon le texte défile sous les boutons */
   margin: 24px -24px -24px; padding: 14px 24px;
   background: #fff;
 }
@@ -158,7 +150,7 @@ select.input:disabled { cursor: not-allowed; opacity: 0.6; }
 @media (max-width: 639px) {
   .ut-dialog-titre { padding-left: 16px !important; }
   .ut-dialog-titre + .ut-dialog-contenu, .ut-dialog-contenu { padding: 16px; }
-  .ut-dialog-contenu .ut-pied-form { margin: 20px -16px -16px; padding: 12px 16px; }
+  .ut-dialog-contenu .ut-pied-form { bottom: -16px; margin: 20px -16px -16px; padding: 12px 16px; }
 }
 
 /* nav */

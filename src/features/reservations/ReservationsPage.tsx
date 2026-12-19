@@ -195,7 +195,7 @@ export default function ReservationsPage() {
         return (
           <>
             <span className="block font-semibold text-gray-900 dark:text-gray-100">{nomClient(x)}</span>
-            <span className="mx-auto block max-w-[15rem] truncate text-xs text-gray-500 dark:text-gray-400">
+            <span className="mx-auto block max-w-[max(15rem,16vw)] truncate text-xs text-gray-500 dark:text-gray-400">
               <span className="md:hidden">{[x.reference, resume].filter(Boolean).join(', ')}</span>
               <span className="hidden md:inline">{resume || typeDe(x.type).label}</span>
             </span>

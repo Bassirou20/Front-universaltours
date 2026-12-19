@@ -70,7 +70,7 @@ export function PlusieursModes({ p, avecAttente, erreur, className }: {
               <IconButton aria-label={`Retirer le mode ${i + 1}`} size="small" disabled={p.lignes.length <= 2} onClick={() => p.retirer(x.cle)} sx={{ mb: '3px' }}><Trash2 size={18} /></IconButton>
             </div>
             {x.mode === 'avoir' ? (
-              <p className="mt-1.5 text-[0.8rem] text-gray-500 dark:text-gray-400">{p.avoir.chargement ? "Recherche de l'avoir du client…" : `Avoir disponible : ${money(p.avoir.solde)}`}</p>
+              <p className="mt-1.5 text-[13px] text-gray-500 dark:text-gray-400">{p.avoir.chargement ? "Recherche de l'avoir du client…" : `Avoir disponible : ${money(p.avoir.solde)}`}</p>
             ) : x.mode !== 'especes' && (x.reference === null ? (
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4">
                 <ActionLibelle onClick={() => p.modifier(x.cle, { reference: '' })}>Ajouter une référence</ActionLibelle>
@@ -91,7 +91,7 @@ export function PlusieursModes({ p, avecAttente, erreur, className }: {
           </span>
         </li>
       </ul>
-      {probleme && <p role="alert" className="mx-0.5 mt-1 text-[0.8rem] text-red-700 dark:text-red-400">{probleme}</p>}
+      {probleme && <p role="alert" className="mx-0.5 mt-1 text-[13px] text-red-700 dark:text-red-400">{probleme}</p>}
     </div>
   )
 }

@@ -214,8 +214,8 @@ export default function SuperAdminAgenciesPage() {
         <span className="flex min-w-0 items-center gap-3">
           <AgencyLogo agency={a} size={38} />
           <span className="min-w-0">
-            <span className="block max-w-[18rem] truncate font-semibold text-gray-900 dark:text-gray-100">{a.name}</span>
-            <span className="block max-w-[18rem] truncate text-xs text-gray-500 dark:text-gray-400">{[a.ref_prefix, a.owner ? `${a.owner.prenom} ${a.owner.nom}` : null].filter(Boolean).join(', ')}</span>
+            <span className="block max-w-[max(18rem,20vw)] truncate font-semibold text-gray-900 dark:text-gray-100">{a.name}</span>
+            <span className="block max-w-[max(18rem,20vw)] truncate text-xs text-gray-500 dark:text-gray-400">{[a.ref_prefix, a.owner ? `${a.owner.prenom} ${a.owner.nom}` : null].filter(Boolean).join(', ')}</span>
           </span>
         </span>
       ),

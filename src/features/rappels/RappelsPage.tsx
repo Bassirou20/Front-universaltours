@@ -1,12 +1,12 @@
 // src/features/rappels/RappelsPage.tsx
-// Ce qu'il faut faire avant les départs : reste à payer, échéances, passeports, devis, visas, et les
+// Ce qu'il faut faire avant les départs : reste à payer, échéances, prestations, passeports, devis, visas, et les
 // clients partis l'an dernier à la même période. Tout est recalculé à l'ouverture ; chaque
 // matin, l'équipe est prévenue s'il y a du nouveau.
 import React, { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import {
-  AlarmClock, ArrowRight, BadgeAlert, Banknote, Calculator, CalendarDays, CheckCircle2, ClipboardList, Mail, MessageCircle, Repeat, Stamp, type IconComponent,
+  AlarmClock, ArrowRight, BadgeAlert, Banknote, Calculator, CalendarCheck, CalendarDays, CheckCircle2, ClipboardList, Mail, MessageCircle, Repeat, Stamp, type IconComponent,
 } from '../../ui/icons'
 import { cx, money } from '../../lib/helpers'
 import { useAgency } from '../../hooks/useAgency'
@@ -60,7 +60,7 @@ function Section({ id, Icone, titre, sous, items, rendu, vide = 'Rien à signale
           <Icone size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={`titre-${id}`} className="text-[0.98rem] font-bold text-gray-900 dark:text-gray-100">
+          <h2 id={`titre-${id}`} className="text-[15px] font-bold text-gray-900 dark:text-gray-100">
             {titre}
             {items.length > 0 && <span className="ml-1.5 font-semibold tabular-nums text-[#265EF2] dark:text-[var(--ut-bleu)]">({items.length})</span>}
           </h2>
@@ -154,7 +154,7 @@ export default function RappelsPage() {
       {rien && (
         <section className={panneau}>
           <VideListe Icone={CheckCircle2} titre="Rien à faire pour le moment"
-            texte="Aucun départ proche avec un reste à payer, aucun passeport trop court, aucun devis, visa ni proposition en attente." />
+            texte="Aucun départ proche avec un reste à payer ou des prestations à réserver, aucun passeport trop court, aucun devis, visa ni proposition en attente." />
         </section>
       )}
 
@@ -186,6 +186,17 @@ export default function RappelsPage() {
                 : <div className="text-xs text-gray-500 dark:text-gray-400">à régler</div>}
             </div>
             <BoutonWhatsApp r={x} onEnvoyer={ecrire(x, 'echeance')} />
+          </>} />
+
+        <Section id="prestations" Icone={CalendarCheck} titre="Prestations à réserver" items={r.prestations ?? []}
+          sous={`Départ dans ${g.jours_prestations ?? 30} jours ou moins, ou option qui se termine dans ${g.jours_option ?? 3} jours`}
+          vide="Tout est réservé pour les prochains départs."
+          rendu={(x) => <>
+            <Quand iso={x.date} />
+            <Qui to={x.url} titre={x.detail}>
+              {x.nombre === x.total ? `${x.total} prestation${(x.total ?? 0) > 1 ? 's' : ''} à réserver` : `${x.nombre} à réserver sur ${x.total} prestations`}
+            </Qui>
+            {x.option && <div className="shrink-0">{x.option_passee ? <Etat ton="rouge">Option terminée</Etat> : <Etat ton="orange">Option jusqu'au {dateCourte(x.option, false)}</Etat>}</div>}
           </>} />
 
         <Section id="passeports" Icone={BadgeAlert} titre="Passeports à vérifier" items={r.passeports}
@@ -267,6 +278,7 @@ export default function RappelsPage() {
               expiration: envoi.r.expiration ?? null, expireAvantDepart: envoi.r.expire_avant_depart,
               libelle: envoi.r.libelle ?? null, enRetard: envoi.r.en_retard,
             },
+            proposition: envoi.r.lien ? { titre: envoi.r.detail, lien: envoi.r.lien } : undefined,
             agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
           }}
           pieces={piecesDe(envoi.r, envoi.modele)} />

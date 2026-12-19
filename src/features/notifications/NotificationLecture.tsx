@@ -41,7 +41,7 @@ const TONE_TEXT: Record<string, string> = {
   amber: '!text-amber-700 dark:!text-amber-300', navy: '!text-[var(--ut-navy)] dark:!text-[var(--ut-bleu)]',
 }
 const SEVERITE: Record<string, AlertColor> = { green: 'success', red: 'error', amber: 'warning', navy: 'info' }
-const titreBloc = 'mb-2 text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white'
+const titreBloc = 'mb-2 text-[15px] font-bold text-[var(--ut-navy)] dark:text-white'
 
 /** Encaisser depuis la notification : le même formulaire que partout, avoir du client compris. */
 function Encaisser({ facture, client, onDone }: { facture: NonNullable<Contexte['facture']>; client: Contexte['client']; onDone: () => void }) {
@@ -158,7 +158,7 @@ export function NotificationLecture({ id, onRetour, onPrecedente, onSuivante, on
               <NotifIcon type={n.type} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-gray-900 dark:text-gray-100 truncate"><span className="font-semibold">{de.nom}</span>{de.role && <span className="text-gray-500 dark:text-gray-400"> ({de.role})</span>}</p>
-                <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">
+                <p className="text-[13px] text-gray-500 dark:text-gray-400">
                   <time dateTime={n.created_at}>{new Date(n.created_at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</time>
                   {', '}{timeAgo(n.created_at)}
                 </p>
@@ -176,9 +176,9 @@ export function NotificationLecture({ id, onRetour, onPrecedente, onSuivante, on
               <section>
                 <h3 className={titreBloc}>Client</h3>
                 <div className="rounded-xl border border-[#052468]/[0.1] p-4 dark:border-white/[0.1]">
-                  <p className="text-[0.93rem] font-semibold text-gray-900 dark:text-gray-100">{c.client.nom || 'Nom non renseigné'}</p>
+                  <p className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">{c.client.nom || 'Nom non renseigné'}</p>
                   {(c.client.telephone || c.client.email) && (
-                    <p className="mt-0.5 truncate text-[0.8rem] text-gray-600 dark:text-gray-300">{[c.client.telephone, c.client.email].filter(Boolean).join(', ')}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-gray-600 dark:text-gray-300">{[c.client.telephone, c.client.email].filter(Boolean).join(', ')}</p>
                   )}
                   <div className="mt-3 flex flex-wrap gap-2">
                     {c.client.telephone && (
@@ -214,7 +214,7 @@ export function NotificationLecture({ id, onRetour, onPrecedente, onSuivante, on
                       <>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-medium text-gray-900 dark:text-gray-100 truncate">{it.titre}</span>
-                          {it.sous_titre && <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400 truncate">{it.sous_titre}</span>}
+                          {it.sous_titre && <span className="block text-[13px] text-gray-500 dark:text-gray-400 truncate">{it.sous_titre}</span>}
                         </span>
                         {it.valeur && <span className={cx('text-sm font-semibold tabular-nums shrink-0 text-gray-900 dark:text-gray-100', it.tone && TONE_TEXT[it.tone])}>{it.valeur}</span>}
                         {it.url && <ArrowRight size={18} className="text-gray-500 shrink-0" />}

@@ -4,7 +4,7 @@ import React from 'react'
 import {
   CalendarCheck, CheckCircle2, Ban, Scale, Wallet, Receipt, Hourglass, Stamp, BadgeCheck, XCircle,
   UserPlus, KeyRound, Crown, AlarmClock, AlertTriangle, Megaphone, BarChart3, Building2, CircleDollarSign,
-  Mail, Bell, Ticket, Compass, Repeat, CreditCard, type IconComponent,
+  Mail, Bell, Ticket, Compass, Repeat, CreditCard, ListChecks, MessageSquare, type IconComponent,
 } from '../../ui/icons'
 
 type Tone = 'navy' | 'green' | 'red' | 'amber' | 'orange'
@@ -27,6 +27,10 @@ export const NOTIF_TYPES: Record<string, Meta> = {
   penalty_applied: { label: 'Pénalité appliquée', Icon: Scale, tone: 'amber' },
   rappels: { label: 'Rappels avant les départs', Icon: AlarmClock, tone: 'orange' },
   clients_a_relancer: { label: 'Clients à relancer', Icon: Repeat, tone: 'navy' },
+  taches_du_jour: { label: 'Tâches du jour', Icon: ListChecks, tone: 'orange' },
+  tache_assignee: { label: 'Tâche confiée', Icon: ListChecks, tone: 'navy' },
+  proposition_acceptee: { label: 'Proposition acceptée', Icon: CheckCircle2, tone: 'green' },
+  proposition_question: { label: 'Question sur une proposition', Icon: MessageSquare, tone: 'orange' },
   payment_received: { label: 'Paiement reçu', Icon: Wallet, tone: 'green' },
   invoice_paid: { label: 'Facture soldée', Icon: Receipt, tone: 'green' },
   invoice_overdue: { label: 'Factures à relancer', Icon: Hourglass, tone: 'orange' },

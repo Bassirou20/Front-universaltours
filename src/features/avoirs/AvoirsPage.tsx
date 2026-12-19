@@ -198,12 +198,12 @@ export default function AvoirsPage() {
       rendu: (a) => (
         <>
           <span className="block font-semibold text-gray-900 dark:text-gray-100">{nom(a)}</span>
-          {a.reference && <span className="block max-w-[16rem] truncate text-xs text-gray-500 dark:text-gray-400">{a.reference}</span>}
+          {a.reference && <span className="block max-w-[max(16rem,18vw)] truncate text-xs text-gray-500 dark:text-gray-400">{a.reference}</span>}
         </>
       ),
     },
     { cle: 'date', titre: 'Date', rendu: (a) => <span className="whitespace-nowrap">{jour(a.date_avoir || a.created_at)}</span> },
-    { cle: 'mouvement', titre: 'Mouvement', rendu: (a) => <span className="inline-block max-w-[14rem] truncate align-middle">{nature(a).label}</span> },
+    { cle: 'mouvement', titre: 'Mouvement', rendu: (a) => <span className="inline-block max-w-[max(14rem,15vw)] truncate align-middle">{nature(a).label}</span> },
     {
       cle: 'montant', titre: 'Montant', mobile: 'droite',
       rendu: (a) => {

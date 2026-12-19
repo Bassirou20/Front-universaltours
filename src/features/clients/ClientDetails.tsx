@@ -373,7 +373,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
                 </InfosFiche>
               </SectionFiche>
               <SectionFiche titre="Notes internes" Icone={StickyNote}>
-                <p className="whitespace-pre-wrap text-[0.93rem] text-gray-700 dark:text-gray-300">
+                <p className="whitespace-pre-wrap text-[14px] text-gray-700 dark:text-gray-300">
                   {client?.notes?.trim() || <span className="text-gray-500 dark:text-gray-400">Aucune note.</span>}
                 </p>
                 <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Fiche créée le {dateFr(client?.created_at)}, modifiée le {dateFr(client?.updated_at)}</p>

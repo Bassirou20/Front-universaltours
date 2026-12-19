@@ -41,7 +41,7 @@ function Libelle({ htmlFor, id, requis, actions, children }: { htmlFor?: string;
 
 /** Petit lien d'action posé à droite d'un libellé (« Tout », « La moitié »). */
 export function ActionLibelle({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
-  return <button type="button" onClick={onClick} className="text-[0.8rem] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">{children}</button>
+  return <button type="button" onClick={onClick} className="text-[13px] font-semibold text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">{children}</button>
 }
 
 const icone = (Icone: IconComponent | undefined, haut?: boolean) => Icone ? (
@@ -144,7 +144,7 @@ export function ChampLibre({ label, htmlFor, requis, erreur, aide, children, cla
       <Libelle htmlFor={htmlFor} requis={requis}>{label}</Libelle>
       {children}
       {(erreur || aide) && (
-        <p role={erreur ? 'alert' : undefined} className={cx('mx-0.5 mt-1 text-[0.8rem]', erreur ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>{erreur || aide}</p>
+        <p role={erreur ? 'alert' : undefined} className={cx('mx-0.5 mt-1 text-[13px]', erreur ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>{erreur || aide}</p>
       )}
     </div>
   )
@@ -184,7 +184,7 @@ export function ChampMontant({ label, value, onChange, devise = 'XOF', zeroVide 
         slotProps={{
           input: {
             startAdornment: icone(Icone),
-            endAdornment: devise ? <InputAdornment position="end"><span className="text-[0.8rem] font-semibold">{devise}</span></InputAdornment> : undefined,
+            endAdornment: devise ? <InputAdornment position="end"><span className="text-[13px] font-semibold">{devise}</span></InputAdornment> : undefined,
           },
           htmlInput: { inputMode: m.inputMode, className: cx('text-right font-semibold tabular-nums', grand && '!text-lg') },
         }} />
@@ -231,7 +231,7 @@ export function Pastilles<V extends string>({ label, options, value, onChange, r
           )
         })}
       </div>
-      {(erreur || aide) && <p className={cx('mx-0.5 mt-1 text-[0.8rem]', erreur ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>{erreur || aide}</p>}
+      {(erreur || aide) && <p className={cx('mx-0.5 mt-1 text-[13px]', erreur ? 'text-red-700 dark:text-red-400' : 'text-gray-500 dark:text-gray-400')}>{erreur || aide}</p>}
     </fieldset>
   )
 }
@@ -266,8 +266,8 @@ export function CartesChoix<V extends string>({ label, options, value, onChange,
                 </span>
               )}
               <span className="min-w-0">
-                <span className="block text-[0.93rem] font-semibold text-gray-900 dark:text-gray-100">{o.label}</span>
-                {o.aide && <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">{o.aide}</span>}
+                <span className="block text-[14px] font-semibold text-gray-900 dark:text-gray-100">{o.label}</span>
+                {o.aide && <span className="block text-[13px] text-gray-500 dark:text-gray-400">{o.aide}</span>}
               </span>
               {on && <Check size={18} className="absolute right-3 top-3 text-[var(--ut-navy)] dark:text-[var(--ut-bleu)]" />}
             </label>
@@ -296,8 +296,8 @@ export function ChoixRadio<V extends string>({ label, options, value, onChange, 
             sx={{ alignItems: o.aide ? 'flex-start' : 'center', mr: 0, ml: -0.75 }}
             label={(
               <span className="block py-0.5">
-                <span className="block text-[0.93rem] font-medium text-gray-900 dark:text-gray-100">{o.label}</span>
-                {o.aide && <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">{o.aide}</span>}
+                <span className="block text-[14px] font-medium text-gray-900 dark:text-gray-100">{o.label}</span>
+                {o.aide && <span className="block text-[13px] text-gray-500 dark:text-gray-400">{o.aide}</span>}
               </span>
             )} />
         ))}
@@ -321,8 +321,8 @@ export function CaseACocher({ label, aide, checked, onChange, disabled, classNam
       sx={{ alignItems: aide ? 'flex-start' : 'center', mr: 0, ml: -0.75 }}
       label={(
         <span className="block py-0.5">
-          <span className="block text-[0.93rem] font-medium text-gray-900 dark:text-gray-100">{label}</span>
-          {aide && <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">{aide}</span>}
+          <span className="block text-[14px] font-medium text-gray-900 dark:text-gray-100">{label}</span>
+          {aide && <span className="block text-[13px] text-gray-500 dark:text-gray-400">{aide}</span>}
         </span>
       )} />
   )
@@ -381,7 +381,7 @@ export function GrilleChamps({ cols = 2, children, className }: { cols?: 2 | 3; 
 export function GroupeChamps({ titre, aide, children, className }: { titre: string; aide?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <fieldset className={cx('min-w-0', className)}>
-      <legend className="text-[0.95rem] font-bold text-[var(--ut-navy)] dark:text-white">{titre}</legend>
+      <legend className="text-[15px] font-bold text-[var(--ut-navy)] dark:text-white">{titre}</legend>
       {aide && <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{aide}</p>}
       <div className="mt-3 space-y-4">{children}</div>
     </fieldset>
@@ -435,8 +435,8 @@ export function ZoneFichier({ accept, onFichier, enCours, titre, aide, Icone = F
         <span aria-hidden className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#052468]/[0.07] text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">
           {enCours ? <CircularProgress size={22} color="inherit" /> : <Icone size={24} />}
         </span>
-        <span className="text-[0.93rem] font-semibold text-gray-900 dark:text-gray-100">{titre}</span>
-        {aide && <span className="text-[0.8rem] text-gray-500 dark:text-gray-400">{aide}</span>}
+        <span className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">{titre}</span>
+        {aide && <span className="text-[13px] text-gray-500 dark:text-gray-400">{aide}</span>}
       </button>
     </>
   )

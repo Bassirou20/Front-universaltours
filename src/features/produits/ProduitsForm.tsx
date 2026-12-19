@@ -56,7 +56,7 @@ export function ProduitsForm({ defaultValues: dv, isEdit, submitting, onSubmit, 
           <Champ label="Description" Icone={StickyNote} lignes={3} value={description} onChange={setDescription} />
         </Depliant>
         {type === 'evenement' && (
-          <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Les forfaits (solo, couple, famille) se rattachent ensuite à cet événement, depuis la page Forfaits.</p>
+          <p className="text-[13px] text-gray-500 dark:text-gray-400">Les forfaits (solo, couple, famille) se rattachent ensuite à cet événement, depuis la page Forfaits.</p>
         )}
       </div>
       <PiedFormulaire onAnnuler={onCancel} enCours={submitting} libelle={isEdit ? 'Enregistrer' : 'Ajouter'} />

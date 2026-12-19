@@ -95,7 +95,7 @@ export function CreateAgencyModal({ open, onClose, onCreated }: Props) {
               value={f.name} onChange={set('name')} erreur={montre('name')} />
             <Champ label="Préfixe" requis Icone={Hash} maxLength={3} placeholder="ATV" erreur={montre('ref_prefix')}
               value={f.ref_prefix} onChange={(v) => { setPrefixeManuel(true); setF((p) => ({ ...p, ref_prefix: v.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3) })) }} />
-            <p className="col-span-3 -mt-2 text-[0.8rem] text-gray-500 dark:text-gray-400">
+            <p className="col-span-3 -mt-2 text-[13px] text-gray-500 dark:text-gray-400">
               Le préfixe (3 lettres) figure dans les références des factures et réservations ; il ne pourra plus être modifié.
             </p>
             <ChampListe className="col-span-3 sm:col-span-2" label="Formule" Icone={Crown} value={f.plan} onChange={set('plan')}

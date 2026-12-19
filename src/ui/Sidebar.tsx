@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import ListItemButton from '@mui/material/ListItemButton'
 import Tooltip from '@mui/material/Tooltip'
-import { LayoutGrid, Users, CalendarCheck, FileText, CreditCard, Activity, ChevronsLeft, ChevronsRight, TrendingDown, HelpCircle, Settings, Building, ShieldAlert, BarChart3, Megaphone, Stamp, Truck, Calculator, Compass, Banknote, Wallet, UserCheck, Crown, User, FolderOpen } from './icons'
+import { LayoutGrid, Users, CalendarCheck, FileText, CreditCard, Activity, ChevronsLeft, ChevronsRight, TrendingDown, HelpCircle, Settings, Building, ShieldAlert, BarChart3, Megaphone, Stamp, Truck, Calculator, Compass, Banknote, Wallet, UserCheck, Crown, User, FolderOpen, ListChecks } from './icons'
 import { useRole } from '../hooks/useRole'
 import { useAgency } from '../hooks/useAgency'
 import { getImpersonatedAgency } from '../lib/axios'
@@ -62,7 +62,7 @@ const NavItem: React.FC<{
       }}
     >
       <span className="ut-nav-icone flex shrink-0 items-center justify-center">{item.icon}</span>
-      {!collapsed && <span className="flex-1 truncate text-[0.95rem] leading-tight">{item.label}</span>}
+      {!collapsed && <span className="flex-1 truncate text-sm leading-tight">{item.label}</span>}
       {!collapsed && item.hasActivity && (
         <span className="shrink-0 w-2 h-2 rounded-full bg-[var(--ut-orange)]" role="img" aria-label={item.activityLabel ?? 'Activité récente'} />
       )}
@@ -137,6 +137,7 @@ export const Sidebar: React.FC<{
         title: "Vue d'ensemble",
         items: [
           { to: '/dashboard', label: 'Tableau de bord', icon: <LayoutGrid size={18} /> },
+          { to: '/taches',    label: 'Tâches',          icon: <ListChecks size={18} /> },
         ],
       },
       {

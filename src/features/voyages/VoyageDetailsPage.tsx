@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import {
-  CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ClipboardList, Copy, Eye, EyeOff, FileText, Megaphone, Pencil, Plus, Route, Tag, Trash2,
+  Calculator, CalendarDays, CalendarRange, CheckCircle2, ChevronDown, ChevronLeft, ClipboardList, Copy, Eye, EyeOff, FileText, Info, Megaphone, Pencil, Plus, Route, Tag, Trash2,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
@@ -26,7 +26,8 @@ import { nomMembre } from '../../ui/Createur'
 
 const CONTENUS = [
   { titre: 'Ce qui est inclus', cle: 'inclus', Icone: CheckCircle2 },
-  { titre: 'Programme', cle: 'description', Icone: FileText },
+  { titre: 'Présentation', cle: 'description', Icone: FileText },
+  { titre: 'Informations pratiques', cle: 'infos_pratiques', Icone: Info },
   { titre: 'Conditions', cle: 'conditions', Icone: ClipboardList },
 ] as const
 
@@ -61,7 +62,7 @@ export default function VoyageDetailsPage() {
       <Link to={`/departs/${d.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-3 hover:bg-[#052468]/[0.025] dark:hover:bg-white/[0.03]">
         <span className="min-w-[150px] flex-1 text-sm font-medium text-gray-900 dark:text-gray-100">
           {dateFr(d.date_depart)}
-          <span className="block text-[0.8rem] font-normal text-gray-500 dark:text-gray-400">{delai(d.date_depart)}{d.date_retour && `, retour le ${dateFr(d.date_retour, false)}`}</span>
+          <span className="block text-[13px] font-normal text-gray-500 dark:text-gray-400">{delai(d.date_depart)}{d.date_retour && `, retour le ${dateFr(d.date_retour, false)}`}</span>
         </span>
         <Places d={d} />
         <DepartBadge d={d} />
@@ -91,6 +92,7 @@ export default function VoyageDetailsPage() {
               {v.actif && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
               <ActionsMenu buttonClassName={menuFiche} items={[
                 ...(v.sur_mesure ? [] : [{ label: v.actif ? 'Retirer de la vente' : 'Remettre en vente', icon: v.actif ? <EyeOff size={15} /> : <Eye size={15} />, onClick: () => m.mutate('actif') }]),
+                { label: 'Préparer un devis', icon: <Calculator size={15} />, onClick: () => navigate(`/cotations/nouvelle?voyage=${v.id}`) },
                 { label: 'Dupliquer', icon: <Copy size={15} />, onClick: () => setModale('dupliquer') },
                 { label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger', onClick: () => setSupprimer(true) },
               ]} />
@@ -99,6 +101,7 @@ export default function VoyageDetailsPage() {
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
         <SectionFiche titre="Départs" Icone={CalendarDays} sansMarge
           actions={<Button size="small" onClick={() => setModale('depart')} startIcon={<Plus size={16} />}>Ajouter</Button>}>
           {aVenir.length === 0 ? (
@@ -118,6 +121,22 @@ export default function VoyageDetailsPage() {
             </div>
           )}
         </SectionFiche>
+          {!!v.programme?.length && (
+            <SectionFiche titre="Programme" Icone={CalendarRange}>
+              <ol className="space-y-3">
+                {v.programme.map((j, k) => (
+                  <li key={k} className="flex gap-3 text-sm">
+                    <span aria-hidden className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#265EF2] text-xs font-bold text-white">J{k + 1}</span>
+                    <span className="min-w-0 pt-1">
+                      <span className="block break-words font-medium text-gray-900 dark:text-gray-100"><span className="sr-only">Jour {k + 1} : </span>{j.titre || (j.texte ? '' : 'Journée libre')}</span>
+                      {j.texte && <span className="block whitespace-pre-line break-words text-gray-600 dark:text-gray-300">{j.texte}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </SectionFiche>
+          )}
+        </div>
 
         <div className="min-w-0 space-y-4">
           <AffichesSection voyage={v} />
@@ -128,7 +147,7 @@ export default function VoyageDetailsPage() {
                   <li key={t.id} className="flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm">
                     <span className="min-w-0 text-gray-900 dark:text-gray-100">
                       {t.libelle}
-                      <span className="block text-[0.8rem] text-gray-500 dark:text-gray-400">{t.personnes === 0 ? 'sans place' : t.personnes === 1 ? 'par personne' : `pour ${t.personnes} personnes`}</span>
+                      <span className="block text-[13px] text-gray-500 dark:text-gray-400">{t.personnes === 0 ? 'sans place' : t.personnes === 1 ? 'par personne' : `pour ${t.personnes} personnes`}</span>
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums text-gray-900 dark:text-gray-100">{money(t.prix)}</span>
                   </li>

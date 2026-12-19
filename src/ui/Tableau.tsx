@@ -103,7 +103,7 @@ export function Tableau<T>({ colonnes, lignes, cleLigne, onLigne, actions, charg
             {intertitre && (
               <TableRow>
                 <TableCell component="th" scope="colgroup" colSpan={colonnes.length + (actions ? 1 : 0)}
-                  sx={{ py: 1, fontSize: '0.8rem', fontWeight: 700, color: 'primary.main', backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.06 : 0.03) }}>
+                  sx={{ py: 1, fontSize: 13, fontWeight: 700, color: 'primary.main', backgroundColor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.06 : 0.03) }}>
                   {intertitre}
                 </TableCell>
               </TableRow>

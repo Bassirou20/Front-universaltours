@@ -65,7 +65,7 @@ export default function InscriptionsPage() {
       cle: 'client', titre: 'Client', align: 'left', mobile: 'titre',
       rendu: (i) => (
         <>
-          <span className="block max-w-[16rem] truncate font-semibold text-gray-900 dark:text-gray-100">{i.client?.nom ?? 'Client supprimé'}</span>
+          <span className="block max-w-[max(16rem,18vw)] truncate font-semibold text-gray-900 dark:text-gray-100">{i.client?.nom ?? 'Client supprimé'}</span>
           <span className="block text-xs text-gray-500 dark:text-gray-400">{i.reference}{placeEnRetard(i) && <span className="font-semibold text-amber-700 dark:text-amber-300">, sans acompte</span>}</span>
         </>
       ),
@@ -76,7 +76,7 @@ export default function InscriptionsPage() {
         const departAnnule = i.depart?.statut === 'annule' && i.statut !== 'annulee'
         return (
           <>
-            <span className="block max-w-[18rem] truncate text-gray-800 dark:text-gray-200 md:mx-auto">{i.depart?.voyage?.nom}</span>
+            <span className="block max-w-[max(18rem,20vw)] truncate text-gray-800 dark:text-gray-200 md:mx-auto">{i.depart?.voyage?.nom}</span>
             <span className={cx('block text-xs', departAnnule ? 'font-semibold text-[var(--ut-orange-texte)]' : 'text-gray-500 dark:text-gray-400')}>
               {i.depart?.date_depart && <>{dateCourte(i.depart.date_depart)}{!departAnnule && i.statut !== 'annulee' && <>, <Echeance iso={i.depart.date_depart} /></>}</>}{departAnnule && ', départ annulé, à traiter'}
             </span>
@@ -84,7 +84,7 @@ export default function InscriptionsPage() {
         )
       },
     },
-    { cle: 'places', titre: 'Places', rendu: (i) => <span className="inline-block max-w-[14rem] truncate align-middle text-gray-600 dark:text-gray-300">{i.detail}</span> },
+    { cle: 'places', titre: 'Places', rendu: (i) => <span className="inline-block max-w-[max(14rem,15vw)] truncate align-middle text-gray-600 dark:text-gray-300">{i.detail}</span> },
     { cle: 'statut', titre: 'Statut', rendu: (i) => <EtatInscription statut={i.statut} /> },
     {
       cle: 'montant', titre: 'Montant', mobile: 'droite',

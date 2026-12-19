@@ -5,8 +5,8 @@
 // par personne, par chambre, par véhicule ou pour le groupe, en nuits, jours ou repas ;
 // enfants et chambres seules ont leur prix ; 2 à 4 formules peuvent être proposées.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
@@ -14,14 +14,13 @@ import IconButton from '@mui/material/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import {
-  ArrowLeft, Save, Plus, X, FileText, Copy, CalendarCheck, CalendarDays, ChevronDown, Hotel, Layers, MapPin, MessageCircle, Plane,
-  Receipt, Route, Settings, Ticket, TrendingUp, User, Users,
+  ArrowLeft, Save, Plus, X, FileText, Copy, CalendarCheck, CalendarDays, ChevronDown, Hotel, Layers, Link2, MapPin, Plane,
+  ListChecks, Receipt, Route, Send, Settings, Ticket, TrendingUp, User, Users,
 } from '../../ui/icons'
 import { ActionLibelle, CartesChoix, Champ, ChampListe, ChampMontant, Depliant, GrilleChamps, PiedFenetre } from '../../ui/Champs'
 import { LigneInfo, LignesInfos, menuFiche, SectionFiche } from '../../ui/Fiche'
 import { api } from '../../lib/axios'
-import { money, cx } from '../../lib/helpers'
-import { openWhatsApp } from '../../lib/whatsapp'
+import { money, nombreFr, cx } from '../../lib/helpers'
 import { useAgency } from '../../hooks/useAgency'
 import { useRole } from '../../hooks/useRole'
 import { useToast } from '../../ui/Toasts'
@@ -30,16 +29,21 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { LoadError } from '../../ui/LoadError'
 import { Modal } from '../../ui/Modal'
 import { Skeleton } from '../../ui/Skeleton'
+import WhatsAppSendModal, { type Template } from '../../ui/WhatsAppSendModal'
+import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
 import { ClientPicker, type NewClient } from '../visas/ClientPicker'
+import { vk } from '../voyages/voyageShared'
 import { computeCotation, type CalculFormule } from './calcul'
 import { openCotationPdf } from './CotationsPage'
 import { LigneCout } from './LigneCout'
+import { NouvelleVersion } from './NouvelleVersion'
 import { PhotoProposition } from './PhotoProposition'
 import { ProgrammeJours } from './ProgrammeJours'
+import { AccordClient, apercuProposition, AutresVersions, PageClient, QuestionsClient } from './SuiviProposition'
 import { duree, dureeTexte, voyageursTexte } from './texte'
 import {
   GAIN_MODES, REGLAGES_DEFAUT, STATUT_LABELS, emptyLigne, nouvelleCotation,
-  type Cotation, type CotationLigne, type CotationReglages, type CotationStatut, type Formule, type GainMode, type OptionCotation, type Unite,
+  type Cotation, type CotationLigne, type CotationReglages, type CotationStatut, type Formule, type GainMode, type LienProposition, type OptionCotation, type Unite,
 } from './types'
 import { nomMembre } from '../../ui/Createur'
 
@@ -73,9 +77,19 @@ function fromServer(c: any): Cotation {
   }
 }
 
+/** Ce qu'un voyage du catalogue apporte à un devis : tout ce que lira le client, sauf le prix. */
+type VoyageModele = { id: number; nom: string; destination: string | null; inclus: string | null; conditions: string | null; programme: { titre: string; texte: string }[] | null }
+
 export default function CotationEditorPage() {
   const { id } = useParams()
   const isNew = !id
+  const [sp] = useSearchParams()
+  const depuis = isNew ? Number(sp.get('voyage')) || 0 : 0
+  const qVoyage = useQuery({
+    queryKey: vk.voyage(depuis),
+    queryFn: async () => (await api.get(`/voyages/${depuis}`)).data as VoyageModele,
+    enabled: depuis > 0,
+  })
   const { agency, isLoading: agenceCharge } = useAgency()
 
   const q = useQuery({
@@ -86,17 +100,27 @@ export default function CotationEditorPage() {
   })
 
   if (!isNew && q.isError) return <LoadError what="la cotation" onRetry={() => q.refetch()} />
-  if (agenceCharge || (!isNew && !q.data)) {
+  if (agenceCharge || (!isNew && !q.data) || (depuis > 0 && qVoyage.isLoading)) {
     return <div className="space-y-4"><Skeleton className="h-9 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-56 w-full" /></div>
   }
   const r = agency?.cotation_reglages
   const reglages: CotationReglages = { ...REGLAGES_DEFAUT, ...(r ?? {}), options: { ...REGLAGES_DEFAUT.options, ...(r?.options ?? {}) } }
-  return <Editeur key={id ?? 'nouvelle'} id={id} initial={isNew ? nouvelleCotation(reglages) : fromServer(q.data)} reglages={reglages} />
+  const v = qVoyage.data
+  const vierge = nouvelleCotation(reglages)
+  const neuve: Cotation = v ? {
+    ...vierge, titre: v.nom, destination: v.destination ?? '', inclus: v.inclus ?? '', conditions: v.conditions || vierge.conditions, programme: v.programme ?? [],
+  } : vierge
+  return <Editeur key={id ?? `nouvelle-${depuis}`} id={id} initial={isNew ? neuve : fromServer(q.data)} serveur={isNew ? null : q.data} reglages={reglages} />
 }
 
-function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; reglages: CotationReglages }) {
+function Editeur({ id, initial, serveur, reglages }: {
+  id?: string; initial: Cotation; reglages: CotationReglages
+  /** La cotation telle que l'API la connaît : le client peut l'accepter pendant qu'on la lit */
+  serveur: any | null
+}) {
   const isNew = !id
   const navigate = useNavigate()
+  const { state } = useLocation() as { state: { envoyer?: boolean } | null }
   const qc = useQueryClient()
   const toast = useToast()
   const { agency, hasModule } = useAgency()
@@ -110,7 +134,10 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
   const [ouvertes, setOuvertes] = useState<Set<number>>(new Set())
   const [details, setDetails] = useState(false)
   const [simulation, setSimulation] = useState(false)
-  const [confirm, setConfirm] = useState<'convertir' | 'quitter' | null>(null)
+  const [confirm, setConfirm] = useState<'convertir' | 'quitter' | 'lien' | null>(null)
+  const [envoi, setEnvoi] = useState<Template | null>(state?.envoyer && serveur?.client ? 'proposition' : null)
+  const [version, setVersion] = useState(false)
+  const ajoutTache = useAjoutTache()
   const [retrait, setRetrait] = useState<string | null>(null)
   const [enCours, setEnCours] = useState<string | null>(null)
   const [vue, setVue] = useState<string | null>(initial.formule_choisie ?? initial.formules?.[0]?.cle ?? null)
@@ -123,6 +150,18 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
     window.addEventListener('beforeunload', h)
     return () => window.removeEventListener('beforeunload', h)
   }, [dirty])
+
+  // Accord du client ou autre onglet : on reprend ce que l'API connaît, sans écraser une saisie en cours
+  const dirtyRef = useRef(dirty)
+  dirtyRef.current = dirty
+  const statutConnu = useRef(serveur?.statut)
+  useEffect(() => {
+    if (!serveur) return
+    const nouveauStatut = serveur.statut !== statutConnu.current
+    statutConnu.current = serveur.statut
+    if (!dirtyRef.current) setForm(fromServer(serveur))
+    else setForm((f) => ({ ...f, lien: serveur.lien, reponses: serveur.reponses, versions: serveur.versions, ...(nouveauStatut ? { statut: serveur.statut } : {}) }))
+  }, [serveur])
 
   const maj = (patch: Partial<Cotation>) => { setForm((f) => ({ ...f, ...patch })); setDirty(true) }
   const majLigne = (i: number, patch: Partial<CotationLigne>) => maj({ lignes: form.lignes.map((l, j) => (j === i ? { ...l, ...patch } : l)) })
@@ -217,7 +256,8 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
   const corps = (clientId: number | null) => ({
     titre: form.titre.trim(), client_id: clientId, destination: form.destination?.trim() || null,
     date_debut: form.date_debut || null, date_fin: form.date_fin || null, valide_jusqu_au: form.valide_jusqu_au || null,
-    statut: form.statut, inclus: form.inclus?.trim() || null, conditions: form.conditions?.trim() || null, notes: form.notes?.trim() || null,
+    // Seulement s'il change : un accord reçu entre-temps n'est pas effacé par un enregistrement
+    ...(form.statut !== serveur?.statut ? { statut: form.statut } : {}), inclus: form.inclus?.trim() || null, conditions: form.conditions?.trim() || null, notes: form.notes?.trim() || null,
     programme: (form.programme ?? []).filter((j) => j.titre.trim() || j.texte.trim()).map((j) => ({ titre: j.titre.trim(), texte: j.texte.trim() })),
     pax_payants: Math.max(1, Math.floor(Number(form.pax_payants) || 1)), enfants: entier(form.enfants, 1000),
     individuelles: Math.min(entier(form.individuelles, 1000), Math.max(1, Math.floor(Number(form.pax_payants) || 1))), gratuites: entier(form.gratuites, 200),
@@ -252,8 +292,7 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
         qc.invalidateQueries({ queryKey: ['clients'] })
       }
       const saved = isNew ? (await api.post('/cotations', corps(clientId))).data : (await api.put(`/cotations/${id}`, corps(clientId))).data
-      qc.invalidateQueries({ queryKey: ['cotations'] })
-      qc.invalidateQueries({ queryKey: ['cotation-prestations'] })
+      for (const k of ['cotations', 'cotation-prestations', 'taches']) qc.invalidateQueries({ queryKey: [k] })
       qc.setQueryData(['cotation', Number(saved.id)], saved)
       setForm(fromServer(saved)); setDirty(false); setTried(false); setOuvertes(new Set())
       return saved
@@ -264,54 +303,70 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
     }
   }
 
-  /** Enregistre puis enchaîne (PDF, WhatsApp, inscription, photo) : pas besoin de deux clics. */
-  const avec = async (nom: string, suite: (c: any) => Promise<void> | void) => {
+  /** Enregistre puis enchaîne (PDF, envoi, inscription, photo) : pas besoin de deux clics. */
+  const avec = async (nom: string, suite: (c: any) => Promise<void> | void, etat?: { envoyer: boolean }) => {
     if (enCours) return
     setEnCours(nom)
     try {
-      const c = dirty || isNew ? await enregistrer() : form
+      const c = dirty || isNew ? await enregistrer() : { ...form, ...serveur }
       if (!c) return
       await suite(c)
-      if (isNew) navigate(`/cotations/${c.id}`, { replace: true })
+      if (isNew) navigate(`/cotations/${c.id}`, { replace: true, state: etat })
     } finally { setEnCours(null) }
   }
 
   const sauver = () => avec('sauver', () => { toast.push({ tone: 'success', title: 'Cotation enregistrée' }) })
   const pdf = () => avec('pdf', (c) => openCotationPdf(Number(c.id), (m) => toast.push({ tone: 'error', title: m })))
-  const whatsapp = () => avec('whatsapp', async (c) => {
-    const fc = fromServer(c)
-    const n = computeCotation(fc, fc.lignes)
-    const vt = voyageursTexte(n)
-    const dc = duree(fc.date_debut, fc.date_fin)
-    const jours = (fc.programme ?? []).map((j) => j.titre.trim() || j.texte.trim().split(/\r?\n/)[0]).filter(Boolean)
-    const texte = [
-      `Bonjour ${c.client?.prenom || c.client?.nom || ''}`.trim() + ',', '',
-      `Voici notre proposition pour « ${c.titre} »${fc.date_debut ? `, départ le ${dateFr(fc.date_debut)}` : ''}${dc ? ` (${dureeTexte(dc)})` : ''} :`,
-      ...(jours.length ? ['', 'Programme :', ...jours.map((t, k) => `- Jour ${k + 1} : ${t}`)] : []),
-      ...(c.inclus ? ['', 'Ce qui est inclus :', ...String(c.inclus).split(/\r?\n/).map((l) => l.replace(/^\s*[-*•–]\s*/, '').trim()).filter(Boolean).map((l) => `- ${l}`)] : []),
-      '',
-      // La cotation reste interne : le client reçoit le service et son prix total
-      ...(n.formules.length
-        ? [`Prix total pour ${vt} :`, ...n.formules.map((f, k) => `- ${nomFormule(f, k)} : ${money(f.prix_total)}`)]
-        : [`Prix total du service : ${money(n.prix_total)}${n.voyageurs > 1 ? ` pour ${vt}` : ''}`]),
-      ...(c.valide_jusqu_au ? [`Valable jusqu'au ${dateFr(day(c.valide_jusqu_au))}`] : []),
-      '', agency?.name ?? '',
-    ].join('\n')
-    if (!c.client?.telephone || !openWhatsApp(c.client.telephone, texte)) {
-      toast.push({ tone: 'error', title: "Ce client n'a pas de numéro de téléphone valide." })
-      return
+  // ── Page du client ──
+  const majServeur = (patch: Partial<Cotation>, cid: unknown = id) => qc.setQueryData(['cotation', Number(cid)], (x: any) => (x ? { ...x, ...patch } : x))
+  const obtenirLien = async (c: { id?: number; lien?: LienProposition | null }, nouveau = false): Promise<LienProposition | null> => {
+    if (c.lien && !nouveau) return c.lien
+    try {
+      const l = (await api.post(`/cotations/${c.id}/lien`, { nouveau })).data as LienProposition
+      majServeur({ lien: l })
+      return l
+    } catch {
+      toast.push({ tone: 'error', title: "Le lien n'a pas pu être créé." })
+      return null
     }
-    if (c.statut === 'brouillon') {
-      const maj2 = (await api.put(`/cotations/${c.id}`, { statut: 'envoyee' })).data
-      qc.setQueryData(['cotation', Number(c.id)], maj2)
-      qc.invalidateQueries({ queryKey: ['cotations'] })
-      setForm(fromServer(maj2))
+  }
+  /** Un brouillon qui part chez le client devient « Envoyée » : sa page s'ouvre, la relance se programme. */
+  const marquerEnvoyee = async () => {
+    if ((serveur?.statut ?? form.statut) !== 'brouillon') return
+    try {
+      const c = (await api.put(`/cotations/${id}`, { statut: 'envoyee' })).data
+      qc.setQueryData(['cotation', Number(id)], c)
+      for (const k of ['cotations', 'taches']) qc.invalidateQueries({ queryKey: [k] })
+    } catch {
+      toast.push({ tone: 'error', title: 'Le statut « Envoyée » n\'a pas pu être enregistré : choisissez-le en haut de la page.' })
     }
+  }
+  const envoyer = (modele: Template = 'proposition') => avec('envoyer', async (c) => {
+    if (isNew) return // la fenêtre s'ouvre sur la page de la cotation enregistrée
+    if (await obtenirLien(c)) setEnvoi(modele)
+  }, { envoyer: true })
+  const copierLien = () => avec('lien', async (c) => {
+    const l = await obtenirLien(c)
+    if (!l) return
+    try { await navigator.clipboard.writeText(l.url) } catch { toast.push({ tone: 'error', title: `Copie impossible : ${l.url}` }); return }
+    const brouillon = c.statut === 'brouillon'
+    await marquerEnvoyee()
+    toast.push({ tone: 'success', title: brouillon ? 'Lien copié, la cotation passe « Envoyée »' : 'Lien copié' })
   })
+  const voirPage = async () => {
+    // Ouvert tout de suite : après une attente, le navigateur bloquerait la fenêtre
+    const onglet = window.open('', '_blank')
+    let ouverte = false
+    await avec('lien', async (c) => {
+      const l = await obtenirLien(c)
+      if (l && onglet) { onglet.location.href = apercuProposition(l); ouverte = true }
+    })
+    if (!ouverte) onglet?.close()
+  }
   const convertir = (formule: string | null) => avec('convertir', async (c) => {
     try {
       const res = (await api.post(`/cotations/${c.id}/convertir`, formule ? { formule } : {})).data
-      for (const k of ['cotations', 'inscriptions', 'departs', 'depenses', 'factures', 'dashboard-v2']) qc.invalidateQueries({ queryKey: [k] })
+      for (const k of ['cotations', 'inscriptions', 'departs', 'depenses', 'factures', 'taches', 'dashboard-v2']) qc.invalidateQueries({ queryKey: [k] })
       qc.setQueryData(['cotation', Number(c.id)], res.cotation)
       setForm(fromServer(res.cotation))
       toast.push({ tone: 'success', title: `Inscription ${res.inscription?.reference ?? ''} créée${res.depenses ? `, ${res.depenses} dépense${res.depenses > 1 ? 's' : ''} à payer` : ''}` })
@@ -325,6 +380,7 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
     try {
       await api.post(`/cotations/${c.id}/photo`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
       setForm((x) => ({ ...x, a_photo: true }))
+      majServeur({ a_photo: true }, c.id)
       setPhotoVersion((v) => v + 1)
       toast.push({ tone: 'success', title: 'Photo ajoutée à la proposition' })
     } catch (err: any) {
@@ -335,12 +391,19 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
   const retirerPhoto = () => avec('photo', async (c) => {
     await api.delete(`/cotations/${c.id}/photo`)
     setForm((x) => ({ ...x, a_photo: false }))
+    majServeur({ a_photo: false }, c.id)
   })
-  const mDupliquer = useMutation({
-    mutationFn: async () => (await api.post(`/cotations/${id}/dupliquer`)).data,
-    onSuccess: (c: any) => { qc.invalidateQueries({ queryKey: ['cotations'] }); toast.push({ tone: 'success', title: 'Copie créée' }); navigate(`/cotations/${c.id}`) },
-    onError: (err: any) => toast.push({ tone: 'error', title: err?.response?.data?.message || 'Duplication impossible.' }),
-  })
+  // Arrivée depuis « Envoyer » sur une nouvelle cotation : le lien n'existe pas encore
+  useEffect(() => {
+    if (envoi && serveur && !serveur.lien) obtenirLien(serveur)
+    if (state?.envoyer) navigate('.', { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const accord = convertie || form.statut === 'acceptee' ? form.reponses?.find((r) => r.type === 'accord') : undefined
+  const questions = (form.reponses ?? []).filter((r) => r.type === 'question')
+  const sujetTache = { type: 'cotation' as const, id: Number(id), client: client ? { id: client.id, label: nomClient(client) } : null }
+  const periode = form.date_debut && form.date_fin ? `du ${dateFr(form.date_debut)} au ${dateFr(form.date_fin)}` : form.date_debut ? `départ le ${dateFr(form.date_debut)}` : null
 
   const quitter = () => (dirty ? setConfirm('quitter') : navigate('/cotations'))
   const modeInfo = GAIN_MODES.find((m) => m.value === form.gain_mode)!
@@ -389,15 +452,22 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
           </Button>
           {(!isNew || isAdmin) && (
             <ActionsMenu buttonClassName={menuFiche} items={[
-              ...(!isNew ? [{ label: 'Dupliquer', icon: <Copy size={15} />, disabled: dirty || mDupliquer.isPending, onClick: () => mDupliquer.mutate() }] : []),
+              ...(!isNew ? [{ label: 'Créer une autre version', icon: <Copy size={15} />, disabled: dirty, onClick: () => setVersion(true) }] : []),
+              ...(!isNew ? [{ label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir(sujetTache) }] : []),
+              ...(form.lien ? [{ label: 'Remplacer le lien du client', icon: <Link2 size={15} />, onClick: () => setConfirm('lien') }] : []),
               ...(isAdmin ? [{ label: 'Régler mes calculs', icon: <Settings size={15} />, disabled: dirty, onClick: () => navigate('/agency/settings#cotations') }] : []),
             ]} />
           )}
         </div>
       </div>
 
+      {accord && <AccordClient accord={accord} prixActuel={(calc.formules.find((f) => f.cle === accord.formule) ?? calc).prix_total} />}
+
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-4">
+          {questions.length > 0 && <QuestionsClient questions={questions} onRepondre={client ? () => envoyer('custom') : undefined} />}
+          {!isNew && <TachesFiche sujet={sujetTache} />}
+
           {/* 1. Le voyage */}
           <SectionFiche titre="Le voyage" Icone={Plane}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-6">
@@ -419,10 +489,10 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
 
           {/* 2. Les coûts */}
           <SectionFiche titre="Ce que ça vous coûte" Icone={Receipt}
-            actions={<span className="text-[0.95rem] font-bold tabular-nums text-[var(--ut-navy)] dark:text-white">{money(affiche.lignes_total)}</span>}>
+            actions={<span className="text-[15px] font-bold tabular-nums text-[var(--ut-navy)] dark:text-white">{money(affiche.lignes_total)}</span>}>
             {formules && (
               <div className="mb-4 rounded-[10px] bg-[#F3F6FB] p-3 dark:bg-[#151f35]">
-                <p className="mb-2 text-[0.8rem] text-gray-600 dark:text-gray-400">
+                <p className="mb-2 text-[13px] text-gray-600 dark:text-gray-400">
                   Chaque coût vaut pour toutes les formules, sauf si vous lui en donnez une. Le client voit le prix de chacune.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -448,7 +518,7 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
                   onChange={(p) => majLigne(i, p)} onRetirer={() => retirer(i)} onEntree={entree(i)} focusCout={() => focusLigne(i, 'cout')} />
               ))}
             </div>
-            {montre('lignes') && <p role="alert" className="mx-0.5 mt-2 text-[0.8rem] text-red-700 dark:text-red-400">{erreurs.lignes}</p>}
+            {montre('lignes') && <p role="alert" className="mx-0.5 mt-2 text-[13px] text-red-700 dark:text-red-400">{erreurs.lignes}</p>}
             <div className="mt-1.5 flex flex-wrap gap-x-2">
               <Button startIcon={<Plus size={18} />} onClick={ajouter} sx={{ ml: -1 }}>Ajouter un coût</Button>
               {!formules && !convertie && <Button startIcon={<Layers size={18} />} onClick={proposerFormules} color="inherit" sx={{ color: 'text.secondary' }}>Proposer plusieurs formules</Button>}
@@ -456,7 +526,8 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
           </SectionFiche>
 
           {/* Programme */}
-          <ProgrammeJours jours={form.programme ?? []} debut={form.date_debut} nbJours={d?.jours ?? 0} onChange={(programme) => maj({ programme })} />
+          <ProgrammeJours jours={form.programme ?? []} debut={form.date_debut} nbJours={d?.jours ?? 0} onChange={(programme) => maj({ programme })}
+            sauf={id ? { cotation: Number(id) } : undefined} onInclus={(inclus) => { if (!form.inclus?.trim()) setForm((f) => ({ ...f, inclus })) }} />
 
           {/* Détails facultatifs */}
           <SectionFiche titre="Proposition au client" Icone={FileText}
@@ -524,7 +595,7 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
             <ChampMontant key={fVue?.cle ?? 'prix'} className="mt-4" label={categories ? 'Prix par adulte' : 'Prix par personne'} grand
               value={impose ? imposeVue : affiche.prix_par_pax} zeroVide={!impose} onChange={setImpose}
               actions={impose ? <ActionLibelle onClick={() => setImpose(null)}>Revenir au prix calculé</ActionLibelle> : undefined}
-              aide={[affiche.prix_par_pax_eur > 0 ? `Soit ${affiche.prix_par_pax_eur.toLocaleString('fr-FR')} EUR` : null, impose ? 'saisi à la main' : 'calculé, modifiable', categories ? 'en chambre partagée' : null].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())} />
+              aide={[affiche.prix_par_pax_eur > 0 ? `Soit ${nombreFr(affiche.prix_par_pax_eur)} EUR` : null, impose ? 'saisi à la main' : 'calculé, modifiable', categories ? 'en chambre partagée' : null].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase())} />
 
             {categories && (
               <LignesInfos className="mt-3 tabular-nums">
@@ -538,13 +609,13 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
                 <span className="text-sm font-semibold text-[var(--ut-navy)] dark:text-white">Total à facturer</span>
                 <strong className="text-xl font-bold tabular-nums text-[var(--ut-navy)] dark:text-white">{money(affiche.prix_total)}</strong>
               </div>
-              <p className="mt-0.5 text-[0.8rem] text-gray-600 dark:text-gray-400">Pour {voyageursTexte(affiche)}{fVue ? `, ${nomFormule(fVue, formules!.indexOf(fVue))}` : ''}</p>
+              <p className="mt-0.5 text-[13px] text-gray-600 dark:text-gray-400">Pour {voyageursTexte(affiche)}{fVue ? `, ${nomFormule(fVue, formules!.indexOf(fVue))}` : ''}</p>
             </div>
             {perte && <Alert severity="error" sx={{ mt: 2, borderRadius: '10px' }}>Vous vendez à perte : il manque {money(-affiche.benefice)}.</Alert>}
 
             {calc.formules.length > 0 && (
               <div className="mt-3 overflow-hidden rounded-[10px] border border-[#052468]/[0.1] dark:border-white/[0.1]">
-                <table className="w-full text-[0.8rem] tabular-nums">
+                <table className="w-full text-[13px] tabular-nums">
                   <thead className="bg-[#F3F6FB] text-gray-600 dark:bg-[#151f35] dark:text-gray-400">
                     <tr><th className="px-3 py-2 text-left font-semibold">Formule</th><th className="px-3 py-2 text-right font-semibold">Total</th><th className="px-3 py-2 text-right font-semibold">Gain</th></tr>
                   </thead>
@@ -564,7 +635,7 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
             <div className="mt-2">
               <Depliant label={simulation ? 'Masquer la simulation' : 'Et si le groupe changeait de taille ?'} ouvert={simulation} onBasculer={() => setSimulation((v) => !v)}>
                 <div className="overflow-hidden rounded-[10px] border border-[#052468]/[0.1] dark:border-white/[0.1]">
-                  <table className="w-full text-[0.8rem] tabular-nums">
+                  <table className="w-full text-[13px] tabular-nums">
                     <thead className="bg-[#F3F6FB] text-gray-600 dark:bg-[#151f35] dark:text-gray-400">
                       <tr><th className="px-3 py-2 text-left font-semibold">{opt('enfants') ? 'Adultes' : 'Payants'}</th><th className="px-3 py-2 text-right font-semibold">{categories ? 'Prix adulte' : 'Prix par personne'}</th><th className="px-3 py-2 text-right font-semibold">Gain</th></tr>
                     </thead>
@@ -584,25 +655,28 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
 
           {/* Suites */}
           <div className="space-y-3">
-            <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Votre client reçoit le service, son programme et son prix total. Vos coûts, votre gain et les prix par personne restent internes.</p>
+            <p className="text-[13px] text-gray-500 dark:text-gray-400">Votre client reçoit le service, son programme et son prix total. Vos coûts, votre gain et les prix par personne restent internes.</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outlined" onClick={pdf} disabled={!!enCours} startIcon={icone('pdf', <FileText size={18} />)} sx={{ minHeight: 42 }}>Proposition</Button>
-              <Button variant="outlined" onClick={whatsapp} disabled={!!enCours || (!client && !newClient)} startIcon={icone('whatsapp', <MessageCircle size={18} />)} sx={{ minHeight: 42 }}>WhatsApp</Button>
+              <Button variant="outlined" onClick={pdf} disabled={!!enCours} startIcon={icone('pdf', <FileText size={18} />)} sx={{ minHeight: 42 }}>PDF</Button>
+              <Button variant={form.statut === 'brouillon' ? 'contained' : 'outlined'} onClick={() => envoyer()} disabled={!!enCours || (!client && !newClient)} startIcon={icone('envoyer', <Send size={18} />)} sx={{ minHeight: 42 }}>Envoyer</Button>
             </div>
             {convertie ? (
               form.inscription_id
                 ? <Button component={Link} to={`/inscriptions/${form.inscription_id}`} variant="contained" fullWidth startIcon={<CalendarCheck size={18} />} sx={{ minHeight: 44 }}>Voir l'inscription {form.inscription?.reference ?? ''}</Button>
                 : <Button component={Link} to={`/reservations/${form.reservation_id}`} variant="contained" fullWidth startIcon={<CalendarCheck size={18} />} sx={{ minHeight: 44 }}>Voir la réservation {form.reservation?.reference ?? ''}</Button>
             ) : (
-              <Button variant="contained" color="primary" fullWidth onClick={() => { setChoix(fVue?.cle ?? null); setConfirm('convertir') }} disabled={!!enCours || (!client && !newClient)}
+              <Button variant={form.statut === 'brouillon' ? 'outlined' : 'contained'} color="primary" fullWidth onClick={() => { setChoix(accord?.formule ?? fVue?.cle ?? null); setConfirm('convertir') }} disabled={!!enCours || (!client && !newClient)}
                 startIcon={icone('convertir', <CalendarCheck size={18} />)} sx={{ minHeight: 44 }}>
-                Le client accepte : créer l'inscription
+                {accord ? "Créer l'inscription" : "Le client accepte : créer l'inscription"}
               </Button>
             )}
-            {!convertie && !client && !newClient && <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Choisissez un client pour lui envoyer le prix ou créer son inscription.</p>}
-            {!convertie && (client || newClient) && !form.date_debut && <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">Indiquez la date de départ pour créer l'inscription.</p>}
+            {!convertie && !client && !newClient && <p className="text-[13px] text-gray-500 dark:text-gray-400">Choisissez un client pour lui envoyer le prix ou créer son inscription.</p>}
+            {!convertie && (client || newClient) && !form.date_debut && <p className="text-[13px] text-gray-500 dark:text-gray-400">Indiquez la date de départ pour créer l'inscription.</p>}
             {convertie && dirty && <Alert severity="warning" sx={{ borderRadius: '10px' }}>Le client a déjà accepté : ces modifications ne changeront pas son dossier.</Alert>}
           </div>
+
+          {!isNew && !convertie && <PageClient lien={form.lien} statut={form.statut} enCours={!!enCours} onCopier={copierLien} onVoir={voirPage} />}
+          {!!form.versions?.length && <AutresVersions versions={form.versions} />}
         </aside>
       </div>
 
@@ -631,6 +705,26 @@ function Editeur({ id, initial, reglages }: { id?: string; initial: Cotation; re
             + (perte ? ' Attention : vous vendez à perte.' : '')}
           onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); convertir(null) }} />
       )}
+      {version && <NouvelleVersion cotation={form} onClose={() => setVersion(false)} onCreee={(c) => { setVersion(false); navigate(`/cotations/${c.id}`) }} />}
+      {ajoutTache.fenetre}
+      {envoi && client && (
+        <WhatsAppSendModal open onClose={() => setEnvoi(null)} defaultTemplate={envoi} onEnvoye={(_canal, modele) => { if (modele !== 'custom') marquerEnvoyee() }}
+          allowedTemplates={form.statut === 'envoyee' ? ['proposition', 'relanceCotation', 'custom'] : ['proposition', 'custom']}
+          context={{
+            client: { id: client.id, prenom: client.prenom, nom: client.nom, telephone: client.telephone },
+            rappel: { detail: form.titre, date: form.envoyee_le, expiration: form.valide_jusqu_au || null },
+            proposition: {
+              titre: form.titre, quand: periode && d ? `${periode} (${dureeTexte(d)})` : periode, voyageurs: voyageursTexte(calc),
+              prix: calc.formules.length ? calc.formules.map((f, k) => ({ nom: nomFormule(f, k), total: f.prix_total })) : [{ nom: null, total: calc.prix_total }],
+              valable: form.valide_jusqu_au || null, lien: form.lien?.url ?? null,
+            },
+            agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
+          }}
+          pieces={[{ type: 'cotation', id: Number(id), label: `Proposition ${form.reference ?? ''}`.trim() }]} />
+      )}
+      <ConfirmDialog open={confirm === 'lien'} tone="primary" title="Remplacer le lien du client ?" confirmLabel="Remplacer"
+        message="L'ancien lien ne s'ouvrira plus. Envoyez le nouveau à votre client."
+        onCancel={() => setConfirm(null)} onConfirm={async () => { setConfirm(null); if (await obtenirLien(form, true)) toast.push({ tone: 'success', title: 'Nouveau lien prêt à envoyer' }) }} />
       <ConfirmDialog open={!!retrait} title="Retirer cette formule ?" confirmLabel="Retirer"
         message="Les coûts propres à cette formule seront retirés aussi. Les coûts communs restent."
         onCancel={() => setRetrait(null)} onConfirm={() => { if (retrait) retirerFormule(retrait); setRetrait(null) }} />

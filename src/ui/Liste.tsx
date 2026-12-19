@@ -74,7 +74,7 @@ export function EnteteListe({ Icone, titre, resume, actions, fil }: {
         </div>
       </div>
       {fil && (
-        <Breadcrumbs separator="•" aria-label="Fil d'Ariane" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: '0.93rem' }}>
+        <Breadcrumbs separator="•" aria-label="Fil d'Ariane" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 14 }}>
           {fil.map((m, i) => (m.to && i < fil.length - 1
             ? <Link key={m.label} component={LienRouteur} to={m.to} underline="hover" color="text.secondary">{m.label}</Link>
             : <span key={m.label} className="font-semibold text-gray-900 dark:text-gray-100">{m.label}</span>))}
@@ -138,7 +138,7 @@ export function OngletsListe({ onglets, label }: { onglets: Onglet[]; label: str
           <span className="inline-flex items-center gap-1.5">
             {o.label}
             {o.n != null && (
-              <span className={cx('rounded-full px-1.5 text-[11px] font-semibold leading-[18px] tabular-nums',
+              <span className={cx('rounded-full px-1.5 text-xs font-semibold leading-[18px] tabular-nums',
                 o.actif ? 'bg-[#052468]/[0.08] text-[var(--ut-navy)] dark:bg-white/10 dark:text-white' : 'bg-black/[0.05] text-gray-600 dark:bg-white/[0.08] dark:text-gray-300')}>
                 {o.n}
               </span>
@@ -243,7 +243,7 @@ export function BarreListe({ recherche, filtres, nbFiltres = 0, libelleFiltres =
     <div className={carte ? 'py-4' : 'px-3 py-3 sm:px-4'}>
       {/* Sur ordinateur, la recherche garde une largeur lisible : s'il y a trop de filtres, ils passent à la ligne. */}
       <div className="flex items-center gap-2 lg:flex-wrap lg:gap-3">
-        <div className="min-w-0 flex-1 lg:min-w-[16rem] lg:max-w-md">{recherche}</div>
+        <div className="min-w-0 flex-1 lg:min-w-[16rem] lg:max-w-[max(28rem,30vw)]">{recherche}</div>
         {filtres && (
           <Button variant="outlined" onClick={() => setOuvert((o) => !o)} aria-expanded={ouvert} startIcon={<IconeFiltres size={17} />}
             sx={(t) => ({
@@ -251,7 +251,7 @@ export function BarreListe({ recherche, filtres, nbFiltres = 0, libelleFiltres =
               ...(actifMobile ? { bgcolor: alpha(t.palette.primary.main, 0.08) } : null),
             })}>
             {libelleFiltres}
-            {nbFiltres > 0 && <span className="ml-1.5 rounded-full bg-[#265EF2] px-1.5 text-[11px] font-semibold leading-[18px] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]">{nbFiltres}</span>}
+            {nbFiltres > 0 && <span className="ml-1.5 rounded-full bg-[#265EF2] px-1.5 text-xs font-semibold leading-[18px] text-white dark:bg-[var(--ut-bleu)] dark:text-[#052468]">{nbFiltres}</span>}
           </Button>
         )}
         {/* Filtres et « Actualiser » forment un seul bloc : s'il manque de place, ils passent à la ligne ensemble. */}
@@ -308,7 +308,7 @@ export function Etat({ ton, children, className }: { ton: TonEtat; children: Rea
       sx={(t) => {
         const c = COULEURS[ton][t.palette.mode === 'dark' ? 1 : 0]
         return {
-          height: 24, borderRadius: '7px', fontSize: '0.86rem', color: c,
+          height: 24, borderRadius: '7px', fontSize: 13, color: c,
           bgcolor: alpha(c, t.palette.mode === 'dark' ? 0.16 : 0.1),
           '& .MuiChip-label': { px: 1.1 },
         }

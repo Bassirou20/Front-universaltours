@@ -1,0 +1,71 @@
+// src/features/taches/tacheShared.ts
+// Tâches de l'équipe : ce qu'il faut faire, pour quand et par qui (API : TacheController).
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../lib/axios'
+import type { Createur } from '../../ui/Createur'
+import { joursAvant } from '../../ui/Liste'
+import { useToast } from '../../ui/Toasts'
+import { errorMessage } from '../visas/visaShared'
+
+export type SujetType = 'cotation' | 'depart' | 'inscription' | 'reservation' | 'visa' | 'dossier'
+/** Tâches créées toutes seules (Paramètres de l'agence > Tâches automatiques). */
+export type AutoType = 'cotation_a_envoyer' | 'relance_cotation' | 'cotation_acceptee' | 'cotation_question' | 'carnet_voyage' | 'retour_voyage'
+
+export type Tache = {
+  id: number; titre: string; note: string | null; echeance: string | null
+  fait_le: string | null; fait_par: Createur | null; assigne: Createur | null; createur?: Createur | null
+  auto_type: AutoType | null
+  client: { id: number; prenom: string | null; nom: string | null; telephone: string | null; email: string | null } | null
+  sujet: { type: SujetType; id: number; url: string; libelle: string } | null
+  cotation: { reference: string | null; titre: string; envoyee_le: string | null; expiration: string | null; lien: string | null } | null
+}
+
+export type CompteursTaches = { retard: number; aujourdhui: number; semaine: number; plus_tard: number; sans_date: number; total: number }
+export type ListeTaches = { data: Tache[]; compteurs: CompteursTaches; faites: number }
+
+export type Groupe = 'retard' | 'aujourdhui' | 'semaine' | 'plus_tard' | 'sans_date'
+export const GROUPES: { cle: Groupe; titre: string }[] = [
+  { cle: 'retard', titre: 'En retard' }, { cle: 'aujourdhui', titre: "Aujourd'hui" }, { cle: 'semaine', titre: 'Les 7 prochains jours' },
+  { cle: 'plus_tard', titre: 'Plus tard' }, { cle: 'sans_date', titre: 'Sans date' },
+]
+
+/** Même découpage que les compteurs de l'API. */
+export function groupeDe(echeance: string | null): Groupe {
+  if (!echeance) return 'sans_date'
+  const j = joursAvant(echeance)
+  return j < 0 ? 'retard' : j === 0 ? 'aujourdhui' : j <= 7 ? 'semaine' : 'plus_tard'
+}
+
+/** Date AAAA-MM-JJ dans n jours, heure d'ici. */
+export function dansJours(n: number): string {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function useTaches(params: Record<string, string | number | undefined>, enabled = true) {
+  return useQuery({
+    queryKey: ['taches', 'a_faire', params],
+    queryFn: async () => (await api.get('/taches', { params })).data as ListeTaches,
+    staleTime: 30_000,
+    enabled,
+  })
+}
+
+/** Cocher, décocher, supprimer : la liste change tout de suite, puis se relit. */
+export function useActionsTache() {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const relire = () => { for (const k of ['taches', 'rappels']) qc.invalidateQueries({ queryKey: [k] }) }
+  const cocher = useMutation({
+    mutationFn: async ({ t, faite }: { t: Tache; faite: boolean }) => (await api.post(`/taches/${t.id}/faite`, { faite })).data as Tache,
+    onSuccess: relire,
+    onError: (e) => { relire(); toast.push({ tone: 'error', title: errorMessage(e, "La tâche n'a pas pu être enregistrée.") }) },
+  })
+  const supprimer = useMutation({
+    mutationFn: async (t: Tache) => { await api.delete(`/taches/${t.id}`) },
+    onSuccess: () => { relire(); toast.push({ tone: 'success', title: 'Tâche supprimée' }) },
+    onError: (e) => toast.push({ tone: 'error', title: errorMessage(e, "La tâche n'a pas pu être supprimée.") }),
+  })
+  return { cocher, supprimer, relire }
+}

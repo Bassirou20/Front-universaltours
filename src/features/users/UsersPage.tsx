@@ -116,7 +116,7 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
           <Champ label="Téléphone" Icone={Phone} type="tel" inputMode="tel" maxLength={30} value={telephone} onChange={setTelephone} erreur={essai && e.telephone} />
         </GrilleChamps>
         {proprio || soi ? (
-          <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">{proprio ? 'Le propriétaire garde tous les droits.' : 'Votre propre rôle ne se change pas ici.'}</p>
+          <p className="text-[13px] text-gray-500 dark:text-gray-400">{proprio ? 'Le propriétaire garde tous les droits.' : 'Votre propre rôle ne se change pas ici.'}</p>
         ) : (
           <CartesChoix label="Droits" value={r} onChange={setR} options={[
             { value: 'agent', label: 'Agent', Icone: User, aide: 'Clients, réservations, encaissements.' },
@@ -129,7 +129,7 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
               <Champ label="Mot de passe" Icone={KeyRound} autoComplete="new-password" value={motDePasse} onChange={setMotDePasse}
                 erreur={essai && e.mdp} aide="8 caractères ou plus." />
             </Depliant>
-            <p className="text-[0.8rem] text-gray-500 dark:text-gray-400">
+            <p className="text-[13px] text-gray-500 dark:text-gray-400">
               {choisir ? 'Le membre reçoit aussi un e-mail d’invitation avec un lien pour se connecter.'
                 : 'Le membre reçoit un e-mail d’invitation pour choisir lui-même son mot de passe. Un mot de passe provisoire vous sera aussi montré, au cas où.'}
             </p>
@@ -199,8 +199,8 @@ export default function UsersPage() {
             ? <img src={m.photo_url} alt="" aria-hidden className="h-9 w-9 shrink-0 rounded-full object-cover" loading="lazy" />
             : <span aria-hidden className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#052468]/[0.07] text-xs font-bold text-[var(--ut-navy)] dark:bg-white/[0.08] dark:text-[var(--ut-bleu)]">{initiales(m)}</span>}
           <span className="min-w-0">
-            <span className="block max-w-[20rem] truncate font-semibold text-gray-900 dark:text-gray-100">{fullName(m) || m.email}{soi(m) && <span className="font-normal text-gray-500 dark:text-gray-400"> (vous)</span>}</span>
-            <span className="block max-w-[20rem] truncate text-xs text-gray-500 dark:text-gray-400">{m.email}</span>
+            <span className="block max-w-[max(20rem,22vw)] truncate font-semibold text-gray-900 dark:text-gray-100">{fullName(m) || m.email}{soi(m) && <span className="font-normal text-gray-500 dark:text-gray-400"> (vous)</span>}</span>
+            <span className="block max-w-[max(20rem,22vw)] truncate text-xs text-gray-500 dark:text-gray-400">{m.email}</span>
           </span>
         </span>
       ),

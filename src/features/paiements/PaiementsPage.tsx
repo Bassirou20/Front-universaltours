@@ -111,7 +111,7 @@ export default function PaiementsPage() {
         return (
           <>
             <span className="block font-semibold text-gray-900 dark:text-gray-100">{x.client ?? x.facture?.numero ?? 'Paiement'}</span>
-            {sous && <span className="block max-w-[16rem] truncate text-xs text-gray-500 dark:text-gray-400 md:mx-auto">{sous}</span>}
+            {sous && <span className="block max-w-[max(16rem,18vw)] truncate text-xs text-gray-500 dark:text-gray-400 md:mx-auto">{sous}</span>}
           </>
         )
       },
