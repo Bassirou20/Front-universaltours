@@ -7,7 +7,8 @@ export const AGENCY = {
   tagline: 'La plateforme de gestion des agences de voyage',
   email: 'contact@hironda.com',
   phone: '+221 77 579 96 01',
-  whatsapp: '+221775799601', // format E.164 sans espaces (pour wa.me)
+  whatsapp: '+221711963617', // format E.164 sans espaces (pour wa.me)
+  whatsappAffiche: '+221 71 196 36 17', // le même numéro, tel qu'on l'écrit sur les pages
   address: 'Dakar, Sénégal',
   website: 'https://hironda.com',
   // Numéros administratifs (à compléter au besoin)

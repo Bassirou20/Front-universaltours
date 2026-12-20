@@ -1,6 +1,6 @@
 // src/features/legal/TermsPage.tsx
 import { LegalLayout, LegalSection } from './LegalLayout'
-import { AGENCY } from '../../lib/agencyConfig'
+import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 import { JOURS_ESSAI } from '../../lib/essai'
 
 /**
@@ -120,7 +120,8 @@ export default function TermsPage() {
       <LegalSection n={11} title="Contact">
         <p>
           Pour toute question relative aux présentes CGU, contactez-nous à l'adresse{' '}
-          <a href={`mailto:${AGENCY.email}`} className="text-[#052468] underline">{AGENCY.email}</a>.
+          <a href={`mailto:${AGENCY.email}`} className="text-[#052468] underline">{AGENCY.email}</a>{' '}
+          ou sur WhatsApp au <a href={agencyWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="text-[#052468] underline">{AGENCY.whatsappAffiche}</a>.
         </p>
       </LegalSection>
 

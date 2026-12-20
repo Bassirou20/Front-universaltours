@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import { api, API_BASE } from '../../lib/axios'
-import { agencyWhatsAppUrl } from '../../lib/agencyConfig'
+import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 import { causeErreur } from '../../lib/erreurs'
 import { JOURS_ESSAI } from '../../lib/essai'
 import { ArrowRight, MessageCircle, RefreshCw } from '../../ui/icons'
@@ -89,6 +89,9 @@ function Film({ token }: { token: string }) {
               Poser une question
             </Button>
           </div>
+          <p className="mt-4 text-sm text-white/85">
+            Sur WhatsApp : <a href={agencyWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="font-semibold text-white underline underline-offset-2">{AGENCY.whatsappAffiche}</a>
+          </p>
         </section>
 
         <p className="mt-6 text-sm text-gray-600">L'agence, les clients et les montants montrés dans la vidéo sont fictifs.</p>

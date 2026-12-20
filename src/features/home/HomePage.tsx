@@ -834,9 +834,15 @@ export default function HomePage() {
             <p className="text-[14px] text-[#555450] mb-5 max-w-[440px] mx-auto leading-relaxed">
               Écrivez-nous : nous répondons à toute demande sur la plateforme, les formules ou la reprise de vos données.
             </p>
-            <Button variant="outlined" onClick={() => setAccessOpen(true)} startIcon={<Mail size={16} />} sx={{ ...sxContour, borderRadius: '12px', px: 2.5, minHeight: 44 }}>
-              Contacter l'équipe
-            </Button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+              <Button component="a" href={agencyWhatsAppUrl("Bonjour, j'ai une question sur Hironda.")} target="_blank" rel="noopener noreferrer"
+                variant="outlined" startIcon={<svg viewBox="0 0 24 24" width="16" height="16" className="fill-current" aria-hidden="true"><path d={WHATSAPP_PATH} /></svg>} sx={{ ...sxContour, borderRadius: '12px', px: 2.5, minHeight: 44 }}>
+                WhatsApp {AGENCY.whatsappAffiche}
+              </Button>
+              <Button variant="outlined" onClick={() => setAccessOpen(true)} startIcon={<Mail size={16} />} sx={{ ...sxContour, borderRadius: '12px', px: 2.5, minHeight: 44 }}>
+                Contacter l'équipe
+              </Button>
+            </div>
           </div>
         </div>
       </RevealSection>
@@ -881,6 +887,7 @@ export default function HomePage() {
           <a href="#help" className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Aide</a>
           <button type="button" onClick={() => setAccessOpen(true)} className="inline-block py-1.5 text-[#555450] hover:text-[#1a1916] font-medium">Contact</button>
           <a href={`mailto:${AGENCY.email}`} className="inline-flex items-center gap-1.5 py-1.5 text-[#555450] hover:text-[#1a1916] font-medium"><Mail size={15} />{AGENCY.email}</a>
+          <a href={agencyWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 py-1.5 text-[#555450] hover:text-[#1a1916] font-medium"><svg viewBox="0 0 24 24" width="15" height="15" className="fill-current" aria-hidden="true"><path d={WHATSAPP_PATH} /></svg>WhatsApp {AGENCY.whatsappAffiche}</a>
         </nav>
         <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
           <ShieldCheck size={14} aria-hidden="true" />
@@ -897,7 +904,7 @@ export default function HomePage() {
         <div className="absolute bottom-full right-0 mb-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-200 pointer-events-none">
           <div className="relative bg-white rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.18)] border border-black/[0.06] px-4 py-3 w-[240px]">
             <div className="text-[13px] font-bold text-[#1a1916]">{AGENCY.name}</div>
-            <div className="text-[12.5px] text-[#555450] mt-0.5 leading-snug">Une question sur la plateforme ? Écrivez-nous sur WhatsApp.</div>
+            <div className="text-[12.5px] text-[#555450] mt-0.5 leading-snug">Une question sur la plateforme ? Écrivez-nous sur WhatsApp au {AGENCY.whatsappAffiche}.</div>
             <div className="absolute -bottom-1.5 right-6 w-3 h-3 bg-white rotate-45 border-r border-b border-black/[0.06]" />
           </div>
         </div>
@@ -905,7 +912,7 @@ export default function HomePage() {
           href={agencyWhatsAppUrl("Bonjour, je gère une agence de voyage et j'aimerais en savoir plus sur Hironda.")}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Écrire à l'équipe Hironda sur WhatsApp (${AGENCY.phone})`}
+          aria-label={`Écrire à l'équipe Hironda sur WhatsApp (${AGENCY.whatsappAffiche})`}
           className="relative block"
         >
           <span className="absolute inset-0 rounded-full bg-emerald-500 motion-safe:animate-ping opacity-25" aria-hidden="true" />

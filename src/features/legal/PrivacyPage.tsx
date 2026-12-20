@@ -1,6 +1,6 @@
 // src/features/legal/PrivacyPage.tsx
 import { LegalLayout, LegalSection } from './LegalLayout'
-import { AGENCY } from '../../lib/agencyConfig'
+import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 
 /**
  * Politique de Confidentialité — Hironda SaaS.
@@ -107,7 +107,8 @@ export default function PrivacyPage() {
         <p>
           Pour toute question relative à la protection de vos données ou pour exercer vos droits,
           contactez-nous à l'adresse{' '}
-          <a href={`mailto:${AGENCY.email}`} className="text-[#052468] underline">{AGENCY.email}</a>.
+          <a href={`mailto:${AGENCY.email}`} className="text-[#052468] underline">{AGENCY.email}</a>{' '}
+          ou sur WhatsApp au <a href={agencyWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="text-[#052468] underline">{AGENCY.whatsappAffiche}</a>.
         </p>
       </LegalSection>
 
