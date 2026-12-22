@@ -10,6 +10,7 @@ import { Modal } from './Modal'
 import { useToast } from './Toasts'
 import { api } from '../lib/axios'
 import { openWhatsApp, normalizePhone, sujets, templates, type WhatsAppContext } from '../lib/whatsapp'
+import { messageAvecLiens, partageFichiersPossible, partagerFichiers, preparerDocuments, surTelephone, type DocumentClient } from '../lib/partageDocuments'
 import { phraseErreur } from '../lib/erreurs'
 import { ERREUR_EMAIL, emailValide } from '../lib/saisie'
 
@@ -17,8 +18,8 @@ export type Template = 'reservationConfirmed' | 'invoiceReminder' | 'factureEnvo
 
 export type Canal = 'whatsapp' | 'email'
 
-/** Document joint en PDF quand le message part par e-mail. */
-export type PieceJointe = { type: 'facture' | 'recu' | 'devis' | 'cotation' | 'carnet' | 'carnet_dossier' | 'bon_reservation'; id: number; label: string }
+/** Document envoyé avec le message : PDF joint à l'e-mail, ou joint / mis en lien sur WhatsApp. */
+export type PieceJointe = DocumentClient
 
 const TEMPLATE_OPTIONS: Array<{ key: Template; label: string; hint: string; Icon: LucideIcon }> = [
   { key: 'reservationConfirmed', label: 'Confirmation de réservation', hint: 'Confirme une nouvelle résa au client', Icon: CheckCircle2 },
@@ -139,15 +140,48 @@ export default function WhatsAppSendModal({
     onError: (x: any) => setErreur(phraseErreur(x, "L'e-mail n'est pas parti.")),
   })
 
+  // WhatsApp : le document part avec le message. Le PDF est préparé dès l'ouverture, car la
+  // fenêtre de partage du système ne s'ouvre qu'au moment même du clic.
+  const choisis = pieces.filter((p) => joints.includes(cle(p)))
+  // Lu à chaque ouverture : la fenêtre reste montée dans sa page
+  const partage = useMemo(() => open && partageFichiersPossible(), [open])
+  const telephone = useMemo(() => open && surTelephone(), [open])
+  const parPartage = partage && telephone
+  const docs = useQuery({
+    queryKey: ['documents-partage', choisis.map(cle).join(','), partage],
+    queryFn: () => preparerDocuments(choisis, partage),
+    enabled: open && canal === 'whatsapp' && choisis.length > 0,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const docsPrets = choisis.length === 0 || !!docs.data
+  const jours = docs.data?.[0]?.jours ?? 30
+
   const emailOK = emailValide(email)
-  const pret = canal === 'whatsapp' ? phoneOK && !!message.trim() : !!clientId && emailOK && !!sujet.trim() && !!message.trim()
+  const pret = canal === 'whatsapp' ? phoneOK && !!message.trim() && docsPrets : !!clientId && emailOK && !!sujet.trim() && !!message.trim()
+
+  const parti = () => { onEnvoye?.('whatsapp', template); onClose() }
+  const avecLien = () => { openWhatsApp(phone, messageAvecLiens(message, docs.data ?? [])); parti() }
+
+  // Fenêtre de partage : le PDF et le message ensemble (téléphone, ou appli WhatsApp de l'ordinateur)
+  const joindreFichier = async () => {
+    try {
+      if (await partagerFichiers(docs.data ?? [], message) === 'annule') return
+      toast.push({ title: 'Document partagé', description: 'Le message est aussi copié : collez-le dans la conversation s’il n’apparaît pas sous le fichier.', tone: 'success' })
+      parti()
+    } catch {
+      // Partage refusé par le navigateur : le lien vers le PDF fait le même travail
+      toast.push({ title: 'Le fichier n’a pas pu être joint', description: 'Le message part avec un lien vers le document.', tone: 'info' })
+      avecLien()
+    }
+  }
 
   const handleSend = () => {
     if (!pret) return
     if (canal === 'email') { setErreur(''); envoi.mutate(); return }
-    openWhatsApp(phone, message)
-    onEnvoye?.('whatsapp', template)
-    onClose()
+    if (choisis.length === 0) { openWhatsApp(phone, message); parti(); return }
+    if (parPartage) { void joindreFichier(); return }
+    avecLien()
   }
 
   return (
@@ -191,26 +225,44 @@ export default function WhatsAppSendModal({
               ? 'Astuce : *texte* pour mettre en gras. Les coordonnées de l’agence sont ajoutées en bas de l’e-mail, et les réponses arrivent chez vous.'
               : `Astuce : *texte* pour mettre en gras, _texte_ pour l'italique. ${message.length} caractères.`} />
 
-          {canal === 'whatsapp' && template === 'carnet' && (
-            <Alert severity="info" sx={{ borderRadius: '10px' }}>WhatsApp n'envoie que le texte : ouvrez le carnet, puis joignez le PDF dans la conversation.</Alert>
-          )}
-
-          {canal === 'email' && pieces.length > 0 && (
+          {pieces.length > 0 && (
             <fieldset className="min-w-0">
-              <legend className="label flex items-center gap-1.5"><Paperclip size={16} /> Pièces jointes</legend>
+              <legend className="label flex items-center gap-1.5"><Paperclip size={16} /> {canal === 'email' ? 'Pièces jointes' : 'Documents envoyés avec le message'}</legend>
               {pieces.map((p) => (
                 <CaseACocher key={cle(p)} label={`${p.label} (PDF)`} checked={joints.includes(cle(p))}
                   onChange={(oui) => setJoints((j) => oui ? [...j, cle(p)] : j.filter((k) => k !== cle(p)))} />
               ))}
+              {canal === 'whatsapp' && choisis.length > 0 && (
+                <p className="mt-1 text-[13px] leading-snug text-gray-600 dark:text-gray-300">
+                  {docs.isFetching && !docs.data ? 'Préparation du document…'
+                    : parPartage ? `Le PDF part avec le message : choisissez WhatsApp, puis la conversation de ${clientName}.`
+                    : `WhatsApp Web ne reçoit pas de fichier venant d'un site : le message contient un lien vers le PDF, que le client ouvre d'un geste (lien valable ${jours} jours).`}
+                </p>
+              )}
             </fieldset>
+          )}
+
+          {canal === 'whatsapp' && docs.isError && (
+            <Alert severity="error" sx={{ borderRadius: '10px' }}
+              action={<Button color="inherit" size="small" onClick={() => docs.refetch()}>Réessayer</Button>}>
+              {phraseErreur(docs.error, 'Le document n’a pas pu être préparé.')}
+            </Alert>
           )}
 
           {erreur && <Alert severity="error" sx={{ borderRadius: '10px' }}>{erreur}</Alert>}
         </div>
         <PiedFenetre>
           <Button variant="outlined" onClick={onClose} sx={{ minHeight: 40 }}>Annuler</Button>
+          {/* Ordinateur avec l'appli WhatsApp : le PDF lui-même, par la fenêtre de partage */}
+          {canal === 'whatsapp' && choisis.length > 0 && partage && !parPartage && (
+            <Button variant="outlined" onClick={() => void joindreFichier()} disabled={!pret} startIcon={<Paperclip size={18} />} sx={{ minHeight: 40 }}>
+              Joindre le PDF (appli WhatsApp)
+            </Button>
+          )}
           <Button variant="contained" onClick={handleSend} disabled={!pret || envoi.isPending} startIcon={canal === 'email' ? <Mail size={18} /> : <Send size={18} />} sx={{ minHeight: 40, px: 2.5 }}>
-            {canal === 'email' ? (envoi.isPending ? 'Envoi…' : 'Envoyer l’e-mail') : 'Ouvrir WhatsApp'}
+            {canal === 'email' ? (envoi.isPending ? 'Envoi…' : 'Envoyer l’e-mail')
+              : choisis.length > 0 && !docsPrets ? 'Préparation…'
+              : parPartage && choisis.length > 0 ? 'Envoyer sur WhatsApp' : 'Ouvrir WhatsApp'}
           </Button>
         </PiedFenetre>
       </div>

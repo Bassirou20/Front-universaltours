@@ -14,14 +14,18 @@ import { dateCourte, joursAvant } from '../../ui/Liste'
 import { MessageCircle, Pencil, Trash2, Zap } from '../../ui/icons'
 import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
 import { TacheForm } from './TacheForm'
-import { useActionsTache, type Tache } from './tacheShared'
+import { heureFr, useActionsTache, type Tache } from './tacheShared'
 
 function Echeance({ t }: { t: Tache }) {
   if (t.fait_le) return <span className="text-xs text-gray-500 dark:text-gray-400">Faite le {dateCourte(t.fait_le, false)}{t.fait_par ? ` par ${nomMembre(t.fait_par)}` : ''}</span>
   if (!t.echeance) return null
   const j = joursAvant(t.echeance)
-  const texte = j < -1 ? `En retard de ${-j} jours` : j === -1 ? 'En retard depuis hier' : j === 0 ? "Aujourd'hui" : j === 1 ? 'Demain' : dateCourte(t.echeance)
-  return <span className={cx('whitespace-nowrap text-xs', j < 0 ? 'font-semibold text-red-700 dark:text-red-400' : j === 0 ? 'font-semibold text-[var(--ut-orange-texte)]' : 'text-gray-600 dark:text-gray-300')}>{texte}</span>
+  const a = t.heure ? ` à ${heureFr(t.heure)}` : ''
+  const maintenant = new Date()
+  // Aujourd'hui, l'heure passée compte comme un retard
+  const passee = j === 0 && !!t.heure && t.heure < `${String(maintenant.getHours()).padStart(2, '0')}:${String(maintenant.getMinutes()).padStart(2, '0')}`
+  const texte = j < -1 ? `En retard de ${-j} jours` : j === -1 ? 'En retard depuis hier' : passee ? `Aujourd'hui${a}, heure passée` : j === 0 ? `Aujourd'hui${a}` : j === 1 ? `Demain${a}` : `${dateCourte(t.echeance)}${a}`
+  return <span className={cx('whitespace-nowrap text-xs', j < 0 || passee ? 'font-semibold text-red-700 dark:text-red-400' : j === 0 ? 'font-semibold text-[var(--ut-orange-texte)]' : 'text-gray-600 dark:text-gray-300')}>{texte}</span>
 }
 
 export function LigneTache({ t, sansSujet, compacte }: {

@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import {
-  Calculator, CalendarDays, CalendarRange, CheckCircle2, ChevronDown, ChevronLeft, ClipboardList, Copy, Eye, EyeOff, FileText, Info, Megaphone, Pencil, Plus, Route, Tag, Trash2,
+  Calculator, CalendarDays, CalendarRange, CheckCircle2, ChevronDown, ClipboardList, Copy, Eye, EyeOff, FileText, Info, Megaphone, Pencil, Plus, Route, Tag, Trash2,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
@@ -15,7 +15,7 @@ import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { EnteteFiche, menuFiche, SectionFiche } from '../../ui/Fiche'
 import { Etat } from '../../ui/Liste'
-import { carte, Categorie, dateFr, delai, DepartBadge, Places, useRafraichir, useRetour, vk, type Depart, type Voyage } from './voyageShared'
+import { carte, Categorie, dateFr, delai, DepartBadge, Places, useRafraichir, vk, type Depart, type Voyage } from './voyageShared'
 import { VoyageForm } from './VoyageForm'
 import { DepartForm } from './DepartForm'
 import { InscriptionModal } from './InscriptionModal'
@@ -39,7 +39,6 @@ export default function VoyageDetailsPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const rafraichir = useRafraichir()
-  const retour = useRetour('/voyages')
   const [modale, setModale] = useState<'editer' | 'depart' | 'inscrire' | 'dupliquer' | 'annonce' | null>(null)
   const [supprimer, setSupprimer] = useState(false)
   const [passes, setPasses] = useState(false)
@@ -76,9 +75,6 @@ export default function VoyageDetailsPage() {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <button type="button" onClick={retour} className="group inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">
-          <ChevronLeft size={18} className="transition-transform group-hover:-translate-x-0.5" /> Voyages
-        </button>
         <EnteteFiche niveau={1} Icone={Route}
           titre={(
             <span className="inline-flex flex-wrap items-center gap-2">

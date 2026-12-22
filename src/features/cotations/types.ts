@@ -149,6 +149,7 @@ export const TONS_COTATION: Record<CotationStatut, TonEtat> = { brouillon: 'gris
 /** « Pour » d'une ligne : type et, pour les chambres, le nombre de personnes. */
 export const POUR: { value: string; label: string; type: LigneType; capacite?: number }[] = [
   { value: 'variable', label: 'Par personne', type: 'variable' },
+  { value: 'chambre:1', label: 'Par chambre single', type: 'chambre', capacite: 1 },
   { value: 'chambre:2', label: 'Par chambre double', type: 'chambre', capacite: 2 },
   { value: 'chambre:3', label: 'Par chambre triple', type: 'chambre', capacite: 3 },
   { value: 'chambre:4', label: 'Par chambre quadruple', type: 'chambre', capacite: 4 },

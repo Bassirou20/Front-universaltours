@@ -51,6 +51,19 @@ describe('calcul de cotation', () => {
     expect(c.montants).toEqual([350000, 100000, 120000])
   })
 
+  it("compte un hôtel en chambre single : chacun paie sa chambre, sans supplément à part", () => {
+    const c = computeCotation(base({ pax_payants: 3, individuelles: 1 }), [
+      l({ type: 'chambre', capacite: 1, cout_unitaire: 40000, quantite: 2, unite: 'nuit' }),
+      l({ cout_unitaire: 20000 }),
+    ])
+    expect(c.montants).toEqual([240000, 60000])
+    expect(c.cout_complet).toBe(300000)
+    expect(c.prix_par_pax).toBe(100000)
+    expect(c.prix_individuelle).toBe(100000)
+    expect(c.supplement_individuelle).toBe(0)
+    expect(c.prix_total).toBe(300000)
+  })
+
   it('calcule chaque formule avec ses lignes et son prix', () => {
     const c = computeCotation(base({ pax_payants: 2, formules: [{ cle: 'a', nom: 'Confort', prix_impose: null }, { cle: 'b', nom: 'Prestige', prix_impose: 150000 }] }), [
       l({ cout_unitaire: 20000 }), l({ cout_unitaire: 30000, formule: 'a' }), l({ cout_unitaire: 60000, formule: 'b' }),

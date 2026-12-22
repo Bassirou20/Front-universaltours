@@ -13,6 +13,8 @@ export type AutoType = 'cotation_a_envoyer' | 'relance_cotation' | 'cotation_acc
 
 export type Tache = {
   id: number; titre: string; note: string | null; echeance: string | null
+  /** « 14:30 », ou null sans heure */
+  heure?: string | null
   fait_le: string | null; fait_par: Createur | null; assigne: Createur | null; createur?: Createur | null
   auto_type: AutoType | null
   client: { id: number; prenom: string | null; nom: string | null; telephone: string | null; email: string | null } | null
@@ -34,6 +36,13 @@ export function groupeDe(echeance: string | null): Groupe {
   if (!echeance) return 'sans_date'
   const j = joursAvant(echeance)
   return j < 0 ? 'retard' : j === 0 ? 'aujourdhui' : j <= 7 ? 'semaine' : 'plus_tard'
+}
+
+/** « 14 h 30 », « 9 h » : l'heure telle qu'on l'écrit. */
+export function heureFr(hhmm: string | null | undefined): string {
+  if (!hhmm) return ''
+  const [h, m] = hhmm.split(':').map(Number)
+  return `${h} h${m ? ` ${String(m).padStart(2, '0')}` : ''}`
 }
 
 /** Date AAAA-MM-JJ dans n jours, heure d'ici. */

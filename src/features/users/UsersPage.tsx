@@ -283,7 +283,7 @@ export default function UsersPage() {
         </CarteListe>
       )}
 
-      <Modal open={!!form} onClose={() => setForm(null)} title={form?.m ? `Modifier ${fullName(form.m) || form.m.email}` : 'Ajouter un compte'} widthClass="max-w-lg">
+      <Modal open={!!form} onClose={() => setForm(null)} title={form?.m ? `Modifier ${fullName(form.m) || form.m.email}` : 'Ajouter un compte'} widthClass="max-w-2xl">
         {form && <MembreForm key={form.m?.id ?? 'nouveau'} m={form.m} onCancel={() => setForm(null)} onDone={(pv) => { setForm(null); if (pv) setProvisoire(pv) }} />}
       </Modal>
       <Modal open={!!provisoire} onClose={() => setProvisoire(null)} title="Accès du membre" widthClass="max-w-md">

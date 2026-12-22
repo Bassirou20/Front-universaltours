@@ -1,12 +1,13 @@
 // src/features/taches/TacheForm.tsx
-// Écrire une tâche en une phrase ; la date se choisit d'un clic. Le reste est facultatif.
+// Écrire une tâche en une phrase ; la date se choisit d'un clic ou dans le calendrier, l'heure
+// si elle compte (un e-mail la rappelle 30 minutes avant). Le reste est facultatif.
 import React, { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../../lib/axios'
 import { useAuth } from '../../store/auth'
 import { Champ, ChampListe, Pastilles, PiedFormulaire } from '../../ui/Champs'
 import { nomMembre, useEquipe } from '../../ui/Createur'
-import { Check, StickyNote, Users } from '../../ui/icons'
+import { CalendarDays, Check, Clock, StickyNote, Users } from '../../ui/icons'
 import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { ClientPicker } from '../visas/ClientPicker'
@@ -28,6 +29,7 @@ export function TacheForm({ tache, sujet, onClose }: { tache?: Tache; sujet?: Su
   const [titre, setTitre] = useState(tache?.titre ?? '')
   const [echeance, setEcheance] = useState(tache ? tache.echeance ?? '' : dansJours(0))
   const [quand, setQuand] = useState<Quand>(quandDe(echeance))
+  const [heure, setHeure] = useState(tache?.heure ?? '')
   const [assigne, setAssigne] = useState(tache ? String(tache.assigne?.id ?? '') : String(user?.id ?? ''))
   const [note, setNote] = useState(tache?.note ?? '')
   const clientDe = tache?.client ? { id: tache.client.id, label: nomMembre(tache.client) } : null
@@ -37,7 +39,7 @@ export function TacheForm({ tache, sujet, onClose }: { tache?: Tache; sujet?: Su
   const m = useMutation({
     mutationFn: async () => {
       const corps = {
-        titre: titre.trim(), echeance: echeance || null, assigne_a: assigne ? Number(assigne) : null, note: note.trim() || null,
+        titre: titre.trim(), echeance: echeance || null, heure: echeance && heure ? heure : null, assigne_a: assigne ? Number(assigne) : null, note: note.trim() || null,
         ...(sujet ? { sujet_type: sujet.type, sujet_id: sujet.id } : { client_id: client?.id ?? null }),
       }
       return tache ? api.put(`/taches/${tache.id}`, corps) : api.post('/taches', corps)
@@ -47,9 +49,13 @@ export function TacheForm({ tache, sujet, onClose }: { tache?: Tache; sujet?: Su
   })
   const choisirQuand = (q: Quand) => {
     setQuand(q)
-    if (q === 'aucune') setEcheance('')
+    if (q === 'aucune') { setEcheance(''); setHeure('') }
     else if (q !== 'autre') setEcheance(dansJours(JOURS[q]!))
   }
+  const choisirDate = (iso: string) => { setEcheance(iso); setQuand(iso ? quandDe(iso) : 'autre') }
+  // Heure déjà passée aujourd'hui : dit tout de suite, pour corriger avant d'enregistrer
+  const maintenant = new Date()
+  const heurePassee = !!heure && echeance === dansJours(0) && heure < `${String(maintenant.getHours()).padStart(2, '0')}:${String(maintenant.getMinutes()).padStart(2, '0')}`
 
   return (
     <Modal open onClose={onClose} title={tache ? 'Modifier la tâche' : 'Nouvelle tâche'} widthClass="max-w-xl">
@@ -61,7 +67,13 @@ export function TacheForm({ tache, sujet, onClose }: { tache?: Tache; sujet?: Su
               { value: 'jour', label: "Aujourd'hui" }, { value: 'demain', label: 'Demain' }, { value: 'trois', label: 'Dans 3 jours' },
               { value: 'semaine', label: 'Dans une semaine' }, { value: 'autre', label: 'Autre date' }, { value: 'aucune', label: 'Sans date' },
             ]} />
-            {quand === 'autre' && <Champ className="mt-3 sm:max-w-[260px]" label="Date" type="date" value={echeance} onChange={setEcheance} />}
+            {quand !== 'aucune' && (
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Champ label="Date" Icone={CalendarDays} type="date" value={echeance} onChange={choisirDate} />
+                <Champ label="Heure (facultatif)" Icone={Clock} type="time" value={heure} onChange={setHeure}
+                  aide={heurePassee ? 'Cette heure est déjà passée aujourd’hui.' : heure ? 'Un e-mail vous la rappelle 30 minutes avant.' : 'Si elle compte : un rendez-vous, un appel.'} />
+              </div>
+            )}
           </div>
           {membres.length > 1 && (
             <ChampListe label="Pour qui" Icone={Users} value={assigne} onChange={setAssigne} vide="Toute l'équipe"

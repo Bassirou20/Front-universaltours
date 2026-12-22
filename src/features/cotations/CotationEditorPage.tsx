@@ -3,7 +3,7 @@
 // Le prix se calcule en direct et se modifie librement. Seules les options
 // activées par l'agence (Paramètres > Cotations) apparaissent. Les coûts se comptent
 // par personne, par chambre, par véhicule ou pour le groupe, en nuits, jours ou repas ;
-// enfants et chambres seules ont leur prix ; 2 à 4 formules peuvent être proposées.
+// enfants et chambres single ont leur prix ; 2 à 4 formules peuvent être proposées.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -420,7 +420,7 @@ function Editeur({ id, initial, serveur, reglages }: {
         value={Number(form.enfants) > 0 ? String(form.enfants) : ''} onChange={(v) => maj({ enfants: Math.min(1000, Number(v.replace(/\D/g, '')) || 0) })} />
     ),
     opt('individuelles') && (
-      <Champ key="i" label="En chambre seule" Icone={Hotel} inputMode="numeric" maxLength={4} placeholder="0" aide="Parmi les adultes."
+      <Champ key="i" label="En chambre single" Icone={Hotel} inputMode="numeric" maxLength={4} placeholder="0" aide="Parmi les adultes."
         value={Number(form.individuelles) > 0 ? String(form.individuelles) : ''} erreur={montre('individuelles')}
         onChange={(v) => maj({ individuelles: Math.min(1000, Number(v.replace(/\D/g, '')) || 0) })} />
     ),
@@ -599,7 +599,7 @@ function Editeur({ id, initial, serveur, reglages }: {
 
             {categories && (
               <LignesInfos className="mt-3 tabular-nums">
-                {affiche.individuelles > 0 && <LigneInfo label="Supplément chambre seule">{money(affiche.supplement_individuelle)}</LigneInfo>}
+                {affiche.individuelles > 0 && <LigneInfo label="Supplément single">{money(affiche.supplement_individuelle)}</LigneInfo>}
                 {affiche.enfants > 0 && <LigneInfo label="Prix par enfant">{money(affiche.prix_enfant)}</LigneInfo>}
               </LignesInfos>
             )}

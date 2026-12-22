@@ -24,9 +24,17 @@ export type ModalProps = {
   children?: React.ReactNode
 }
 
-/** Largeurs Tailwind encore passées par les pages (max-w-lg…), en pixels. */
-const LARGEURS: Record<string, number> = { sm: 384, md: 448, lg: 512, xl: 576, '2xl': 672, '3xl': 768, '4xl': 896, '5xl': 1024, '6xl': 1152 }
-const largeur = (widthClass: string) => LARGEURS[/max-w-(\w+)/.exec(widthClass)?.[1] ?? ''] ?? LARGEURS['2xl']
+/**
+ * Largeurs passées par les pages (max-w-lg…), en pixels. Plus larges que celles de
+ * Tailwind depuis le texte à 14 px : les formulaires gardent leurs champs côte à côte
+ * et les phrases ne se coupent pas mot par mot. L'écran reste la limite.
+ */
+const LARGEURS: Record<string, number> = { sm: 440, md: 520, lg: 620, xl: 700, '2xl': 800, '3xl': 900, '4xl': 1040, '5xl': 1240, '6xl': 1320 }
+const largeur = (widthClass: string) => {
+  const libre = /max-w-\[(\d+)px\]/.exec(widthClass)?.[1]
+  if (libre) return Math.round(Number(libre) * 1.2)
+  return LARGEURS[/max-w-(\w+)/.exec(widthClass)?.[1] ?? ''] ?? LARGEURS['2xl']
+}
 
 /** Titre et contenu gardés pendant la fermeture : la fenêtre s'efface pleine, pas vide. */
 function useDernier<T>(open: boolean, valeur: T) {

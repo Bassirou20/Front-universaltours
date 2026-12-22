@@ -8,7 +8,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import LinearProgress from '@mui/material/LinearProgress'
 import {
-  Ban, BookUser, CalendarDays, Check, ChevronLeft, FileDown, Globe2, ListChecks, MessageCircle, Pencil, Phone, Plus, Repeat, StickyNote, Trash2, User, Users, Wallet,
+  Ban, BookUser, CalendarDays, Check, FileDown, Globe2, ListChecks, MessageCircle, Pencil, Phone, Plus, Repeat, StickyNote, Trash2, User, Users, Wallet,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money, normalizeList } from '../../lib/helpers'
@@ -26,7 +26,7 @@ import { errorMessage } from '../visas/visaShared'
 import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
 import { initiales } from '../clients/clientShared'
 import { DossierBloc } from '../dossiers/dossierShared'
-import { carte, dateFr, DepartBadge, delai, InscriptionBadge, messageClient, modeLabel, MODES_SANS_AVOIR, ouvrirPdf, pluriel, Quantite, useRafraichir, useRetour, vk, type Depart, type DepartDetail, type Inscription, type Voyageur } from './voyageShared'
+import { carte, dateFr, DepartBadge, delai, InscriptionBadge, messageClient, modeLabel, MODES_SANS_AVOIR, ouvrirPdf, pluriel, Quantite, useRafraichir, vk, type Depart, type DepartDetail, type Inscription, type Voyageur } from './voyageShared'
 import { LogoMode } from '../../ui/Logos'
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur, TOAST_NUMERO_INVALIDE, TOAST_SANS_TELEPHONE } from '../../lib/erreurs'
@@ -200,7 +200,6 @@ export default function InscriptionDetailsPage() {
   const toast = useToast()
   const qc = useQueryClient()
   const rafraichir = useRafraichir()
-  const retour = useRetour('/inscriptions')
   const [params, setParams] = useSearchParams()
   // « Compléter les noms » depuis la page du départ ouvre directement la fenêtre des voyageurs
   const [modale, setModale] = useState<'personnes' | 'voyageurs' | 'report' | 'annuler' | null>(params.get('ouvrir') === 'voyageurs' ? 'voyageurs' : null)
@@ -270,9 +269,6 @@ export default function InscriptionDetailsPage() {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <button type="button" onClick={retour} className="group inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">
-          <ChevronLeft size={18} className="transition-transform group-hover:-translate-x-0.5" /> Inscriptions
-        </button>
         <EnteteFiche niveau={1} initiales={i.client ? initiales(i.client) : undefined} Icone={i.client ? undefined : Users}
           titre={(
             <span className="inline-flex flex-wrap items-center gap-2">

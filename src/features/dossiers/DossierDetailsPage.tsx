@@ -10,7 +10,7 @@ import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
 import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
-import { BookOpen, CalendarDays, ChevronLeft, CreditCard, FolderOpen, Layers, ListChecks, Mail, Pencil, Plus, ReceiptText, StickyNote, Trash2, Wallet, X } from '../../ui/icons'
+import { BookOpen, CalendarDays, CreditCard, FolderOpen, Layers, ListChecks, Mail, Pencil, Plus, ReceiptText, StickyNote, Trash2, Wallet, X } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
 import { ActionsMenu } from '../../ui/ActionsMenu'
@@ -22,7 +22,7 @@ import { Champ, ErreurFormulaire, PiedFenetre, PiedFormulaire } from '../../ui/C
 import { EnteteFiche, SectionFiche, menuFiche } from '../../ui/Fiche'
 import { errorMessage } from '../visas/visaShared'
 import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
-import { carte, dateFr, delai, ouvrirPdf, pluriel, useRetour } from '../voyages/voyageShared'
+import { carte, dateFr, delai, ouvrirPdf, pluriel } from '../voyages/voyageShared'
 import { EnvoyerCarnet } from '../voyages/CarnetVoyage'
 import { dk, ElementLigne, nomClient, nomDossier, TotauxDossier, useRafraichirDossiers, type DossierDetail, type ElementDossier } from './dossierShared'
 import { nomMembre } from '../../ui/Createur'
@@ -99,7 +99,6 @@ export default function DossierDetailsPage() {
   const toast = useToast()
   const qc = useQueryClient()
   const rafraichir = useRafraichirDossiers()
-  const retour = useRetour('/dossiers')
   const [ajouter, setAjouter] = useState(false)
   const [renommer, setRenommer] = useState<string | null>(null)
   const [supprimer, setSupprimer] = useState(false)
@@ -151,9 +150,6 @@ export default function DossierDetailsPage() {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <button type="button" onClick={retour} className="group inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">
-          <ChevronLeft size={18} className="transition-transform group-hover:-translate-x-0.5" /> Dossiers
-        </button>
         <EnteteFiche niveau={1} Icone={FolderOpen} titre={<span className="break-words">{nomDossier(d)}</span>}
           sousTitre={(
             <>

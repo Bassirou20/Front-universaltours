@@ -9,6 +9,10 @@ import { AppNotices } from '../../ui/AppNotices'
 import { CommandPalette } from '../../ui/CommandPalette'
 import { prechargerEnFond } from '../../lib/pages'
 import { useRole } from '../../hooks/useRole'
+import { useAuth } from '../../store/auth'
+import { getImpersonatedAgency } from '../../lib/axios'
+import { useSuiviNavigation } from '../../lib/navigation'
+import { LiensRapides } from '../../ui/LiensRapides'
 
 // Pages du menu téléchargées en avance, dans l'ordre d'usage le plus courant
 const PAGES_COURANTES = ['/dashboard', '/clients', '/reservations', '/dossiers', '/visas', '/factures',
@@ -28,6 +32,11 @@ export const AppShell: React.FC = () => {
   // Pendant les temps morts, les pages du menu se téléchargent : le premier clic est immédiat
   const { isSuperAdmin } = useRole()
   useEffect(() => prechargerEnFond(isSuperAdmin ? [...PAGES_PLATEFORME, ...PAGES_COURANTES] : PAGES_COURANTES), [isSuperAdmin])
+
+  // Liens rapides : pages récentes et épinglées de chacun (et de chaque agence où entre le super-admin)
+  const { user } = useAuth()
+  const agenceVue = getImpersonatedAgency()
+  useSuiviNavigation(user ? `${user.id}${agenceVue ? `:${agenceVue}` : ''}` : '')
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
@@ -105,6 +114,7 @@ export const AppShell: React.FC = () => {
           <AppNotices />
 
           <Topbar onOpenSidebar={() => setSidebarOpen(true)} />
+          <LiensRapides />
 
           {/* « relative » : les textes cachés (lecteurs d'écran) restent dans la zone qui défile, sinon la page entière s'allonge */}
           <main className="relative flex-1 overflow-y-auto">

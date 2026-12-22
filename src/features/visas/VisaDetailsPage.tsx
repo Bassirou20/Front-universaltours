@@ -14,7 +14,7 @@ import Step from '@mui/material/Step'
 import StepButton from '@mui/material/StepButton'
 import Stepper from '@mui/material/Stepper'
 import {
-  ChevronLeft, Stamp, Pencil, Trash2, FileDown, Globe, Calendar, CalendarCheck, CreditCard,
+  Stamp, Pencil, Trash2, FileDown, Globe, Calendar, CalendarCheck, CreditCard,
   Check, Ban, Users, StickyNote, Clock, RotateCcw, Building2, ListChecks,
 } from '../../ui/icons'
 import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
@@ -244,17 +244,11 @@ export default function VisaDetailsPage() {
   const mSave = useSaveDemandeVisa(d?.id)
   const ajoutTache = useAjoutTache()
 
-  const retour = (
-    <Link to="/visas" className="group inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">
-      <ChevronLeft size={18} className="transition-transform group-hover:-translate-x-0.5" /> Demandes de visa
-    </Link>
-  )
 
   if (q.isError) {
     const notFound = (q.error as any)?.response?.status === 404
     return (
       <div className="space-y-4">
-        {retour}
         {notFound
           ? <p className="text-sm text-gray-600 dark:text-gray-300">Cette demande de visa n'existe pas ou a été supprimée.</p>
           : <LoadError what="la demande de visa" erreur={q.error} onRetry={() => q.refetch()} />}
@@ -279,7 +273,6 @@ export default function VisaDetailsPage() {
     <div className="space-y-4">
       {/* En-tête */}
       <div className="space-y-3">
-        {retour}
         <EnteteFiche niveau={1} Icone={Stamp}
           titre={<span className="inline-flex flex-wrap items-center gap-2">{d.reference || `Demande ${d.id}`}<StatutBadge statut={d.statut} /></span>}
           sousTitre={(

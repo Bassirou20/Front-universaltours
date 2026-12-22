@@ -113,6 +113,12 @@ api.interceptors.response.use(
         // Mot de passe remis par un responsable : à remplacer avant d'ouvrir les données
         location.href = '/profile?force_pwd=1'
       }
+      if (data?.code === 'acces_support_requis' && getImpersonatedAgency()) {
+        // Super-admin : le propriétaire n'a pas ouvert son agence, ou l'accès a pris fin
+        setImpersonatedAgency(null)
+        try { sessionStorage.setItem('ut_acces_fini', data.message ?? "L'accès à cette agence a pris fin.") } catch { /* stockage indisponible */ }
+        location.href = '/super-admin/agencies'
+      }
       if (data?.code === 'email_not_verified') {
         // Enregistrement refusé faute d'email confirmé : AppNotices l'explique.
         window.dispatchEvent(new CustomEvent('ut:email-not-verified'))

@@ -25,13 +25,17 @@ export const FORMULES: Formule[] = [
     prix: 15800,
     utilisateurs: 1,
     accroche: 'Pour un agent qui travaille seul.',
+    // Tout ce que le serveur ouvre à la formule (config/billing.php) : rien de plus
     points: [
       '1 utilisateur',
-      'Réservations, voyages, visas et devis',
-      'Factures, devis, paiements et avoirs',
-      'Fournisseurs et dépenses',
-      'PDF à votre logo et vos couleurs',
-      'Support prioritaire',
+      'Réservations, visas et voyages organisés',
+      'Devis et circuits jour par jour, acceptés en ligne',
+      'Factures, reçus, paiements en plusieurs fois et avoirs',
+      "Fournisseurs, dépenses et chiffre d'affaires",
+      'Tâches et rappels par e-mail',
+      'Envoi par WhatsApp et e-mail, PDF à votre logo et vos couleurs',
+      'Import et export Excel',
+      'Support',
     ],
   },
   {
@@ -40,7 +44,7 @@ export const FORMULES: Formule[] = [
     prix: 28950,
     utilisateurs: 5,
     accroche: 'Pour une agence avec une petite équipe.',
-    points: ["Jusqu'à 5 utilisateurs", 'Tout le plan Basic', 'Dossiers client et lien de suivi', 'Support WhatsApp prioritaire'],
+    points: ["Jusqu'à 5 utilisateurs", 'Tout le plan Basic', 'Dossiers client et lien de suivi', 'Profils agent, comptable et administrateur', 'Support WhatsApp prioritaire'],
     miseEnAvant: true,
   },
   {

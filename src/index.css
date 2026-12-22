@@ -310,6 +310,10 @@ select.input:disabled { cursor: not-allowed; opacity: 0.6; }
 }
 .ut-side-nav::-webkit-scrollbar { display: none; }
 
+/* Barre de liens rapides : défile au doigt, sans barre visible */
+.ut-sans-barre { scrollbar-width: none; -ms-overflow-style: none; }
+.ut-sans-barre::-webkit-scrollbar { display: none; }
+
 /* Topbar — colle au haut de la colonne droite (pas au body) */
 .ut-topbar-sticky {
   position: sticky;

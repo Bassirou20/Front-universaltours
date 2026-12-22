@@ -254,7 +254,8 @@ export function CartesChoix<V extends string>({ label, options, value, onChange,
           const on = value === o.value
           return (
             <label key={o.value} className={cx(
-              'relative flex cursor-pointer gap-3 rounded-xl border p-3 pr-9 transition-colors',
+              // Trois cartes côte à côte : l'icône au-dessus, la phrase a toute la largeur
+              'relative flex cursor-pointer gap-3 rounded-xl border p-3 pr-9 transition-colors', cols === 3 && 'sm:flex-col sm:gap-2 sm:pr-3',
               'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ut-bleu)]',
               on ? 'border-[var(--ut-navy)] bg-[#052468]/[0.04] shadow-[inset_0_0_0_1px_var(--ut-navy)] dark:border-[var(--ut-bleu)] dark:bg-white/[0.05] dark:shadow-[inset_0_0_0_1px_var(--ut-bleu)]'
                 : 'border-[#052468]/20 hover:border-[#052468]/40 dark:border-white/[0.16] dark:hover:border-white/30',

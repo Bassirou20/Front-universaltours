@@ -7,7 +7,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import Button from '@mui/material/Button'
 import {
   Building2, Plus, LogIn, Ban, CheckCircle2, Trash2, KeyRound, RotateCcw,
-  Eye, CreditCard, Pencil, Archive, Loader2,
+  Eye, CreditCard, Pencil, Archive, Loader2, Mail,
 } from '../../ui/icons'
 import { BarreListe, BoutonListe, CarteListe, ChampChoix, ChampRecherche, EnteteListe, OngletsListe, PiedListe, VideListe, type Onglet } from '../../ui/Liste'
 import { Tableau, type Colonne } from '../../ui/Tableau'
@@ -24,6 +24,8 @@ import { timeAgo } from '../notifications/notifMeta'
 import { CreateAgencyModal } from './CreateAgencyModal'
 import { AgencyDetailDrawer } from './AgencyDetailDrawer'
 import { ExtendModal, EditAgencyModal, SecretModal, DeleteAgencyModal, type Secret } from './AgencyModals'
+import { DemandeAccesModal, EcrireProprietaireModal, lireAcces } from './AccesSupportModals'
+import { momentFr } from '../agency/accesSupport'
 import {
   AgencyLogo, StatusBadge, PlanBadge, AlerteBadge, STATUTS, PLANS,
   useQuitterAgence, dateCourte, type Agency,
@@ -70,6 +72,8 @@ export default function SuperAdminAgenciesPage() {
   const [editFor, setEditFor] = useState<Agency | null>(null)
   const [deleteFor, setDeleteFor] = useState<Agency | null>(null)
   const [secret, setSecret] = useState<Secret | null>(null)
+  const [accesFor, setAccesFor] = useState<Agency | null>(null)
+  const [ecrireA, setEcrireA] = useState<Agency | null>(null)
   const [exporting, setExporting] = useState(false)
   const [pendingConfirm, setPendingConfirm] = useState<{
     title: string; message: string; confirmLabel: string; tone?: 'danger' | 'primary'; run: () => void
@@ -124,12 +128,29 @@ export default function SuperAdminAgenciesPage() {
     onError: onErr("Le mot de passe du propriétaire n'a pas pu être changé"),
   })
 
+  // Renvoyé ici parce que l'accès a pris fin (voir lib/axios) : on dit pourquoi
+  useEffect(() => {
+    try {
+      const raison = sessionStorage.getItem('ut_acces_fini')
+      if (raison) { sessionStorage.removeItem('ut_acces_fini'); toast.push({ tone: 'info', title: "Vous n'êtes plus dans l'agence", description: raison }) }
+    } catch { /* stockage indisponible */ }
+  }, [toast])
+
   // ── Actions ──
-  const enterAgency = (a: Agency) => {
+  const entrerVraiment = (a: Agency, jusqua?: string | null) => {
+    setAccesFor(null)
     setImpersonatedAgency(a.id)
     qc.clear()
-    toast.push({ tone: 'info', title: `Vous êtes dans l'agence « ${a.name} »` })
+    toast.push({ tone: 'info', title: `Vous êtes dans l'agence « ${a.name} »`, description: jusqua ? `Accès ouvert jusqu'à ${momentFr(jusqua)}.` : undefined })
     navigate('/dashboard')
+  }
+  // Entrer demande l'accord du propriétaire : accès ouvert → on entre, sinon la fenêtre de demande
+  const enterAgency = async (a: Agency) => {
+    try {
+      const acces = await lireAcces(a.id)
+      if (acces?.etat === 'accordee') return entrerVraiment(a, acces.expire_le)
+    } catch { /* la fenêtre relira et dira ce qui ne va pas */ }
+    setAccesFor(a)
   }
 
   const actionsFor = (a: Agency) => {
@@ -147,6 +168,7 @@ export default function SuperAdminAgenciesPage() {
       { label: 'Voir la fiche', icon: <Eye size={15} />, onClick: () => setAgenceParam(String(a.id)) },
       { label: 'Entrer', icon: <LogIn size={15} />, onClick: () => enterAgency(a) },
       { label: 'Paiement reçu', icon: <CreditCard size={15} />, onClick: () => setExtendFor(a) },
+      { label: 'Écrire au propriétaire', icon: <Mail size={15} />, disabled: !a.owner, onClick: () => setEcrireA(a) },
       { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => setEditFor(a) },
       {
         label: 'Mot de passe', icon: <KeyRound size={15} />, disabled: !a.owner,
@@ -328,6 +350,8 @@ export default function SuperAdminAgenciesPage() {
         onCreated={(s, id) => { setNouvelle(''); setSecret(s); if (id) setAgenceParam(String(id)) }}
       />
       <ExtendModal agency={extendFor} onClose={() => setExtendFor(null)} />
+      <DemandeAccesModal agency={accesFor} onClose={() => setAccesFor(null)} onEntrer={(a) => entrerVraiment(a)} />
+      <EcrireProprietaireModal agency={ecrireA} onClose={() => setEcrireA(null)} />
       <EditAgencyModal agency={editFor} onClose={() => setEditFor(null)} />
       <DeleteAgencyModal agency={deleteFor} onClose={() => { if (deleteFor && detailId === deleteFor.id) closeDetail(); setDeleteFor(null) }} />
       <SecretModal secret={secret} onClose={() => setSecret(null)} />

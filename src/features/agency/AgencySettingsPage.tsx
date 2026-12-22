@@ -30,6 +30,7 @@ import type { CotationReglages } from '../cotations/types'
 import { TacheReglagesSection, type TacheReglages } from '../taches/TacheReglagesSection'
 import { VoyageReglagesSection, type VoyageReglages } from '../voyages/VoyageReglagesSection'
 import { CachetSection } from './CachetSection'
+import { AccesSupportSection } from './accesSupport'
 import { toastErreur, toastTropLourd } from '../../lib/erreurs'
 import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
@@ -284,6 +285,8 @@ export default function AgencySettingsPage() {
       {form.cotation_reglages && <CotationReglagesSection value={form.cotation_reglages} onChange={(r) => maj('cotation_reglages', r)} />}
 
       {form.tache_reglages && <TacheReglagesSection value={form.tache_reglages} onChange={(r) => maj('tache_reglages', r)} />}
+
+      <AccesSupportSection />
 
       {/* Barre d'enregistrement : visible dès qu'un réglage a changé */}
       <div className={cx('sticky bottom-0 z-10 -mx-1 px-1 pt-2 transition-opacity', modifie ? 'opacity-100' : 'pointer-events-none opacity-0')} aria-hidden={!modifie}>

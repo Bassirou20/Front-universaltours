@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Avatar from '@mui/material/Avatar'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -12,7 +12,8 @@ import {
   Menu as MenuIcon, ChevronRight, ChevronDown, LogOut, User as UserIcon, Mail, ShieldCheck, Search, Smartphone,
 } from './icons'
 import { useInstallation } from '../lib/installation'
-import { useRouteMeta } from '../lib/routeMeta'
+import { getRouteBase, useRouteMeta } from '../lib/routeMeta'
+import { cheminDe, useNavigation } from '../lib/navigation'
 import { openCommandPalette } from './CommandPalette'
 import { ThemeToggle } from './ThemeToggle'
 import { NotificationsBell } from './NotificationsBell'
@@ -129,6 +130,13 @@ function UserMenu() {
 
 export const Topbar: React.FC<{ onOpenSidebar?: () => void }> = ({ onOpenSidebar }) => {
   const route = useRouteMeta()
+  // Sur une fiche (/reservations/12), la rubrique mène à sa liste et le nom de la fiche suit
+  const { pathname, search } = useLocation()
+  const nav = useNavigation()
+  const base = getRouteBase(pathname)
+  const sousPage = !!base && base !== pathname
+  const ici = nav.pile[nav.idx]
+  const titreFiche = sousPage && ici?.chemin === cheminDe(pathname, search) ? ici.titre : null
   // Les rappels concernent une agence : pas dans la vue plateforme du super-admin
   const { isSuperAdmin } = useRole()
   const vueAgence = !isSuperAdmin || !!getImpersonatedAgency()
@@ -156,13 +164,30 @@ export const Topbar: React.FC<{ onOpenSidebar?: () => void }> = ({ onOpenSidebar
                 </>
               )}
 
-              {/* Current page pill */}
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] min-w-0">
-                {route.icon && <span className="text-gray-500 dark:text-gray-400 shrink-0">{route.icon}</span>}
-                <span className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">
-                  {route.label}
-                </span>
-              </div>
+              {/* Rubrique : un lien vers la liste quand on est sur une fiche */}
+              {sousPage ? (
+                <Link to={base!} title={`Revenir à la liste : ${route.label}`}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] min-w-0 sm:shrink-0 sm:max-w-[45%] hover:bg-[#265EF2]/10 hover:text-[#265EF2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#265EF2]">
+                  {route.icon && <span className="text-gray-500 dark:text-gray-400 shrink-0">{route.icon}</span>}
+                  <span className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate underline-offset-2 hover:underline">
+                    {route.label}
+                  </span>
+                </Link>
+              ) : (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-black/[0.04] dark:bg-white/[0.06] min-w-0">
+                  {route.icon && <span className="text-gray-500 dark:text-gray-400 shrink-0">{route.icon}</span>}
+                  <span className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate">
+                    {route.label}
+                  </span>
+                </div>
+              )}
+              {titreFiche && (
+                <>
+                  {/* Sur téléphone, la place manque : la rubrique suffit, le nom est dans la page */}
+                  <ChevronRight size={14} className="hidden sm:block text-gray-400 dark:text-gray-500 shrink-0" />
+                  <span className="hidden sm:block min-w-0 truncate text-sm font-medium text-gray-700 dark:text-gray-200" aria-current="page">{titreFiche}</span>
+                </>
+              )}
             </>
           ) : (
             <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">Hironda</span>

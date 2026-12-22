@@ -8,7 +8,7 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import LinearProgress from '@mui/material/LinearProgress'
 import {
-  ChevronLeft, Pencil, CheckCircle2, CreditCard, FileDown, FileText, AlertTriangle, XCircle, Trash2, Users, StickyNote,
+  Pencil, CheckCircle2, CreditCard, FileDown, FileText, AlertTriangle, XCircle, Trash2, Users, StickyNote,
   MessageCircle, Receipt, ArrowRight, Ticket, ListChecks,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
@@ -269,14 +269,9 @@ export default function ReservationDetailsPage() {
     onError: (e) => toast.push(toastErreur("La réservation n'a pas pu être supprimée", e)),
   })
 
-  const retour = (
-    <Link to="/reservations" className="group inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">
-      <ChevronLeft size={18} className="transition-transform group-hover:-translate-x-0.5" /> Réservations
-    </Link>
-  )
   if (q.isError) {
     const absente = (q.error as any)?.response?.status === 404
-    return <div className="space-y-4">{retour}{absente ? <p className="text-sm text-gray-600 dark:text-gray-300">Cette réservation n'existe pas ou a été supprimée.</p> : <LoadError what="la réservation" erreur={q.error} onRetry={() => q.refetch()} />}</div>
+    return <div className="space-y-4">{absente ? <p className="text-sm text-gray-600 dark:text-gray-300">Cette réservation n'existe pas ou a été supprimée.</p> : <LoadError what="la réservation" erreur={q.error} onRetry={() => q.refetch()} />}</div>
   }
   if (q.isLoading || !r) {
     return (
@@ -321,7 +316,6 @@ export default function ReservationDetailsPage() {
     <div className="space-y-4">
       {/* En-tête */}
       <div className="space-y-3">
-        {retour}
         <EnteteFiche niveau={1} Icone={type.Icone}
           titre={<span className="inline-flex flex-wrap items-center gap-2 break-all">{r.reference || `Réservation ${r.id}`}<StatutResa statut={r.statut} /></span>}
           sousTitre={(

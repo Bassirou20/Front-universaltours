@@ -7,6 +7,7 @@ import { useAgency } from '../hooks/useAgency'
 import { EmailVerificationBanner, EMAIL_BANNER_DISMISS_KEY } from './EmailVerificationBanner'
 import { TrialBanner, TRIAL_BANNER_DISMISS_KEY } from './TrialBanner'
 import { SubscriptionExpiredBanner } from './SubscriptionExpiredBanner'
+import { AccesSupportBandeau, useAccesSupport } from '../features/agency/accesSupport'
 
 const isDismissed = (key: string) => {
   try {
@@ -22,7 +23,8 @@ const isDismissed = (key: string) => {
  *
  *  1. abonnement payant expiré, essai expiré, ou email non confirmé alors
  *     qu'un enregistrement vient d'être refusé (bloquants, non masquables)
- *  2. essai qui se termine dans 3 jours ou moins
+ *  2. le support Hironda demande l'accès à l'agence, ou l'a en ce moment
+ *  3. essai qui se termine dans 3 jours ou moins
  *  3. email à vérifier
  *  4. essai en cours (simple information)
  *
@@ -33,6 +35,7 @@ export function AppNotices() {
   const { isSuperAdmin } = useRole()
   const { agency } = useAgency()
   const qc = useQueryClient()
+  const support = useAccesSupport()
 
   // Incrémenté quand un bandeau est masqué, pour relire sessionStorage.
   const [, setTick] = useState(0)
@@ -69,6 +72,7 @@ export function AppNotices() {
   if (agency?.is_subscription_expired) return <SubscriptionExpiredBanner since={agency.next_billing_at} />
   if (trialExpired) return <TrialBanner />
   if (emailBlocking && !(user as any).email_verified_at) return <EmailVerificationBanner blocking />
+  if ((support.enAttente && support.peutRepondre) || support.ouvert) return <AccesSupportBandeau />
   if (trialUrgent) return <TrialBanner onDismiss={refresh} />
   if (emailPending) return <EmailVerificationBanner onDismiss={refresh} />
   if (trialInfoVisible) return <TrialBanner onDismiss={refresh} />

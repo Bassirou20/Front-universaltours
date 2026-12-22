@@ -2,12 +2,14 @@
 import { useNavigate } from 'react-router-dom'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldAlert, LogOut } from './icons'
 import { getImpersonatedAgency, setImpersonatedAgency } from '../lib/axios'
 import { useAuth } from '../store/auth'
 import { useAgency } from '../hooks/useAgency'
 import { SX_BANDEAU } from './bandeau'
+import { lireAcces } from '../features/superadmin/AccesSupportModals'
+import { momentFr } from '../features/agency/accesSupport'
 
 /**
  * Banner affiché en haut de l'app QUAND un super_admin est entré dans une agence
@@ -24,6 +26,15 @@ export function ImpersonateBanner() {
   const qc = useQueryClient()
 
   const impersonatedId = getImpersonatedAgency()
+  const estSuper = user?.role === 'super_admin'
+  // Jusqu'à quand le propriétaire a ouvert son agence
+  const acces = useQuery({
+    queryKey: ['super-admin', 'acces', impersonatedId ?? 0],
+    enabled: estSuper && !!impersonatedId,
+    staleTime: 60_000,
+    queryFn: () => lireAcces(impersonatedId!),
+  })
+  const jusqua = acces.data?.etat === 'accordee' ? acces.data.expire_le : null
 
   // Pas de banner si pas super_admin ou pas d'impersonation
   if (!user || user.role !== 'super_admin' || !impersonatedId) {
@@ -44,7 +55,7 @@ export function ImpersonateBanner() {
         </Button>
       }>
       <span className="block truncate text-sm">
-        Vous consultez <strong>{agency?.name || `l'agence n° ${impersonatedId}`}</strong> en tant que super-admin.
+        Vous consultez <strong>{agency?.name || `l'agence n° ${impersonatedId}`}</strong> en tant que super-admin{jusqua ? `, avec l'accord du propriétaire jusqu'à ${momentFr(jusqua)}` : ''}.
       </span>
     </Alert>
   )

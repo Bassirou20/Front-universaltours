@@ -15,6 +15,7 @@ import { LigneInfo, LignesInfos } from '../../ui/Fiche'
 import { api } from '../../lib/axios'
 import { money, cx } from '../../lib/helpers'
 import { openWhatsApp } from '../../lib/whatsapp'
+import { messageAvecLiens, preparerDocuments, type DocumentPartage } from '../../lib/partageDocuments'
 import Modal from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { useRafraichirArgent } from '../factures/factureShared'
@@ -64,7 +65,7 @@ export async function ouvrirRecu(avoir: Pick<AvoirLigne, 'id' | 'reference'>, on
   }
 }
 
-/** Message WhatsApp prérempli au client (confirmation de dépôt, d'utilisation ou de remboursement). */
+/** Message WhatsApp prérempli au client (confirmation de dépôt, d'utilisation ou de remboursement), avec le lien de son reçu. */
 export async function envoyerWhatsApp(avoir: AvoirLigne, onError: (t: ToastErreur) => void) {
   const tel = avoir.client?.telephone
   if (!tel) { onError(TOAST_SANS_TELEPHONE); return }
@@ -78,7 +79,12 @@ export async function envoyerWhatsApp(avoir: AvoirLigne, onError: (t: ToastErreu
       ? `nous vous confirmons le remboursement de ${montant} de votre avoir (réf. ${avoir.reference}).`
       : `${montant} de votre avoir ont été utilisés${avoir.facture?.numero ? ` pour régler la facture ${avoir.facture.numero}` : ''}.`
   const message = `Bonjour${prenom ? ' ' + prenom : ''}, ${corps}${solde !== null ? ` Votre solde d'avoir disponible est de ${money(solde)}.` : ''} Merci de votre confiance.`
-  if (!openWhatsApp(tel, message)) onError(TOAST_NUMERO_INVALIDE)
+  // Le reçu accompagne le message (lien vers le PDF) ; sans lien, le message part quand même
+  let recu: DocumentPartage[] = []
+  if (!avoir.annule_le) {
+    try { recu = await preparerDocuments([{ type: 'avoir', id: avoir.id, label: `Reçu ${avoir.reference}` }], false) } catch { /* message sans reçu */ }
+  }
+  if (!openWhatsApp(tel, messageAvecLiens(message, recu))) onError(TOAST_NUMERO_INVALIDE)
 }
 
 // ─── Détail ─────────────────────────────────────────────────────────────────

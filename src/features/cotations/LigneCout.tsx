@@ -1,8 +1,8 @@
 // src/features/cotations/LigneCout.tsx
 // Une ligne de « Ce que ça vous coûte » : la prestation et son coût sur la première ligne,
 // puis comment elle se compte (par personne, par chambre, par véhicule, pour le groupe),
-// combien de fois (nuits, jours, repas…) et, si besoin, le coût enfant, la chambre seule
-// et la formule. Le montant pour tout le voyage s'affiche à droite.
+// combien de fois (nuits, jours, repas…) et, si besoin, le coût enfant, la chambre single
+// et la formule. Un hôtel se compte en chambre single, double, triple ou quadruple. Le montant pour tout le voyage s'affiche à droite.
 import React from 'react'
 import IconButton from '@mui/material/IconButton'
 import InputAdornment from '@mui/material/InputAdornment'
@@ -95,6 +95,8 @@ export function LigneCout({ i, l, montant, ctx, ouvert, onBasculer, onChange, on
   const vide = !l.prestation.trim() && !Number(l.cout_unitaire)
   const resume = [l.fournisseur, l.categorie, l.note].filter(Boolean).join(', ')
   const parPersonne = l.type === 'variable' || l.type === 'chambre'
+  // Une ligne déjà en chambre single n'a pas de prix « single » à part : c'est son coût
+  const single = l.type === 'chambre' && Number(l.capacite) === 1
   const part = l.type === 'chambre' ? (Number(l.cout_unitaire) || 0) / Math.max(1, Number(l.capacite) || 2) : Number(l.cout_unitaire) || 0
   const dev = l.devise === 'EUR' ? 'EUR' : 'XOF'
   const quantite = Number(l.quantite) || 0
@@ -158,8 +160,8 @@ export function LigneCout({ i, l, montant, ctx, ouvert, onBasculer, onChange, on
           <PetitMontant label="Coût enfant" width={138} value={l.cout_enfant ?? null} fin={dev}
             placeholder={nombreFr(Math.round(part))} onChange={(n) => onChange({ cout_enfant: n })} />
         )}
-        {ctx.individuelles && parPersonne && (
-          <PetitMontant label={l.type === 'chambre' ? 'Chambre seule' : 'En individuelle'} width={150} value={l.cout_individuelle ?? null} fin={dev}
+        {ctx.individuelles && parPersonne && !single && (
+          <PetitMontant label={l.type === 'chambre' ? 'Chambre single' : 'En single'} width={150} value={l.cout_individuelle ?? null} fin={dev}
             placeholder={nombreFr(Number(l.cout_unitaire) || 0)} onChange={(n) => onChange({ cout_individuelle: n })} />
         )}
         {ctx.formules.length > 1 && (

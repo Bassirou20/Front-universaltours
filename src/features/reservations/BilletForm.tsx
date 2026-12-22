@@ -186,7 +186,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   const Icone = billet ? Plane : Shield
 
   return (
-    <form className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_270px]" noValidate onSubmit={(e) => { e.preventDefault(); envoyer(false) }}>
+    <form className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_310px]" noValidate onSubmit={(e) => { e.preventDefault(); envoyer(false) }}>
       <div className="min-w-0 space-y-4">
         <SectionFiche titre="Client" Icone={Users}>
           <ClientPicker value={client} newClient={nouveau} onSelect={choisirClient} onNewClient={(c) => { setNouveau(c); oublierAvoir() }} error={voir('client')} autoFocus={!clientInitial} label="Client qui paie *" />

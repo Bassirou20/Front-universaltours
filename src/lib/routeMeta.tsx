@@ -62,13 +62,18 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/proposition':     { label: 'Votre proposition' },
 }
 
+/** Route la plus précise correspondant au chemin (ex. /reservations/12 → /reservations). */
+export function getRouteBase(pathname: string): string | null {
+  if (ROUTE_META[pathname]) return pathname
+  return Object.keys(ROUTE_META)
+    .filter((k) => pathname.startsWith(k + '/'))
+    .sort((a, b) => b.length - a.length)[0] ?? null
+}
+
 /** Métadonnées de la route la plus précise correspondant au chemin (ex. /reservations/12 → /reservations). */
 export function getRouteMeta(pathname: string): RouteMeta | null {
-  if (ROUTE_META[pathname]) return ROUTE_META[pathname]
-  const match = Object.keys(ROUTE_META)
-    .filter((k) => pathname.startsWith(k + '/'))
-    .sort((a, b) => b.length - a.length)[0]
-  return match ? ROUTE_META[match] : null
+  const base = getRouteBase(pathname)
+  return base ? ROUTE_META[base] : null
 }
 
 export function useRouteMeta(): RouteMeta | null {

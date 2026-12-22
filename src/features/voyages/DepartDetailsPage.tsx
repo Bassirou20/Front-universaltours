@@ -12,7 +12,7 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import {
-  Ban, Check, ChevronDown, ChevronLeft, Compass, Copy, FileDown, ListChecks, Lock, Megaphone, MessageCircle, Pencil, Plus, Receipt, Repeat, Search,
+  Ban, Check, ChevronDown, Compass, Copy, FileDown, ListChecks, Lock, Megaphone, MessageCircle, Pencil, Plus, Receipt, Repeat, Search,
   StickyNote, Tag, Trash2, TrendingUp, Truck, Users, Wallet,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
@@ -29,7 +29,7 @@ import { OngletsListe } from '../../ui/Liste'
 import { useUrlState } from '../../hooks/useUrlState'
 import { errorMessage } from '../visas/visaShared'
 import { TachesFiche, useAjoutTache } from '../taches/TachesFiche'
-import { auj, carte, Categorie, dateFr, delai, DepartBadge, InscriptionBadge, ouvrirPdf, placeEnRetard, Places, pluriel, Reglement, useRafraichir, useRetour, vk, type DepartDetail, type InscriptionLigne } from './voyageShared'
+import { auj, carte, Categorie, dateFr, delai, DepartBadge, InscriptionBadge, ouvrirPdf, placeEnRetard, Places, pluriel, Reglement, useRafraichir, vk, type DepartDetail, type InscriptionLigne } from './voyageShared'
 import { DepartForm } from './DepartForm'
 import { InscriptionModal } from './InscriptionModal'
 import { PaiementForm } from './PaiementForm'
@@ -121,7 +121,6 @@ export default function DepartDetailsPage() {
   const [impayes, setImpayes] = useState(false)
   const [voirAnnulees, setVoirAnnulees] = useState(false)
   const [aEncaisser, setAEncaisser] = useState<InscriptionLigne | null>(null)
-  const retour = useRetour('/departs')
 
   const q = useQuery({ queryKey: vk.depart(id!), queryFn: async () => (await api.get(`/departs/${id}`)).data as DepartDetail, retry: (n, e: any) => e?.response?.status !== 404 && n < 2 })
   const d = q.data
@@ -191,9 +190,6 @@ export default function DepartDetailsPage() {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <button type="button" onClick={retour} className="group inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100">
-          <ChevronLeft size={18} className="transition-transform group-hover:-translate-x-0.5" /> Départs
-        </button>
         <EnteteFiche niveau={1} Icone={Compass}
           titre={(
             <span className="inline-flex flex-wrap items-center gap-2">

@@ -36,12 +36,12 @@ export function dateDuJour(debut: string | null | undefined, i: number): string 
 }
 
 /**
- * « 6 adultes dont 1 en chambre individuelle, 2 enfants », pour le client : les gratuités
+ * « 6 adultes dont 1 en chambre single, 2 enfants », pour le client : les gratuités
  * comptent comme des adultes (il ne voit pas qui voyage sans payer).
  */
 export function voyageursTexte(c: { pax_payants: number; enfants: number; individuelles: number; gratuites: number; voyageurs: number }): string {
   if (!c.enfants && !c.individuelles) return pluriel(c.voyageurs, 'voyageur', 'voyageurs')
   return pluriel(c.pax_payants + c.gratuites, 'adulte', 'adultes')
-    + (c.individuelles ? ` dont ${c.individuelles} en chambre individuelle` : '')
+    + (c.individuelles ? ` dont ${c.individuelles} en chambre single` : '')
     + (c.enfants ? `, ${pluriel(c.enfants, 'enfant', 'enfants')}` : '')
 }

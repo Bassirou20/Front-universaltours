@@ -74,6 +74,7 @@ const ACTIONS: Record<string, { Icone: typeof Plus; ton: TonEtat }> = {
   proposition_question: { Icone: MessageSquare, ton: 'orange' },
   proposition_acceptee: { Icone: Check, ton: 'vert' },
   abonnement: { Icone: CreditCard, ton: 'orange' },
+  acces_support: { Icone: ShieldCheck, ton: 'orange' },
 }
 const TEINTES: Record<TonEtat, string> = {
   vert: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
@@ -91,6 +92,7 @@ const FILTRES: [string, string][] = [
   ['deleted', 'Suppressions'],
   ['login', 'Connexions'],
   ['export', 'Téléchargements'],
+  ['acces_support', 'Support Hironda'],
 ]
 
 type Phrase = { avant: string; objet?: string; apres?: string }

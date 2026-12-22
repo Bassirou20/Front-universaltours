@@ -271,7 +271,7 @@ export function SejourQuickForm({ kind, defaultValues: dv, submitting, onCancel,
   const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`
 
   return (
-    <form className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_270px]" onSubmit={(e) => { e.preventDefault(); submit(false) }} noValidate>
+    <form className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_310px]" onSubmit={(e) => { e.preventDefault(); submit(false) }} noValidate>
       <div className="min-w-0 space-y-4">
         <SectionFiche titre="Client" Icone={Users}>
           <ClientPicker value={client} newClient={newClient} onSelect={(c) => { setClient(c); oublierAvoir() }} onNewClient={(c) => { setNewClient(c); oublierAvoir() }} error={show('client')} autoFocus={!isEdit && !client} label="Client qui paie *" />
