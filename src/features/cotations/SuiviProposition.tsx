@@ -69,7 +69,7 @@ export function AutresVersions({ versions }: { versions: VersionCotation[] }) {
       <ul className="divide-y divide-[#052468]/[0.07] dark:divide-white/[0.07]">
         {versions.map((v) => (
           <li key={v.id}>
-            <Link to={`/cotations/${v.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#265EF2]/[0.04] dark:hover:bg-white/[0.03]">
+            <Link to={`/devis/${v.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[#265EF2]/[0.04] dark:hover:bg-white/[0.03]">
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">
                   {v.pax_payants + v.enfants} voyageur{v.pax_payants + v.enfants > 1 ? 's' : ''}{v.date_debut ? `, ${dateCourte(v.date_debut)}` : ', dates à fixer'}

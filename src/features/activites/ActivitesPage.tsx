@@ -44,7 +44,7 @@ const MODELES: Record<string, [string, Genre]> = {
   DepartPrestation: ['Prestation', 'f'],
   VoyageAffiche: ['Affiche', 'f'],
   Inscription: ['Inscription', 'f'],
-  Cotation: ['Cotation', 'f'],
+  Cotation: ['Devis', 'm'],
   Tache: ['Tâche', 'f'],
   DemandeVisa: ['Demande de visa', 'f'],
   Fournisseur: ['Fournisseur', 'm'],

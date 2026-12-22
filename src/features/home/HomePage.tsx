@@ -74,7 +74,7 @@ const FONCTIONS: { icon: ReactNode; titre: string; texte: string; nouveau?: bool
   { icon: <Route size={20} />, titre: 'Voyages organisés', texte: 'Excursions, circuits, Oumrah : départs datés, places, inscriptions et bénéfice par départ.' },
   { icon: <Ticket size={20} />, titre: 'Production et groupes', texte: "Pour chaque départ : les prestations à réserver, la liste des voyageurs, les bons d'échange et les carnets de voyage.", nouveau: true },
   { icon: <Stamp size={20} />, titre: 'Demandes de visa', texte: 'Chaque demande avec ses pièces, son avancement et sa facture.' },
-  { icon: <Calculator size={20} />, titre: 'Cotations', texte: 'Coûts ligne par ligne, prix par personne calculé tout seul, programme jour par jour.' },
+  { icon: <Calculator size={20} />, titre: 'Devis', texte: 'Coûts ligne par ligne, prix par personne calculé tout seul, programme jour par jour.' },
   { icon: <Globe2 size={20} />, titre: 'Proposition en ligne', texte: 'Votre client ouvre un lien, voit le programme et le prix, puis donne son accord ou pose sa question.', nouveau: true },
   { icon: <ListChecks size={20} />, titre: "Tâches de l'équipe", texte: "Qui fait quoi, et pour quand. Hironda crée les tâches répétitives à votre place, selon vos réglages.", nouveau: true },
   { icon: <AlarmClock size={20} />, titre: 'Rappels avant les départs', texte: 'Passeport bientôt expiré, solde à encaisser, visa pas encore obtenu : signalés à temps.', nouveau: true },

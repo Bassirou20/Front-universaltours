@@ -19,7 +19,7 @@ import { fullName } from '../visas/visaShared'
 
 export type BilletKind = 'billet_avion' | 'assurance'
 
-type Personne = { id?: number; prenom: string; nom: string; passport?: string | null; sexe?: string | null }
+type Personne = { id?: number; prenom: string; nom: string; passport?: string | null; sexe?: string | null; pnr?: string }
 
 type Props = {
   kind: BilletKind
@@ -59,7 +59,9 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   const [dateArrivee, setDateArrivee] = useState(day(vol.date_arrivee))
   const [compagnie, setCompagnie] = useState(String(vol.compagnie ?? ''))
   const [classe, setClasse] = useState(String(vol.classe ?? ''))
-  const [pnr, setPnr] = useState(String(vol.pnr ?? ''))
+  // Chaque passager a son PNR ; celui du client qui voyage (création)
+  const [pnrClient, setPnrClient] = useState('')
+  const enPnr = (v: string) => v.toUpperCase().replace(/\s+/g, '')
 
   // ── Assurance ──
   const [libelle, setLibelle] = useState(String(ass.libelle ?? ''))
@@ -70,7 +72,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   // Création : « le client voyage » + les autres. Modification : la liste réelle des noms.
   const participants: Personne[] = (Array.isArray(dv?.participants) ? dv.participants : [])
     .filter((p: any) => p?.role === (billet ? 'passenger' : 'beneficiary'))
-    .map((p: any) => ({ id: p.id, prenom: String(p.prenom ?? ''), nom: String(p.nom ?? ''), passport: p.passport ?? null, sexe: p.sexe ?? null }))
+    .map((p: any) => ({ id: p.id, prenom: String(p.prenom ?? ''), nom: String(p.nom ?? ''), passport: p.passport ?? null, sexe: p.sexe ?? null, pnr: String(p.pnr ?? '') }))
   const [clientVoyage, setClientVoyage] = useState(() => !edition || (billet ? false : participants.length === 0 || participants.some((p) => meme(p, dv?.client ?? {}))))
   const [personnes, setPersonnes] = useState<Personne[]>(() =>
     edition ? (billet ? participants : participants.filter((p) => !meme(p, dv?.client ?? {})).slice(0, 1)) : [])
@@ -151,13 +153,14 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
     }
     if (client) p.client_id = client.id
     else if (nouveau) p.client = { nom: nouveau.nom.trim(), prenom: nouveau.prenom.trim() || undefined, telephone: nouveau.telephone.trim() || undefined }
-    const propre = (x: Personne) => ({ nom: x.nom.trim(), prenom: x.prenom.trim() || null, passport: x.passport || null, sexe: x.sexe || null })
+    const propre = (x: Personne) => ({ nom: x.nom.trim(), prenom: x.prenom.trim() || null, passport: x.passport || null, sexe: x.sexe || null,
+      ...(billet ? { pnr: (x.pnr ?? '').trim() || null } : {}) })
 
     if (billet) {
       const v = {
         ville_depart: depart.trim() || null, ville_arrivee: arrivee.trim() || null,
         date_depart: dateDepart || null, date_arrivee: dateArrivee || null,
-        compagnie: compagnie.trim() || null, classe: classe || null, pnr: pnr.trim().toUpperCase() || null,
+        compagnie: compagnie.trim() || null, classe: classe || null,
       }
       if (edition) {
         // La modification attend les champs du vol à plat, et la liste complète des passagers
@@ -166,6 +169,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
       } else {
         p.flight_details = v
         p.passenger_is_client = clientVoyage
+        if (clientVoyage && pnrClient.trim()) p.client_pnr = pnrClient.trim()
         if (remplies.length) p.passengers = remplies.map(propre)
       }
     } else {
@@ -196,13 +200,10 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
               <Champ label="Date de départ" type="date" value={dateDepart} onChange={setDateDepart} />
               <Champ label="Date d'arrivée ou de retour" type="date" min={dateDepart || undefined} value={dateArrivee} onChange={setDateArrivee} erreur={voir('dates')} />
               <Champ label="Compagnie" Icone={Plane} placeholder="Par exemple : Air Sénégal" value={compagnie} onChange={setCompagnie} />
-              <div className="grid grid-cols-2 gap-3">
-                <ChampListe label="Classe" vide="Non précisée" value={classe} onChange={setClasse}
-                  options={[...CLASSES, ...(classe && !CLASSES.some((c) => c.value === classe) ? [{ value: classe, label: classe }] : [])]} />
-                <Champ label="PNR" maxLength={50} placeholder="CSSUNO" value={pnr} onChange={(v) => setPnr(v.toUpperCase())} />
-              </div>
+              <ChampListe label="Classe" vide="Non précisée" value={classe} onChange={setClasse}
+                options={[...CLASSES, ...(classe && !CLASSES.some((c) => c.value === classe) ? [{ value: classe, label: classe }] : [])]} />
             </GrilleChamps>
-            {!edition && <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le PNR sert de référence à la réservation. Tout peut être complété plus tard.</p>}
+            {!edition && <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le PNR de chaque passager se saisit avec son nom, plus bas. Tout peut être complété plus tard.</p>}
           </SectionFiche>
         ) : (
           <SectionFiche titre="Assurance" Icone={Icone}>
@@ -219,7 +220,12 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
           {(!billet || !edition) && (
             <div className="mb-3">
               {billet ? (
-                <CaseACocher label={`Le client voyage${nomClient ? ` (${nomClient})` : ''}`} checked={clientVoyage} onChange={setClientVoyage} />
+                <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[1fr_1fr_8.5rem_2.5rem] sm:gap-3">
+                  <div className="sm:col-span-2 sm:pb-2">
+                    <CaseACocher label={`Le client voyage${nomClient ? ` (${nomClient})` : ''}`} checked={clientVoyage} onChange={setClientVoyage} />
+                  </div>
+                  {clientVoyage && <Champ label={nomClient ? `PNR de ${nomClient}` : 'PNR du client'} maxLength={50} placeholder="CSSUNO" value={pnrClient} onChange={(v) => setPnrClient(enPnr(v))} />}
+                </div>
               ) : (
                 <ChoixRadio label="Qui est assuré ?" value={clientVoyage ? 'client' : 'autre'}
                   onChange={(v) => { if (v === 'client') setClientVoyage(true); else { setClientVoyage(false); if (!personnes.length) ajouter() } }}
@@ -230,9 +236,13 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
           {(billet || !clientVoyage) && (
             <div className="space-y-3">
               {personnes.map((p, i) => (
-                <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:gap-3">
+                <div key={i} className={billet ? 'grid grid-cols-[1fr_1fr_2.5rem] items-end gap-2 sm:grid-cols-[1fr_1fr_8.5rem_2.5rem] sm:gap-3' : 'grid grid-cols-[1fr_1fr_auto] items-end gap-2 sm:gap-3'}>
                   <Champ label={i > 0 ? <span className="sr-only">Prénom</span> : 'Prénom'} value={p.prenom} onChange={(v) => majPersonne(i, { prenom: v })} />
                   <Champ label={i > 0 ? <span className="sr-only">Nom</span> : 'Nom'} requis={i === 0} value={p.nom} onChange={(v) => majPersonne(i, { nom: v })} />
+                  {billet && (
+                    <Champ className="col-span-2 sm:col-span-1" label={i > 0 ? <span className="sr-only">PNR de {[p.prenom, p.nom].filter(Boolean).join(' ') || `passager ${i + 1}`}</span> : 'PNR'}
+                      maxLength={50} placeholder="CSSUNO" value={p.pnr ?? ''} onChange={(v) => majPersonne(i, { pnr: enPnr(v) })} />
+                  )}
                   {billet ? (
                     <IconButton aria-label={`Retirer ${[p.prenom, p.nom].filter(Boolean).join(' ') || 'ce passager'}`} onClick={() => setPersonnes((l) => l.filter((_, j) => j !== i))}
                       sx={{ width: 40, height: 40, color: 'text.secondary', '&:hover': { color: 'error.main' } }}><Trash2 size={18} /></IconButton>

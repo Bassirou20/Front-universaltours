@@ -104,7 +104,7 @@ export function resumePrestation(r: any): string {
 }
 
 /** Les voyageurs d'un dossier (passagers, assurés, occupants), sans doublon. */
-export function voyageurs(r: any): Array<{ id?: number; nom: string; prenom?: string | null; passport?: string | null; role?: string | null }> {
+export function voyageurs(r: any): Array<{ id?: number; nom: string; prenom?: string | null; passport?: string | null; role?: string | null; pnr?: string | null }> {
   const l = Array.isArray(r?.participants) ? r.participants : []
   return l.filter((p: any) => p && (p.nom || p.prenom))
 }

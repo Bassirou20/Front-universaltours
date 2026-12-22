@@ -133,7 +133,8 @@ export default function AvoirsPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
-  const { isAdmin } = useRole()
+  // Responsables et comptable : annulations, corrections, tri, chiffre d'affaires
+  const { peutFinances: isAdmin } = useRole()
   const [page, setPage] = useUrlNumber('page', 1)
   const [parPage, setParPage] = useUrlNumber('par', PER_PAGE)
   const r = useRecherche(setPage)

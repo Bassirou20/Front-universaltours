@@ -39,6 +39,7 @@ import { StatutResa, estAnnulee, resumePrestation, typeDe, useEnregistrerResa, v
 import { DossierBloc } from '../dossiers/dossierShared'
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur } from '../../lib/erreurs'
+import { useLectureSeule } from '../../ui/LectureSeule'
 
 const CLASSES: Record<string, string> = { economique: 'Économique', business: 'Affaires', premiere: 'Première' }
 const PENALITES: Record<string, string> = { annulation: 'Annulation', modification: 'Modification', no_show: 'Absence au départ', autre: 'Autre' }
@@ -58,6 +59,10 @@ function Ligne({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+/** PNR des passagers d'un billet, sans doublon. */
+const pnrsDes = (r: any): string[] => r.type !== 'billet_avion' ? [] : [...new Set<string>((Array.isArray(r.participants) ? r.participants : [])
+  .filter((p: any) => p?.role === 'passenger').map((p: any) => String(p.pnr ?? '').trim().toUpperCase()).filter(Boolean))]
+
 const periode = (debut?: string | null, fin?: string | null) => (debut ? (fin ? `Du ${dateFr(debut)} au ${dateFr(fin)}` : `À partir du ${dateFr(debut)}`) : null)
 
 /** Ce qui est réservé, selon le type. */
@@ -68,8 +73,11 @@ function Prestation({ r }: { r: any }) {
   const h = r.hotel_details ?? r.hotelDetails
   const c = r.car_details ?? r.carDetails
   const a = r.assurance_details ?? r.assuranceDetails
+  // Un seul PNR pour tous : en tête ; plusieurs : chacun à côté de son passager
+  const pnrs = pnrsDes(r)
+  const pnr = pnrs.length === 1 ? pnrs[0] : pnrs.length === 0 && v?.pnr ? String(v.pnr).toUpperCase() : null
   return (
-    <SectionFiche titre={label} Icone={Icone} sansMarge actions={v?.pnr ? <Etat ton="ciel">PNR {String(v.pnr).toUpperCase()}</Etat> : undefined}>
+    <SectionFiche titre={label} Icone={Icone} sansMarge actions={pnr ? <Etat ton="ciel">PNR {pnr}</Etat> : undefined}>
       {t === 'billet_avion' && (
         <>
           <div className="p-4 pb-2">
@@ -229,6 +237,7 @@ export default function ReservationDetailsPage() {
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
   const { isAdmin } = useRole()
+  const lecture = useLectureSeule()
   const { agency } = useAgency()
   const [modif, setModif] = useState(false)
   const [fenetre, setFenetre] = useState<'penalite' | 'annuler' | 'supprimer' | 'whatsapp' | null>(null)
@@ -282,7 +291,7 @@ export default function ReservationDetailsPage() {
   const annulee = estAnnulee(r.statut)
   const client = r.client
   const sejour = r.type === 'hotel' || r.type === 'voiture'
-  const modifiable = !annulee && (sejour || r.type === 'billet_avion' || r.type === 'assurance')
+  const modifiable = !lecture && !annulee && (sejour || r.type === 'billet_avion' || r.type === 'assurance')
   const paiementRecu = (Array.isArray(r.factures) ? r.factures : []).some((f: any) => (f.paiements ?? []).some((p: any) => p.statut !== 'annule'))
   const gens = voyageurs(r)
   const penalites: any[] = Array.isArray(r.penalites) ? r.penalites : []
@@ -303,7 +312,7 @@ export default function ReservationDetailsPage() {
     ...(client?.id ? [{ label: 'Autres réservations du client', icon: <Users size={15} />, onClick: () => navigate(`/reservations?client_id=${client.id}&client_label=${encodeURIComponent(fullName(client))}`) }] : []),
     ...(!annulee ? [
       { label: 'Facturer une pénalité', icon: <AlertTriangle size={15} />, onClick: () => setFenetre('penalite') },
-      { label: 'Annuler la réservation', icon: <XCircle size={15} />, onClick: () => setFenetre('annuler') },
+      ...(lecture ? [] : [{ label: 'Annuler la réservation', icon: <XCircle size={15} />, onClick: () => setFenetre('annuler') }]),
     ] : []),
     ...(isAdmin && !paiementRecu ? [{ label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setFenetre('supprimer') }] : []),
   ]
@@ -324,7 +333,7 @@ export default function ReservationDetailsPage() {
           )}
           actions={(
             <>
-              {r.statut === 'en_attente' && (
+              {r.statut === 'en_attente' && !lecture && (
                 <Button variant="contained" color="primary" onClick={() => mConfirmer.mutate()} disabled={mConfirmer.isPending} sx={{ minHeight: 40 }}
                   startIcon={mConfirmer.isPending ? <CircularProgress size={16} color="inherit" /> : <CheckCircle2 size={18} />}>
                   Confirmer
@@ -356,6 +365,7 @@ export default function ReservationDetailsPage() {
                   <li key={p.id ?? i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                     <span className="min-w-0 truncate font-medium text-gray-900 dark:text-gray-100">{[p.prenom, p.nom].filter(Boolean).join(' ')}</span>
                     {p.passport && <span className="shrink-0 text-[13px] text-gray-500 dark:text-gray-400">Passeport {p.passport}</span>}
+                    {pnrsDes(r).length > 1 && p.pnr && <Etat ton="ciel">PNR {String(p.pnr).toUpperCase()}</Etat>}
                   </li>
                 ))}
               </ul>

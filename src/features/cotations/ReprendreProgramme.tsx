@@ -65,7 +65,7 @@ export function ReprendreProgramme({ sauf, dejaDesJours, onClose, onPrendre }: {
         </>
       ) : (
         <div className="space-y-3">
-          <Champ label="Chercher" Icone={Search} autoFocus value={saisie} onChange={setSaisie} placeholder="Saloum, lac Rose, pirogue…" aide="Dans les programmes de vos voyages et de vos cotations." />
+          <Champ label="Chercher" Icone={Search} autoFocus value={saisie} onChange={setSaisie} placeholder="Saloum, lac Rose, pirogue…" aide="Dans les programmes de vos voyages et de vos devis." />
           {q.isError ? <LoadError what="les programmes" erreur={q.error} onRetry={() => q.refetch()} />
             : q.isLoading ? <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 w-full rounded-xl" />)}</div>
               : (q.data ?? []).length === 0 ? (
@@ -81,7 +81,7 @@ export function ReprendreProgramme({ sauf, dejaDesJours, onClose, onPrendre }: {
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{s.titre}</span>
                           <span className="block truncate text-xs text-gray-500 dark:text-gray-400">
-                            {[s.source === 'voyage' ? 'Voyage' : 'Cotation', `${s.jours.length} jour${s.jours.length > 1 ? 's' : ''}`, s.jours.map((j) => j.titre).filter(Boolean).slice(0, 3).join(', ')].filter(Boolean).join(', ')}
+                            {[s.source === 'voyage' ? 'Voyage' : 'Devis', `${s.jours.length} jour${s.jours.length > 1 ? 's' : ''}`, s.jours.map((j) => j.titre).filter(Boolean).slice(0, 3).join(', ')].filter(Boolean).join(', ')}
                           </span>
                         </span>
                         <ChevronRight size={18} className="shrink-0 text-gray-400" aria-hidden />

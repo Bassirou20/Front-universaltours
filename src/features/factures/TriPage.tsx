@@ -33,7 +33,8 @@ const ACTIF: Record<Etat, string> = { payee: 'bg-emerald-600 text-white border-t
 export default function TriPage() {
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
-  const { isAdmin } = useRole()
+  // Responsables et comptable : annulations, corrections, tri, chiffre d'affaires
+  const { peutFinances: isAdmin } = useRole()
   const q = useQuery({ queryKey: ['factures', 'a-trier'], queryFn: async () => (await api.get('/factures/a-trier')).data as { groupes: Groupe[]; total: number; visas?: number; montant: number } })
   const [choix, setChoix] = useState<Choix>({})
   const [mode, setMode] = useState('especes')

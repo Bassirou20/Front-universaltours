@@ -42,7 +42,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function CommandPalette() {
   const navigate = useNavigate()
-  const { isAdmin, isSuperAdmin } = useRole()
+  const { isAdmin, isSuperAdmin, isComptable } = useRole()
   const { hasModule } = useAgency()
   const uid = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -93,18 +93,20 @@ export function CommandPalette() {
         if (m.parent === 'Administration') return isAdmin
         if (path === '/depenses' || path === '/fournisseurs') return hasModule('suppliers_expenses')
         if (path === '/dossiers') return hasModule('dossiers')
+        if (path === '/devis') return !isComptable
         return true
       })
       .map(([path, m]) => ({
         key: `page:${path}`, group: 'Pages', label: m.label, hint: m.parent, icon: m.icon ?? <Search size={14} />, to: path,
       })),
-  [isAdmin, isSuperAdmin, hasModule])
+  [isAdmin, isSuperAdmin, isComptable, hasModule])
 
-  const actions: Item[] = isSuperAdmin ? [] : [
+  // Le comptable consulte les opérations : pas de création depuis la palette
+  const actions: Item[] = isSuperAdmin || isComptable ? [] : [
     { key: 'a:res', group: 'Actions', label: 'Nouvelle réservation', icon: <Plus size={14} />, to: '/reservations?nouveau=1' },
     { key: 'a:ins', group: 'Actions', label: 'Inscrire un client à un voyage', icon: <Plus size={14} />, to: '/inscriptions?nouveau=1' },
     { key: 'a:voy', group: 'Actions', label: 'Nouveau voyage', icon: <Plus size={14} />, to: '/voyages?nouveau=1' },
-    { key: 'a:cot', group: 'Actions', label: 'Nouvelle cotation', icon: <Plus size={14} />, to: '/cotations/nouvelle' },
+    { key: 'a:cot', group: 'Actions', label: 'Nouveau devis', icon: <Plus size={14} />, to: '/devis/nouveau' },
     { key: 'a:vis', group: 'Actions', label: 'Nouvelle demande de visa', icon: <Plus size={14} />, to: '/visas?nouveau=1' },
     { key: 'a:cli', group: 'Actions', label: 'Nouveau client', icon: <Plus size={14} />, to: '/clients?nouveau=1' },
   ]
@@ -139,9 +141,9 @@ export function CommandPalette() {
         hint: [f.client, money(f.montant_total)].filter(Boolean).join(', '), icon: <FileText size={14} />, to: `/factures?voir=${f.id}`,
       })),
       ...r.cotations.map((c) => ({
-        key: `q:${c.id}`, group: 'Cotations', label: c.titre,
+        key: `q:${c.id}`, group: 'Devis', label: c.titre,
         hint: [c.reference, c.client].filter(Boolean).join(', ') || undefined,
-        icon: <Calculator size={14} />, to: `/cotations/${c.id}`,
+        icon: <Calculator size={14} />, to: `/devis/${c.id}`,
       })),
     ] : []
     // Saisie vide : actions puis pages. Avec saisie : données d'abord, puis pages et actions correspondantes.

@@ -30,6 +30,7 @@ import { carte, dateFr, DepartBadge, delai, InscriptionBadge, messageClient, mod
 import { LogoMode } from '../../ui/Logos'
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur, TOAST_NUMERO_INVALIDE, TOAST_SANS_TELEPHONE } from '../../lib/erreurs'
+import { useLectureSeule } from '../../ui/LectureSeule'
 
 type Faire = (chemin: string, body: Record<string, unknown>, message: string) => Promise<boolean>
 const liste = 'divide-y divide-[#052468]/[0.07] rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]'
@@ -193,6 +194,7 @@ function AnnulationForm({ i, faire, pending, onCancel }: { i: Inscription; faire
 
 /* ── Page ────────────────────────────────────────────────────────────────── */
 export default function InscriptionDetailsPage() {
+  const lecture = useLectureSeule()
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
@@ -288,13 +290,15 @@ export default function InscriptionDetailsPage() {
           actions={(
             <>
               {actif && <Button variant="outlined" onClick={whatsapp} startIcon={<MessageCircle size={18} className="text-emerald-700 dark:text-emerald-300" />} sx={{ minHeight: 40 }}>WhatsApp</Button>}
-              {i.statut === 'attente' && !aTraiter && (
+              {i.statut === 'attente' && !aTraiter && !lecture && (
                 <Button variant="contained" color="primary" disabled={pending} onClick={() => faire('confirmer', {}, 'Place confirmée')} sx={{ minHeight: 40 }}
                   startIcon={mPost.isPending ? <CircularProgress size={16} color="inherit" /> : <Check size={18} />}>
                   Confirmer la place
                 </Button>
               )}
-              {actif && <ActionsMenu buttonClassName={menuFiche} items={[
+              {actif && <ActionsMenu buttonClassName={menuFiche} items={lecture ? [
+                { label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir(sujetTache) },
+              ] : [
                 ...(!aTraiter ? [{ label: 'Personnes et remise', icon: <Pencil size={15} />, onClick: () => setModale('personnes') }] : []),
                 { label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir(sujetTache) },
                 { label: 'Reporter', icon: <Repeat size={15} />, onClick: () => setModale('report') },

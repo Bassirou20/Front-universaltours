@@ -21,6 +21,7 @@ import { EtatInscription, Reglement, type InscriptionLigne } from '../voyages/vo
 import { EtapeVisa, type VisaStatut } from '../visas/visaShared'
 import { etatPasseport, TelephoneManquant } from './clientShared'
 import { nomMembre } from '../../ui/Createur'
+import { useLectureSeule } from '../../ui/LectureSeule'
 
 type Props = { client: any; onClose: () => void; onEdit?: (client: any) => void }
 
@@ -138,6 +139,7 @@ const contact = {
 
 export default function ClientDetails({ client, onClose, onEdit }: Props) {
   const navigate = useNavigate()
+  const lecture = useLectureSeule()
   const [vue, setVue] = useState<Vue | null>(null)
   const [resPage, setResPage] = useState(1)
   const [resStatut, setResStatut] = useState('')
@@ -255,7 +257,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
           nbResa > 0 ? `${nbResa} réservation${nbResa > 1 ? 's' : ''}` : '',
           r?.reservations.derniere ? `dernière le ${dateFr(r.reservations.derniere)}` : '',
         ].filter(Boolean).join(', ')}
-        actions={onEdit && (
+        actions={onEdit && !lecture && (
           <Button variant="outlined" startIcon={<Pencil size={16} />} onClick={() => onEdit({ ...client, telephone: tel || null })} sx={bouton}>Modifier</Button>
         )} />
 

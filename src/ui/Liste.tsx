@@ -22,6 +22,7 @@ import { alpha } from '@mui/material/styles'
 import { ChevronLeft, ChevronRight, RefreshCw, Search, SlidersHorizontal, X, type IconComponent } from './icons'
 import { cx } from '../lib/helpers'
 import { SaisieDate } from './DatePickerInput'
+import { useLectureSeule } from './LectureSeule'
 
 /** Vrai à l'intérieur d'une CarteListe : les blocs prennent la marge de la carte. */
 const DansCarte = createContext(false)
@@ -113,6 +114,8 @@ export function CarteListe({ titre, n, actions, label, children }: {
 export function BoutonListe({ Icone, children, onClick, principal, disabled }: {
   Icone?: IconComponent; children: React.ReactNode; onClick: () => void; principal?: boolean; disabled?: boolean
 }) {
+  // Page des opérations consultée par le comptable : pas de création
+  if (useLectureSeule() && principal) return null
   return (
     <Button variant={principal ? 'contained' : 'outlined'} color="primary" onClick={onClick} disabled={disabled}
       startIcon={Icone ? <Icone size={18} /> : undefined} sx={{ minHeight: 40, px: 2 }}>

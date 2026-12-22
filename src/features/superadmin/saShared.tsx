@@ -211,7 +211,7 @@ export function useQuitterAgence() {
 
 /** Noms des fiches dans le journal (« DemandeVisa #708 supprimé ») : nom en français et accord. */
 const FICHES: Record<string, [string, 'm' | 'f']> = {
-  Client: ['Client', 'm'], ClientAvoir: ['Avoir', 'm'], Cotation: ['Cotation', 'f'], DepartPrestation: ['Prestation', 'f'], DemandeVisa: ['Demande de visa', 'f'],
+  Client: ['Client', 'm'], ClientAvoir: ['Avoir', 'm'], Cotation: ['Devis', 'm'], DepartPrestation: ['Prestation', 'f'], DemandeVisa: ['Demande de visa', 'f'],
   Depense: ['Dépense', 'f'], Dossier: ['Dossier', 'm'], Facture: ['Facture', 'f'], Forfait: ['Forfait', 'm'],
   Fournisseur: ['Fournisseur', 'm'], Inscription: ['Inscription', 'f'], Paiement: ['Paiement', 'm'], Produit: ['Produit', 'm'],
   Reservation: ['Réservation', 'f'], Voyage: ['Voyage', 'm'], VoyageAffiche: ['Affiche de voyage', 'f'], VoyageDepart: ['Départ', 'm'],

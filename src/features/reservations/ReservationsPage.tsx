@@ -32,6 +32,7 @@ import { BilletForm, type BilletKind } from './BilletForm'
 import { StatutResaPoint, TYPES, TYPES_CREATION, estAnnulee, resumePrestation, typeDe, useEnregistrerResa } from './reservationShared'
 import { LogoExcel } from '../../ui/Logos'
 import { toastErreur } from '../../lib/erreurs'
+import { useLectureSeule } from '../../ui/LectureSeule'
 
 const PER_PAGE = 15
 type Fiche = { kind: SejourKind | BilletKind; defaults?: any; key: number }
@@ -50,6 +51,7 @@ export default function ReservationsPage() {
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
   const { isAdmin } = useRole()
+  const lecture = useLectureSeule()
   const [sp, setSp] = useSearchParams()
 
   const [page, setPage] = useUrlNumber('page', 1)
@@ -244,11 +246,11 @@ export default function ReservationsPage() {
         )}
         <ActionsMenu label={`Actions pour ${x.reference ?? nomClient(x)}`} items={[
           { label: 'Voir la fiche', icon: <Eye size={15} />, onClick: () => navigate(`/reservations/${x.id}`) },
-          ...(!annulee && (estSejour(x.type) || x.type === 'billet_avion' || x.type === 'assurance') ? [{ label: 'Modifier', icon: <Pencil size={15} />, onClick: () => modifier(x) }] : []),
-          ...(x.statut === 'en_attente' ? [{ label: 'Confirmer', icon: <CheckCircle2 size={15} />, onClick: () => mConfirmer.mutate(x.id), disabled: mConfirmer.isPending }] : []),
+          ...(!lecture && !annulee && (estSejour(x.type) || x.type === 'billet_avion' || x.type === 'assurance') ? [{ label: 'Modifier', icon: <Pencil size={15} />, onClick: () => modifier(x) }] : []),
+          ...(!lecture && x.statut === 'en_attente' ? [{ label: 'Confirmer', icon: <CheckCircle2 size={15} />, onClick: () => mConfirmer.mutate(x.id), disabled: mConfirmer.isPending }] : []),
           { label: 'Devis (PDF)', icon: <FileText size={15} />, onClick: () => pdf(`/reservations/${x.id}/devis-pdf`, 'Le devis') },
           ...(facture ? [{ label: 'Facture (PDF)', icon: <FileDown size={15} />, onClick: () => pdf(`/factures/${facture.id}/pdf`, 'La facture') }] : []),
-          ...(!annulee ? [{ label: 'Annuler la réservation', icon: <XCircle size={15} />, onClick: () => setAnnuler(x) }] : []),
+          ...(!lecture && !annulee ? [{ label: 'Annuler la réservation', icon: <XCircle size={15} />, onClick: () => setAnnuler(x) }] : []),
           ...(isAdmin && !pay.paiements.some((m: any) => m.statut !== 'annule') ? [{ label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setSupprimer(x), disabled: mSupprimer.isPending }] : []),
         ]} />
       </span>

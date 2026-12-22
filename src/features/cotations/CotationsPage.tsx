@@ -57,13 +57,13 @@ export default function CotationsPage() {
 
   const mDelete = useMutation({
     mutationFn: async (id: number) => api.delete(`/cotations/${id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['cotations'] }); toast.push({ tone: 'success', title: 'Cotation supprimée' }) },
-    onError: (err: any) => toast.push(toastErreur("La cotation n'a pas pu être supprimée", err)),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['cotations'] }); toast.push({ tone: 'success', title: 'Devis supprimé' }) },
+    onError: (err: any) => toast.push(toastErreur("Le devis n'a pas pu être supprimé", err)),
   })
 
   const actions = (c: Cotation) => [
     { label: 'Proposition client', icon: <FileText size={15} />, onClick: () => openCotationPdf(c.id!, toast.push) },
-    { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => navigate(`/cotations/${c.id}`) },
+    { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => navigate(`/devis/${c.id}`) },
     { label: 'Autre version', icon: <Copy size={15} />, onClick: () => setACopier(c) },
     { label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setToDelete(c) },
   ]
@@ -75,11 +75,11 @@ export default function CotationsPage() {
   const vierge = !q.isLoading && total === 0 && !statut && !r.search
   const effacer = () => { r.effacer(); setStatut(''); setPage(1) }
   const onglets: Onglet[] = [
-    { cle: 'toutes', label: 'Toutes', n: total, actif: !statut, onClick: () => { setStatut(''); setPage(1) } },
+    { cle: 'toutes', label: 'Tous', n: total, actif: !statut, onClick: () => { setStatut(''); setPage(1) } },
     ...(Object.keys(STATUT_LABELS) as CotationStatut[]).filter((s) => (counts[s] ?? 0) > 0 || statut === s)
       .map((s) => ({ cle: s, label: STATUT_LABELS[s], n: counts[s] ?? 0, actif: statut === s, onClick: () => { setStatut(statut === s ? '' : s); setPage(1) } })),
   ]
-  const nouvelle = () => navigate('/cotations/nouvelle')
+  const nouveau = () => navigate('/devis/nouveau')
 
   const colonnes: Colonne<Cotation>[] = [
     {
@@ -115,33 +115,33 @@ export default function CotationsPage() {
 
   return (
     <div className="space-y-4">
-      <EnteteListe Icone={Calculator} titre="Cotations" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: 'Cotations' }]}
+      <EnteteListe Icone={Calculator} titre="Devis" fil={[{ label: 'Tableau de bord', to: '/dashboard' }, { label: 'Devis' }]}
         resume="Vos calculs restent internes : le client ne reçoit que le service et son prix total" />
 
-      {q.isError ? <LoadError what="les cotations" erreur={q.error} onRetry={() => q.refetch()} /> : (
-        <CarteListe titre="Liste des cotations" n={q.isLoading ? undefined : p.total}
-          actions={<BoutonListe principal Icone={Plus} onClick={nouvelle}>Nouvelle cotation</BoutonListe>}>
+      {q.isError ? <LoadError what="les devis" erreur={q.error} onRetry={() => q.refetch()} /> : (
+        <CarteListe titre="Liste des devis" n={q.isLoading ? undefined : p.total}
+          actions={<BoutonListe principal Icone={Plus} onClick={nouveau}>Nouveau devis</BoutonListe>}>
           {vierge ? (
-            <VideListe Icone={Calculator} titre="Aucune cotation pour le moment." texte="Calculez le prix d'un voyage de groupe ou sur mesure : coûts, marge et prix par personne. Le client reçoit une proposition claire, sans vos prix d'achat."
-              actions={<BoutonListe principal Icone={Plus} onClick={nouvelle}>Créer la première cotation</BoutonListe>} />
+            <VideListe Icone={Calculator} titre="Aucun devis pour le moment." texte="Calculez le prix d'un voyage de groupe ou sur mesure : coûts, marge et prix par personne. Le client reçoit une proposition claire, sans vos prix d'achat."
+              actions={<BoutonListe principal Icone={Plus} onClick={nouveau}>Créer le premier devis</BoutonListe>} />
           ) : <>
             <OngletsListe label="Filtrer par statut" onglets={onglets} />
             <BarreListe onActualiser={() => q.refetch()} actualisation={q.isFetching && !q.isLoading}
               recherche={<Recherche value={r.saisie} onChange={r.setSaisie} placeholder="Voyage, client, référence, destination" />} />
             {!q.isLoading && rows.length === 0 ? (
-              <VideListe Icone={Calculator} titre="Aucune cotation ne correspond." texte="Essayez un autre mot, ou retirez des filtres."
+              <VideListe Icone={Calculator} titre="Aucun devis ne correspond." texte="Essayez un autre mot, ou retirez des filtres."
                 actions={<BoutonListe onClick={effacer}>Effacer les filtres</BoutonListe>} />
             ) : (
-              <Tableau label="Cotations" colonnes={colonnes} lignes={rows} cleLigne={(c) => c.id!} chargement={q.isLoading} attente={q.isFetching && q.isPlaceholderData}
-                onLigne={(c) => navigate(`/cotations/${c.id}`)} actions={(c) => <ActionsMenu label={`Actions pour ${c.titre}`} items={actions(c)} />} />
+              <Tableau label="Devis" colonnes={colonnes} lignes={rows} cleLigne={(c) => c.id!} chargement={q.isLoading} attente={q.isFetching && q.isPlaceholderData}
+                onLigne={(c) => navigate(`/devis/${c.id}`)} actions={(c) => <ActionsMenu label={`Actions pour ${c.titre}`} items={actions(c)} />} />
             )}
             <PiedListe page={p.page} lastPage={p.lastPage} total={p.total} perPage={parPage} onPage={setPage} onParPage={(n) => { setParPage(n); setPage(1) }} />
           </>}
         </CarteListe>
       )}
 
-      {aCopier && <NouvelleVersion cotation={aCopier} onClose={() => setACopier(null)} onCreee={(c) => navigate(`/cotations/${c.id}`)} />}
-      <ConfirmDialog open={!!toDelete} itemName={toDelete?.titre} message="La cotation sera supprimée. Une réservation déjà créée à partir d'elle n'est pas touchée."
+      {aCopier && <NouvelleVersion cotation={aCopier} onClose={() => setACopier(null)} onCreee={(c) => navigate(`/devis/${c.id}`)} />}
+      <ConfirmDialog open={!!toDelete} itemName={toDelete?.titre} message="Le devis sera supprimé. Une réservation déjà créée à partir de lui n'est pas touchée."
         onCancel={() => setToDelete(null)} onConfirm={() => { if (toDelete?.id) mDelete.mutate(toDelete.id); setToDelete(null) }} />
     </div>
   )

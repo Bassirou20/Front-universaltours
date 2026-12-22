@@ -45,6 +45,7 @@ function UserMenu() {
       case 'owner':       return 'Propriétaire'
       case 'admin':       return 'Administrateur'
       case 'agent':       return 'Agent'
+      case 'comptable':   return 'Comptable'
       case 'employee':    return 'Employé' // ancien rôle
       default:            return user?.role || 'Rôle non précisé'
     }

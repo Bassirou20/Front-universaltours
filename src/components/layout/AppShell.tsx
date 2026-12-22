@@ -12,7 +12,7 @@ import { useRole } from '../../hooks/useRole'
 
 // Pages du menu téléchargées en avance, dans l'ordre d'usage le plus courant
 const PAGES_COURANTES = ['/dashboard', '/clients', '/reservations', '/dossiers', '/visas', '/factures',
-  '/paiements', '/voyages', '/inscriptions', '/departs', '/cotations', '/avoirs', '/depenses', '/notifications', '/profile']
+  '/paiements', '/voyages', '/inscriptions', '/departs', '/devis', '/avoirs', '/depenses', '/notifications', '/profile']
 const PAGES_PLATEFORME = ['/super-admin/dashboard', '/super-admin/agencies', '/super-admin/revenue', '/super-admin/activity']
 
 // Below this width, sidebar auto-collapses to give content more room

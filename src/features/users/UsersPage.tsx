@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import Button from '@mui/material/Button'
 import Alert from '@mui/material/Alert'
-import { UserCheck, Plus, Pencil, KeyRound, Ban, CheckCircle2, Loader2, Copy, User, Mail, MailCheck, Phone, ShieldCheck, Smartphone } from '../../ui/icons'
+import { UserCheck, Plus, Pencil, KeyRound, Ban, CheckCircle2, Loader2, Copy, User, Mail, MailCheck, Phone, ShieldCheck, Smartphone, Calculator } from '../../ui/icons'
 import { CartesChoix, Champ, Depliant, ErreurFormulaire, GrilleChamps, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { normalizePaged } from '../../lib/helpers'
@@ -30,10 +30,10 @@ import { ERREUR_TELEPHONE, erreurEmail, numeroWhatsAppValide } from '../../lib/s
 const PER_PAGE = 20
 type Membre = {
   id: number; prenom: string | null; nom: string | null; email: string; telephone: string | null
-  role: 'owner' | 'admin' | 'agent' | 'employee' | 'super_admin'; actif: boolean; must_change_password: boolean
+  role: 'owner' | 'admin' | 'agent' | 'comptable' | 'employee' | 'super_admin'; actif: boolean; must_change_password: boolean
   last_login_at: string | null; created_at: string | null; photo_url?: string | null; double_verification?: boolean
 }
-const ROLES: Record<string, [string, TonEtat]> = { owner: ['Propriétaire', 'orange'], admin: ['Responsable', 'marine'], agent: ['Agent', 'ciel'], employee: ['Agent', 'ciel'] }
+const ROLES: Record<string, [string, TonEtat]> = { owner: ['Propriétaire', 'orange'], admin: ['Responsable', 'marine'], agent: ['Agent', 'ciel'], comptable: ['Comptable', 'vert'], employee: ['Agent', 'ciel'] }
 /** Les droits d'un membre : un point et un mot. */
 function RoleMembre({ role }: { role: string }) {
   const [l, t] = ROLES[role] ?? [role, 'ciel' as TonEtat]
@@ -83,7 +83,7 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
   const [nom, setNom] = useState(m?.nom ?? '')
   const [email, setEmail] = useState(m?.email ?? '')
   const [telephone, setTelephone] = useState(m?.telephone ?? '')
-  const [r, setR] = useState<'admin' | 'agent'>(m?.role === 'admin' ? 'admin' : 'agent')
+  const [r, setR] = useState<'admin' | 'agent' | 'comptable'>(m?.role === 'admin' || m?.role === 'comptable' ? m.role : 'agent')
   const [choisir, setChoisir] = useState(false)
   const [motDePasse, setMotDePasse] = useState('')
   const [essai, setEssai] = useState(false)
@@ -122,8 +122,9 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
         {proprio || soi ? (
           <p className="text-[13px] text-gray-500 dark:text-gray-400">{proprio ? 'Le propriétaire garde tous les droits.' : 'Votre propre rôle ne se change pas ici.'}</p>
         ) : (
-          <CartesChoix label="Droits" value={r} onChange={setR} options={[
+          <CartesChoix label="Droits" cols={3} value={r} onChange={setR} options={[
             { value: 'agent', label: 'Agent', Icone: User, aide: 'Clients, réservations, encaissements.' },
+            { value: 'comptable', label: 'Comptable', Icone: Calculator, aide: 'Factures, paiements, avoirs, dépenses, chiffres. Consulte le reste sans le modifier.' },
             { value: 'admin', label: 'Responsable', Icone: ShieldCheck, aide: "En plus : équipe, réglages, suppressions, chiffres de l'agence." },
           ]} />
         )}

@@ -74,7 +74,7 @@ function Fusion({ fiches, prudent, onFait, autres }: { fiches: Fiche[]; prudent?
           startIcon={m.isPending ? <CircularProgress size={14} color="inherit" /> : undefined}>Fusionner</Button>
       </div>
       <ConfirmDialog open={confirme} tone="primary" title="Fusionner ces fiches ?" confirmLabel="Fusionner"
-        message={`Les réservations, visas, voyages, cotations et avoirs de ${aFusionner.map((f) => f.nom).join(', ')} passeront sur la fiche de ${gardee.nom}, qui gardera ses coordonnées et prendra celles qui lui manquent. Cette opération ne s'annule pas.`}
+        message={`Les réservations, visas, voyages, devis et avoirs de ${aFusionner.map((f) => f.nom).join(', ')} passeront sur la fiche de ${gardee.nom}, qui gardera ses coordonnées et prendra celles qui lui manquent. Cette opération ne s'annule pas.`}
         onCancel={() => setConfirme(false)} onConfirm={() => { setConfirme(false); m.mutate() }} />
     </div>
   )

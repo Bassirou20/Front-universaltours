@@ -45,6 +45,7 @@ import {
 } from './visaShared'
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur } from '../../lib/erreurs'
+import { useLectureSeule } from '../../ui/LectureSeule'
 
 const ETAPES = STATUTS.filter((s) => s.value !== 'annule')
 
@@ -210,6 +211,7 @@ export default function VisaDetailsPage() {
   const qc = useQueryClient()
   const toast = useToast()
   const [editOpen, setEditOpen] = useState(false)
+  const lecture = useLectureSeule()
   const [confirm, setConfirm] = useState<'delete' | 'cancel' | null>(null)
 
   const q = useQuery({
@@ -289,17 +291,17 @@ export default function VisaDetailsPage() {
           )}
           actions={(
             <>
-              {d.statut !== 'annule' && (
+              {d.statut !== 'annule' && !lecture && (
                 <Button variant="contained" onClick={() => setEditOpen(true)} startIcon={<Pencil size={18} />} sx={{ minHeight: 40 }}>Modifier</Button>
               )}
-              {d.statut !== 'annule' && (
+              {d.statut !== 'annule' && !lecture && (
                 <Button variant="outlined" onClick={() => setConfirm('cancel')} startIcon={<Ban size={18} />} sx={{ minHeight: 40 }}>Annuler la demande</Button>
               )}
-              {d.statut === 'annule' && (
+              {d.statut === 'annule' && !lecture && (
                 <Button variant="outlined" onClick={() => mStatut.mutate('constitution')} disabled={mStatut.isPending} startIcon={<RotateCcw size={18} />} sx={{ minHeight: 40 }}>Rouvrir le dossier</Button>
               )}
               <IconButton onClick={() => ajoutTache.ouvrir(sujetTache)} aria-label="Ajouter une tâche" title="Ajouter une tâche"><ListChecks size={20} /></IconButton>
-              {paye <= 0 && (
+              {paye <= 0 && !lecture && (
                 <IconButton onClick={() => setConfirm('delete')} aria-label="Supprimer la demande" title="Supprimer la demande" sx={{ '&:hover': { color: 'error.main' } }}>
                   <Trash2 size={20} />
                 </IconButton>

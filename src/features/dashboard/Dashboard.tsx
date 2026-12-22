@@ -271,7 +271,7 @@ function EquipeDuMois() {
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { isAdmin } = useRole()
+  const { peutFinances: isAdmin, isComptable } = useRole()
   const navigate = useNavigate()
   const superAdminSansAgence = user?.role === 'super_admin' && !getImpersonatedAgency()
 
@@ -325,12 +325,15 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center gap-2">
           {q.isFetching && !loading && <RefreshCw size={14} className="animate-spin text-gray-500" aria-label="Actualisation" />}
-          <Button component={Link} to="/inscriptions?nouveau=1" variant="outlined" startIcon={<Compass size={18} />} sx={{ minHeight: 40, px: 2, display: { xs: 'none', sm: 'inline-flex' } }}>
-            Inscrire à un voyage
-          </Button>
-          <Button component={Link} to="/reservations?nouveau=1" variant="contained" color="primary" startIcon={<Plus size={18} />} sx={{ minHeight: 40, px: 2 }}>
-            Nouvelle réservation
-          </Button>
+          {/* Le comptable consulte les ventes sans en créer */}
+          {!isComptable && <>
+            <Button component={Link} to="/inscriptions?nouveau=1" variant="outlined" startIcon={<Compass size={18} />} sx={{ minHeight: 40, px: 2, display: { xs: 'none', sm: 'inline-flex' } }}>
+              Inscrire à un voyage
+            </Button>
+            <Button component={Link} to="/reservations?nouveau=1" variant="contained" color="primary" startIcon={<Plus size={18} />} sx={{ minHeight: 40, px: 2 }}>
+              Nouvelle réservation
+            </Button>
+          </>}
         </div>
       </div>
 

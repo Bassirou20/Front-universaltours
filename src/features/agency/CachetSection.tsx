@@ -61,7 +61,7 @@ export function CachetSection({ aCachet, nomAgence }: { aCachet: boolean; nomAge
   return (
     <SectionFiche titre="Cachet et signature" Icone={Stamp}>
       <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        Ils apparaissent en bas de vos factures, devis, reçus, avoirs et cotations : plus besoin d'imprimer pour tamponner.
+        Ils apparaissent en bas de vos factures, devis, reçus et avoirs : plus besoin d'imprimer pour tamponner.
         {!aCachet && ' Tant que vous n\'en ajoutez pas, la place reste vide pour tamponner à la main.'}
       </p>
       <div className="grid gap-6 md:grid-cols-2">

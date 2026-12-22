@@ -18,7 +18,7 @@ export const CHAPITRES: { nom: string; a: number }[] = [
   { nom: 'Réservations', a: 41 },
   { nom: 'Voyages et départs', a: 52 },
   { nom: 'Demandes de visa', a: 81 },
-  { nom: 'Cotations', a: 91 },
+  { nom: 'Devis', a: 91 },
   { nom: 'Côté client', a: 102 },
   { nom: 'Factures', a: 116 },
   { nom: 'Paiements', a: 133 },

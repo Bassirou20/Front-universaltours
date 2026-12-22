@@ -218,8 +218,8 @@ export default function RappelsPage() {
             <BoutonWhatsApp r={x} onEnvoyer={ecrire(x, 'passeport')} />
           </>} />
 
-        <Section id="devis" Icone={ClipboardList} titre="Devis pas encore confirmés" items={r.devis}
-          sous={`Réservations en attente, départ dans ${g.jours_devis} jours ou moins`}
+        <Section id="devis" Icone={ClipboardList} titre="Réservations pas encore confirmées" items={r.devis}
+          sous={`Enregistrées comme devis, départ dans ${g.jours_devis} jours ou moins`}
           rendu={(x) => <>
             <Quand iso={x.date} />
             <Qui to={x.url} titre={x.client ?? x.reference}><Objet r={x} /></Qui>
@@ -235,8 +235,8 @@ export default function RappelsPage() {
             <div className="shrink-0"><Etat ton="ambre">{x.etape}</Etat></div>
           </>} />
 
-        <Section id="cotations" Icone={Calculator} titre="Cotations à relancer" items={r.cotations ?? []}
-          sous={`Propositions envoyées depuis ${g.jours_cotation ?? 3} jours ou plus, sans réponse du client`}
+        <Section id="cotations" Icone={Calculator} titre="Devis à relancer" items={r.cotations ?? []}
+          sous={`Devis envoyés depuis ${g.jours_cotation ?? 3} jours ou plus, sans réponse du client`}
           vide="Aucune proposition en attente de réponse."
           rendu={(x) => <>
             <div className="w-40 shrink-0">

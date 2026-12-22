@@ -2,7 +2,7 @@
 // La proposition ouverte par le CLIENT avec son lien (sans compte) : photo, programme jour
 // par jour, ce qui est inclus, prix total. Il accepte en ligne ou pose une question ;
 // l'agence est prévenue. Ni coût, ni gain, ni prix par personne ici.
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import Button from '@mui/material/Button'
@@ -10,7 +10,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import { API_BASE } from '../../lib/axios'
 import { cx, money, nombreFr } from '../../lib/helpers'
 import { CaseACocher, Champ } from '../../ui/Champs'
-import { Check, CheckCircle2, FileText, MessageCircle, Send } from '../../ui/icons'
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, FileText, MessageCircle, Send, X } from '../../ui/icons'
 import { CadrePublic, Contact, couleurSure, dateFr, EnTete, http, Indisponible, messageErreur, Section, type AgencePublique } from '../suivi/pagePublique'
 import { dateDuJour } from './texte'
 
@@ -18,7 +18,7 @@ type Prix = { cle: string | null; nom: string | null; total: number; total_eur: 
 type Page = {
   agence: AgencePublique | null; reference: string | null; titre: string; destination: string | null; client: string | null
   date_debut: string | null; date_fin: string | null; duree: string | null; voyageurs: string
-  photo: boolean; programme: { titre: string; texte: string }[]; inclus: string[]; conditions: string | null
+  photo: boolean; programme: { titre: string; texte: string; photos?: string[] }[]; inclus: string[]; conditions: string | null
   prix: Prix[]; valide_jusqu_au: string | null
   etat: 'ouverte' | 'acceptee' | 'brouillon' | 'close' | 'expiree'
   accord: { nom: string; le: string; formule: string | null; montant: number } | null
@@ -56,6 +56,8 @@ function Contenu({ p, token, cle, apercu, relire }: { p: Page; token: string; cl
   const couleur = couleurSure(p.agence?.couleur)
   const [choix, setChoix] = useState<string | null>(null)
   const [sansPhoto, setSansPhoto] = useState(false)
+  // Photo agrandie : les photos du jour, et celle qu'on regarde
+  const [agrandie, setAgrandie] = useState<{ photos: string[]; i: number; titre: string } | null>(null)
   const plusieurs = p.prix.length > 1
   const choisi = plusieurs ? p.prix.find((x) => x.cle === choix) ?? null : p.prix[0]
   const url = `${API_BASE}/proposition/${token}`
@@ -70,6 +72,10 @@ function Contenu({ p, token, cle, apercu, relire }: { p: Page; token: string; cl
         </p>
       )}
       <EnTete agence={p.agence} reference={p.reference} />
+      {agrandie && (
+        <PhotoAgrandie base={url} suffixe={suffixe} photos={agrandie.photos} i={agrandie.i} titre={agrandie.titre}
+          onChanger={(i) => setAgrandie({ ...agrandie, i })} onFermer={() => setAgrandie(null)} />
+      )}
 
       <main className="flex-1">
         {p.photo && !sansPhoto && <img src={`${url}/photo${suffixe}`} alt="" onError={() => setSansPhoto(true)} className="aspect-[16/9] w-full object-cover" />}
@@ -101,6 +107,17 @@ function Contenu({ p, token, cle, apercu, relire }: { p: Page; token: string; cl
                     <p className="text-xs text-[#6b7280]">Jour {i + 1}{p.date_debut ? `, ${dateDuJour(p.date_debut, i)}` : ''}</p>
                     {j.titre && <h3 className="font-semibold leading-snug">{j.titre}</h3>}
                     {j.texte && <p className="mt-1 whitespace-pre-line text-[#4b5563]">{j.texte}</p>}
+                    {!!j.photos?.length && (
+                      <div className={`mt-2 grid gap-2 ${j.photos.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                        {j.photos.map((nom, n) => (
+                          <button key={nom} type="button" onClick={() => setAgrandie({ photos: j.photos!, i: n, titre: j.titre || `Jour ${i + 1}` })}
+                            aria-label={`Agrandir la photo ${n + 1} : ${j.titre || `jour ${i + 1}`}`} className="block overflow-hidden rounded-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                            <img src={`${url}/photos/${nom}${suffixe}`} alt="" loading="lazy"
+                              className={`w-full object-cover transition-transform duration-300 hover:scale-[1.03] ${j.photos!.length === 1 ? 'aspect-[16/9]' : 'aspect-[4/3]'}`} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </li>
               ))}
@@ -160,6 +177,38 @@ function Contenu({ p, token, cle, apercu, relire }: { p: Page; token: string; cl
         <p className="text-center text-xs text-[#6b7280]">Lien personnel, ne le partagez pas.</p>
       </footer>
     </>
+  )
+}
+
+/** Photo d'un jour en grand, avec les autres photos du même jour. */
+function PhotoAgrandie({ base, suffixe, photos, i, titre, onChanger, onFermer }: {
+  base: string; suffixe: string; photos: string[]; i: number; titre: string; onChanger: (i: number) => void; onFermer: () => void
+}) {
+  const n = photos.length
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onFermer()
+      if (n > 1 && e.key === 'ArrowRight') onChanger((i + 1) % n)
+      if (n > 1 && e.key === 'ArrowLeft') onChanger((i - 1 + n) % n)
+    }
+    window.addEventListener('keydown', touche)
+    return () => window.removeEventListener('keydown', touche)
+  }, [i, n, onChanger, onFermer])
+  const bouton = 'flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-[#111827] hover:bg-white'
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`${titre}, photo ${i + 1} sur ${n}`} onClick={onFermer}
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-black/85 p-4">
+      <div className="flex w-full max-w-4xl items-center justify-between text-sm text-white">
+        <span className="min-w-0 truncate">{titre}{n > 1 ? ` (${i + 1}/${n})` : ''}</span>
+        <button type="button" autoFocus onClick={onFermer} aria-label="Fermer la photo" className={bouton}><X size={20} /></button>
+      </div>
+      <div className="flex w-full max-w-4xl items-center gap-3" onClick={(e) => e.stopPropagation()}>
+        {n > 1 && <button type="button" onClick={() => onChanger((i - 1 + n) % n)} aria-label="Photo précédente" className={bouton}><ChevronLeft size={22} /></button>}
+        <img src={`${base}/photos/${photos[i]}${suffixe}`} alt={`${titre}, photo ${i + 1}`} className="max-h-[78vh] min-w-0 flex-1 rounded-[10px] object-contain" />
+        {n > 1 && <button type="button" onClick={() => onChanger((i + 1) % n)} aria-label="Photo suivante" className={bouton}><ChevronRight size={22} /></button>}
+      </div>
+    </div>
   )
 }
 

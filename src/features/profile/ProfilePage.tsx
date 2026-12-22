@@ -23,7 +23,7 @@ import { PhotoProfil } from './PhotoProfil'
 import { toastErreur } from '../../lib/erreurs'
 import { ERREUR_TELEPHONE, erreurEmail, numeroWhatsAppValide } from '../../lib/saisie'
 
-const ROLES: Record<string, string> = { super_admin: 'Support Hironda', owner: 'Propriétaire', admin: 'Responsable', agent: 'Agent', employee: 'Agent' }
+const ROLES: Record<string, string> = { super_admin: 'Support Hironda', owner: 'Propriétaire', admin: 'Responsable', agent: 'Agent', comptable: 'Comptable', employee: 'Agent' }
 
 /** Champ mot de passe avec le bouton « afficher » à la taille du doigt. */
 function MotDePasse({ label, value, onChange, visible, onVoir, autoComplete, aide, erreur, children }: {

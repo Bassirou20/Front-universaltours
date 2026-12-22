@@ -78,7 +78,12 @@ function DepenseForm({ depense, onDone, onCancel }: { depense: Depense | null; o
           <div className="rounded-xl bg-[#052468]/[0.04] dark:bg-white/[0.05] px-3 py-2.5 text-sm">
             <p className="font-semibold text-gray-900 dark:text-gray-100">{depense!.libelle} : {money(depense!.montant)}</p>
             <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300 flex gap-1.5"><Info size={13} className="shrink-0 mt-0.5" />
-              <span>Prix d'achat de la réservation{depense!.reservation ? <> <Link to={`/reservations/${depense!.reservation.id}`} className="font-semibold hover:underline">{depense!.reservation.reference}</Link></> : ''} : le montant se corrige sur la réservation. Ici, notez seulement le règlement au fournisseur.</span>
+              {depense!.source === 'tva' ? (
+                <span>TVA facturée au client{depense!.reservation ? <> pour <Link to={`/reservations/${depense!.reservation.id}`} className="font-semibold hover:underline">{depense!.reservation.reference}</Link></>
+                  : depense!.demande_visa_id ? <> pour <Link to={`/visas/${depense!.demande_visa_id}`} className="font-semibold hover:underline">{depense!.reference ?? 'la demande de visa'}</Link></> : ''}, à reverser à l'État : le montant suit la vente. Une fois la TVA déclarée, passez-la « Payée ».</span>
+              ) : (
+                <span>Prix d'achat de la réservation{depense!.reservation ? <> <Link to={`/reservations/${depense!.reservation.id}`} className="font-semibold hover:underline">{depense!.reservation.reference}</Link></> : ''} : le montant se corrige sur la réservation. Ici, notez seulement le règlement au fournisseur.</span>
+              )}
             </p>
           </div>
         ) : (
@@ -226,7 +231,7 @@ export default function DepensesPage() {
         </CarteListe>
       )}
 
-      <Modal open={!!form} onClose={() => setForm(null)} title={form?.depense ? (estAutomatique(form.depense) ? "Règlement de l'achat" : 'Modifier la dépense') : 'Nouvelle dépense'} widthClass="max-w-xl">
+      <Modal open={!!form} onClose={() => setForm(null)} title={form?.depense ? (estAutomatique(form.depense) ? (form.depense.source === 'tva' ? 'Déclaration de la TVA' : "Règlement de l'achat") : 'Modifier la dépense') : 'Nouvelle dépense'} widthClass="max-w-xl">
         {form?.depense?.createur && <div className="mb-4"><LigneCreateur createur={form.depense.createur} le={form.depense.created_at} verbe="Ajoutée" /></div>}
         {form && <DepenseForm key={form.depense?.id ?? 'nouvelle'} depense={form.depense} onDone={() => setForm(null)} onCancel={() => setForm(null)} />}
       </Modal>

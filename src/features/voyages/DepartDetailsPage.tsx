@@ -39,6 +39,7 @@ import { PrestationsOnglet } from './PrestationsOnglet'
 import { VoyageursOnglet } from './VoyageursOnglet'
 import { actives } from './prestationShared'
 import { TOAST_NUMERO_INVALIDE, TOAST_SANS_TELEPHONE, toastCopie, toastErreur } from '../../lib/erreurs'
+import { useLectureSeule } from '../../ui/LectureSeule'
 
 const CATEGORIES_COUT = [
   { value: 'transport', label: 'Transport' }, { value: 'hotel_externe', label: 'Hôtel' }, { value: 'billet_externe', label: 'Billet' }, { value: 'autre', label: 'Autre' },
@@ -106,6 +107,7 @@ function DocumentsDepart({ id }: { id: number }) {
 }
 
 export default function DepartDetailsPage() {
+  const lecture = useLectureSeule()
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
@@ -203,8 +205,11 @@ export default function DepartDetailsPage() {
           actions={(
             <>
               <DocumentsDepart id={d.id} />
-              {peutInscrire && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
-              {!annule && <ActionsMenu buttonClassName={menuFiche} items={[
+              {peutInscrire && !lecture && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
+              {!annule && <ActionsMenu buttonClassName={menuFiche} items={lecture ? [
+                { label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir({ type: 'depart', id: d.id }) },
+                ...(inscrits.length ? [{ label: 'Copier les numéros', icon: <Copy size={15} />, onClick: copierNumeros }] : []),
+              ] : [
                 ...(peutInscrire && !d.prive ? [{ label: 'Annonce', icon: <Megaphone size={15} />, onClick: () => setModale('annonce') }] : []),
                 { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => setModale('editer') },
                 { label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir({ type: 'depart', id: d.id }) },

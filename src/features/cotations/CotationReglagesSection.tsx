@@ -38,7 +38,7 @@ export function CotationReglagesSection({ value: r, onChange }: { value: Cotatio
 
   // Lien direct depuis une cotation : /agency/settings#cotations
   useEffect(() => {
-    if (window.location.hash === '#cotations') ref.current?.scrollIntoView({ block: 'start' })
+    if (window.location.hash === '#devis') ref.current?.scrollIntoView({ block: 'start' })
   }, [])
 
   const champ: Partial<Record<OptionCotation, React.ReactNode>> = {
@@ -50,9 +50,9 @@ export function CotationReglagesSection({ value: r, onChange }: { value: Cotatio
   }
 
   return (
-    <div ref={ref} id="cotations" className="scroll-mt-4">
-      <SectionFiche titre="Cotations" Icone={Calculator}>
-        <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">Votre façon de calculer, reprise sur chaque nouvelle cotation. Les cotations déjà enregistrées ne changent pas.</p>
+    <div ref={ref} id="devis" className="scroll-mt-4">
+      <SectionFiche titre="Devis" Icone={Calculator}>
+        <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">Votre façon de calculer, reprise sur chaque nouveau devis. Les devis déjà enregistrés ne changent pas.</p>
 
         <GrilleChamps>
           <ChampListe label="Je gagne" Icone={TrendingUp} value={r.gain_mode} onChange={(v) => maj({ gain_mode: v as GainMode, gain_valeur: 0 })} options={GAIN_MODES} />
@@ -61,7 +61,7 @@ export function CotationReglagesSection({ value: r, onChange }: { value: Cotatio
         </GrilleChamps>
 
         <div className="mt-6">
-          <GroupeChamps titre="Ce que vous utilisez" aide="Ce qui n'est pas coché n'apparaît pas dans vos cotations.">
+          <GroupeChamps titre="Ce que vous utilisez" aide="Ce qui n'est pas coché n'apparaît pas dans vos devis.">
             <ul className="divide-y divide-[#052468]/[0.07] rounded-xl border border-[#052468]/[0.1] dark:divide-white/[0.07] dark:border-white/[0.1]">
               {OPTIONS.map((o) => (
                 <li key={o.key} className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2">

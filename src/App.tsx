@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Loader2, FolderOpen } from './ui/icons'
 import { AuthGuard, SuperAdminGuard } from './components/AuthGuard'
 import { ModuleRequis } from './ui/ModulePro'
+import { Operations, PasPourComptable } from './ui/LectureSeule'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { AppShell } from './components/layout/AppShell'
 import { DocumentTitle } from './lib/routeMeta'
@@ -57,6 +58,13 @@ function Dossiers({ children }: { children: React.ReactNode }) {
   )
 }
 
+// /cotations/12 → /devis/12, /cotations/nouvelle?voyage=3 → /devis/nouveau?voyage=3
+function AncienDevis() {
+  const { pathname, search } = useLocation()
+  const suite = pathname.replace(/^\/cotations\/?/, '')
+  return <Navigate to={`/devis/${suite === 'nouvelle' ? 'nouveau' : suite}${search}`} replace />
+}
+
 export default function App() {
   return (
     <>
@@ -85,28 +93,32 @@ export default function App() {
       <Route element={<AuthGuard><AppShell /></AuthGuard>}>
         <Route path="/dashboard"            element={<L><Dashboard /></L>} />
         <Route path="/rappels"              element={<L><RappelsPage /></L>} />
-        <Route path="/clients"              element={<L><ClientsPage /></L>} />
-        <Route path="/hotels-vehicules"     element={<L><ProduitsPage /></L>} />
+        <Route path="/clients"              element={<L><Operations><ClientsPage /></Operations></L>} />
+        <Route path="/hotels-vehicules"     element={<L><Operations><ProduitsPage /></Operations></L>} />
         {/* Anciens menus : liens et favoris toujours valables */}
         <Route path="/produits"             element={<Navigate to="/hotels-vehicules" replace />} />
         <Route path="/forfaits"             element={<Navigate to="/voyages" replace />} />
-        <Route path="/dossiers"             element={<L><Dossiers><DossiersPage /></Dossiers></L>} />
-        <Route path="/dossiers/:id"         element={<L><Dossiers><DossierDetailsPage /></Dossiers></L>} />
-        <Route path="/reservations"         element={<L><ReservationsPage /></L>} />
-        <Route path="/reservations/:id"     element={<L><ReservationDetailsPage /></L>} />
-        <Route path="/visas"                element={<L><VisasPage /></L>} />
-        <Route path="/visas/:id"            element={<L><VisaDetailsPage /></L>} />
+        <Route path="/dossiers"             element={<L><Dossiers><Operations><DossiersPage /></Operations></Dossiers></L>} />
+        <Route path="/dossiers/:id"         element={<L><Dossiers><Operations><DossierDetailsPage /></Operations></Dossiers></L>} />
+        <Route path="/reservations"         element={<L><Operations><ReservationsPage /></Operations></L>} />
+        <Route path="/reservations/:id"     element={<L><Operations><ReservationDetailsPage /></Operations></L>} />
+        <Route path="/visas"                element={<L><Operations><VisasPage /></Operations></L>} />
+        <Route path="/visas/:id"            element={<L><Operations><VisaDetailsPage /></Operations></L>} />
         <Route path="/evisa-dossiers"       element={<Navigate to="/visas" replace />} />
-        <Route path="/voyages"              element={<L><VoyagesPage /></L>} />
-        <Route path="/voyages/:id"          element={<L><VoyageDetailsPage /></L>} />
-        <Route path="/departs"              element={<L><DepartsPage /></L>} />
-        <Route path="/departs/:id"          element={<L><DepartDetailsPage /></L>} />
-        <Route path="/inscriptions"         element={<L><InscriptionsPage /></L>} />
-        <Route path="/inscriptions/:id"     element={<L><InscriptionDetailsPage /></L>} />
+        <Route path="/voyages"              element={<L><Operations><VoyagesPage /></Operations></L>} />
+        <Route path="/voyages/:id"          element={<L><Operations><VoyageDetailsPage /></Operations></L>} />
+        <Route path="/departs"              element={<L><Operations><DepartsPage /></Operations></L>} />
+        <Route path="/departs/:id"          element={<L><Operations><DepartDetailsPage /></Operations></L>} />
+        <Route path="/inscriptions"         element={<L><Operations><InscriptionsPage /></Operations></L>} />
+        <Route path="/inscriptions/:id"     element={<L><Operations><InscriptionDetailsPage /></Operations></L>} />
         <Route path="/taches"               element={<L><TachesPage /></L>} />
-        <Route path="/cotations"            element={<L><CotationsPage /></L>} />
-        <Route path="/cotations/nouvelle"   element={<L><CotationEditorPage /></L>} />
-        <Route path="/cotations/:id"        element={<L><CotationEditorPage /></L>} />
+        <Route path="/devis"                element={<L><PasPourComptable><CotationsPage /></PasPourComptable></L>} />
+        <Route path="/devis/nouveau"        element={<L><PasPourComptable><CotationEditorPage /></PasPourComptable></L>} />
+        <Route path="/devis/:id"            element={<L><PasPourComptable><CotationEditorPage /></PasPourComptable></L>} />
+        {/* Ancien nom « Cotations » : liens, favoris et notifications toujours valables */}
+        <Route path="/cotations"            element={<Navigate to="/devis" replace />} />
+        <Route path="/cotations/nouvelle"   element={<AncienDevis />} />
+        <Route path="/cotations/:id"        element={<AncienDevis />} />
         <Route path="/depenses"             element={<L><DepensesPage /></L>} />
         <Route path="/avoirs"               element={<L><AvoirsPage /></L>} />
         <Route path="/factures"             element={<L><FacturesPage /></L>} />

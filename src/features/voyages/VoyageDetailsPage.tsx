@@ -23,6 +23,8 @@ import { AnnonceModal } from './AnnonceModal'
 import { AffichesSection } from './affiches'
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur } from '../../lib/erreurs'
+import { useLectureSeule } from '../../ui/LectureSeule'
+import { VignetteProgramme } from '../cotations/PhotosJour'
 
 const CONTENUS = [
   { titre: 'Ce qui est inclus', cle: 'inclus', Icone: CheckCircle2 },
@@ -32,6 +34,7 @@ const CONTENUS = [
 ] as const
 
 export default function VoyageDetailsPage() {
+  const lecture = useLectureSeule()
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
@@ -88,14 +91,14 @@ export default function VoyageDetailsPage() {
           actions={(
             <>
               {v.actif && <Button variant="outlined" onClick={() => setModale('annonce')} startIcon={<Megaphone size={18} />} sx={{ minHeight: 40 }}>Annonce</Button>}
-              <Button variant="outlined" onClick={() => setModale('editer')} startIcon={<Pencil size={18} />} sx={{ minHeight: 40 }}>Modifier</Button>
-              {v.actif && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
-              <ActionsMenu buttonClassName={menuFiche} items={[
+              {!lecture && <Button variant="outlined" onClick={() => setModale('editer')} startIcon={<Pencil size={18} />} sx={{ minHeight: 40 }}>Modifier</Button>}
+              {v.actif && !lecture && <Button variant="contained" color="primary" onClick={() => setModale('inscrire')} startIcon={<Plus size={18} />} sx={{ minHeight: 40 }}>Inscrire</Button>}
+              {!lecture && <ActionsMenu buttonClassName={menuFiche} items={[
                 ...(v.sur_mesure ? [] : [{ label: v.actif ? 'Retirer de la vente' : 'Remettre en vente', icon: v.actif ? <EyeOff size={15} /> : <Eye size={15} />, onClick: () => m.mutate('actif') }]),
-                { label: 'Préparer un devis', icon: <Calculator size={15} />, onClick: () => navigate(`/cotations/nouvelle?voyage=${v.id}`) },
+                { label: 'Préparer un devis', icon: <Calculator size={15} />, onClick: () => navigate(`/devis/nouveau?voyage=${v.id}`) },
                 { label: 'Dupliquer', icon: <Copy size={15} />, onClick: () => setModale('dupliquer') },
                 { label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger', onClick: () => setSupprimer(true) },
-              ]} />
+              ]} />}
             </>
           )} />
       </div>
@@ -130,6 +133,11 @@ export default function VoyageDetailsPage() {
                     <span className="min-w-0 pt-1">
                       <span className="block break-words font-medium text-gray-900 dark:text-gray-100"><span className="sr-only">Jour {k + 1} : </span>{j.titre || (j.texte ? '' : 'Journée libre')}</span>
                       {j.texte && <span className="block whitespace-pre-line break-words text-gray-600 dark:text-gray-300">{j.texte}</span>}
+                      {!!j.photos?.length && (
+                        <span className="mt-2 flex flex-wrap gap-2">
+                          {j.photos.map((nom, n) => <VignetteProgramme key={nom} nom={nom} alt={`Photo ${n + 1} du jour ${k + 1}`} />)}
+                        </span>
+                      )}
                     </span>
                   </li>
                 ))}

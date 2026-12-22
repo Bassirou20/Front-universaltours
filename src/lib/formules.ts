@@ -27,7 +27,7 @@ export const FORMULES: Formule[] = [
     accroche: 'Pour un agent qui travaille seul.',
     points: [
       '1 utilisateur',
-      'Réservations, voyages, visas et cotations',
+      'Réservations, voyages, visas et devis',
       'Factures, devis, paiements et avoirs',
       'Fournisseurs et dépenses',
       'PDF à votre logo et vos couleurs',

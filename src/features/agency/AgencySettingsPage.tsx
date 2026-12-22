@@ -12,7 +12,7 @@ import {
   Settings, Upload, Trash2, Save, Palette, Phone, FileText, Building2, Hotel, ArrowRight, Check, Info,
   Banknote, Hash, Landmark, Mail, MapPin, MessageCircle, Scale, Smartphone, type IconComponent,
 } from '../../ui/icons'
-import { CaseACocher, Champ, ChampMontant, GrilleChamps, GroupeChamps } from '../../ui/Champs'
+import { CaseACocher, Champ, ChampListe, ChampMontant, GrilleChamps, GroupeChamps } from '../../ui/Champs'
 import { SectionFiche } from '../../ui/Fiche'
 import { api } from '../../lib/axios'
 import { cx } from '../../lib/helpers'
@@ -38,11 +38,11 @@ type Agency = {
   email_contact: string | null; phone: string | null; address: string | null; logo_url: string | null
   invoice_footer: string | null; legal_mentions: string | null
   paiement_mobile: string | null; paiement_virement: string | null; paiement_especes: string | null; paiement_whatsapp: string | null
-  tva_active?: boolean; tva_taux?: number; facture_afficher_statut?: boolean
+  tva_active?: boolean; tva_taux?: number; tva_fournisseur_id?: number | null; facture_afficher_statut?: boolean
   primary_color: string; cotation_reglages?: CotationReglages; voyage_reglages?: VoyageReglages; tache_reglages?: TacheReglages
   plan: string; status: string; has_cachet?: boolean
 }
-type Formulaire = Pick<Agency, 'name' | 'ref_prefix' | 'primary_color' | 'cotation_reglages' | 'voyage_reglages' | 'tache_reglages'> & { tva_active: boolean; tva_taux: number; facture_afficher_statut: boolean } & Record<
+type Formulaire = Pick<Agency, 'name' | 'ref_prefix' | 'primary_color' | 'cotation_reglages' | 'voyage_reglages' | 'tache_reglages'> & { tva_active: boolean; tva_taux: number; tva_fournisseur_id: number | null; facture_afficher_statut: boolean } & Record<
   'email_contact' | 'phone' | 'address' | 'invoice_footer' | 'legal_mentions' | 'paiement_mobile' | 'paiement_virement' | 'paiement_especes' | 'paiement_whatsapp', string>
 
 const ETATS: Record<string, [string, string]> = {
@@ -70,7 +70,7 @@ const versFormulaire = (a: Agency): Formulaire => ({
   email_contact: a.email_contact ?? '', phone: a.phone ?? '', address: a.address ?? '',
   invoice_footer: a.invoice_footer ?? '', legal_mentions: a.legal_mentions ?? '',
   paiement_mobile: a.paiement_mobile ?? '', paiement_virement: a.paiement_virement ?? '', paiement_especes: a.paiement_especes ?? '', paiement_whatsapp: a.paiement_whatsapp ?? '',
-  facture_afficher_statut: !!a.facture_afficher_statut, tva_active: !!a.tva_active, tva_taux: Number(a.tva_taux ?? 18) || 18,
+  facture_afficher_statut: !!a.facture_afficher_statut, tva_active: !!a.tva_active, tva_taux: Number(a.tva_taux ?? 18) || 18, tva_fournisseur_id: a.tva_fournisseur_id ?? null,
   ...(a.cotation_reglages ? { cotation_reglages: a.cotation_reglages } : {}),
   ...(a.voyage_reglages ? { voyage_reglages: a.voyage_reglages } : {}),
   ...(a.tache_reglages ? { tache_reglages: a.tache_reglages } : {}),
@@ -129,6 +129,16 @@ export default function AgencySettingsPage() {
     onError: (e) => toast.push(toastErreur("Le logo n'a pas pu être retiré", e)),
   })
 
+  // Fournisseurs « Impôts et taxes » de l'agence, pour la TVA à reverser
+  const fournisseursTva = useQuery({
+    queryKey: ['fournisseurs', 'impots'],
+    queryFn: async () => {
+      const d = (await api.get('/fournisseurs', { params: { per_page: 200, type: 'impots' } })).data
+      return ((Array.isArray(d) ? d : d?.data) ?? []) as { id: number; nom: string }[]
+    },
+    enabled: !!form?.tva_active,
+    staleTime: 60_000,
+  })
   if (!user || !isAdmin) return null
   if (q.isError) return <LoadError what="les paramètres de l'agence" erreur={q.error} onRetry={() => q.refetch()} />
   if (q.isLoading || !agency || !form) {
@@ -136,7 +146,7 @@ export default function AgencySettingsPage() {
   }
 
   const maj = <K extends keyof Formulaire>(k: K, v: Formulaire[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
-  const texte = (k: Exclude<keyof Formulaire, 'cotation_reglages' | 'voyage_reglages' | 'tache_reglages' | 'tva_active' | 'tva_taux' | 'facture_afficher_statut'>) => ({ value: String(form[k] ?? ''), onChange: (v: string) => maj(k, v) })
+  const texte = (k: Exclude<keyof Formulaire, 'cotation_reglages' | 'voyage_reglages' | 'tache_reglages' | 'tva_active' | 'tva_taux' | 'tva_fournisseur_id' | 'facture_afficher_statut'>) => ({ value: String(form[k] ?? ''), onChange: (v: string) => maj(k, v) })
   const choisirLogo = (f: File | null) => {
     if (!f) return
     if (f.size > 2 * 1024 * 1024) return toast.push(toastTropLourd(f, 2))
@@ -175,7 +185,7 @@ export default function AgencySettingsPage() {
         </div>
       </Bloc>
 
-      <Bloc titre="Logo et couleur des documents" Icone={Palette} aide="Ils apparaissent en tête de vos factures, devis, reçus et cotations.">
+      <Bloc titre="Logo et couleur des documents" Icone={Palette} aide="Ils apparaissent en tête de vos factures, devis et reçus.">
         <div className="grid gap-6 md:grid-cols-2">
           <div className="flex items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#052468]/[0.16] bg-white dark:border-white/[0.16] dark:bg-white/[0.04]">
@@ -255,6 +265,12 @@ export default function AgencySettingsPage() {
                   erreur={tauxValide ? undefined : 'Indiquez un taux entre 0,01 et 50 %.'} />
               )}
             </div>
+            {form.tva_active && (
+              <ChampListe className="mt-4" label="TVA reversée à" vide="Trésor public" value={form.tva_fournisseur_id ? String(form.tva_fournisseur_id) : ''}
+                onChange={(v) => maj('tva_fournisseur_id', v ? Number(v) : null)}
+                options={(fournisseursTva.data ?? []).filter((f) => f.nom.trim().toLowerCase() !== 'trésor public').map((f) => ({ value: String(f.id), label: f.nom }))}
+                aide="Chaque vente avec TVA ajoute une dépense « TVA à reverser » à ce fournisseur, à régler jusqu'à la déclaration : vos marges restent justes." />
+            )}
           </GroupeChamps>
           <Champ label="Pied de page (facultatif)" aide="Remplace le pied de page habituel (nom, adresse, contacts) en bas des factures." lignes={3} maxLength={2000} {...texte('invoice_footer')} />
         </div>

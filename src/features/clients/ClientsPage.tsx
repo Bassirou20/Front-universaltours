@@ -28,6 +28,7 @@ import { ImportClients } from './ImportClients'
 import { initiales, TelephoneManquant, useRafraichirClients, type Client, type ClientLigne } from './clientShared'
 import { LogoExcel } from '../../ui/Logos'
 import { toastErreur } from '../../lib/erreurs'
+import { useLectureSeule } from '../../ui/LectureSeule'
 
 const PER_PAGE = 20
 type Filtre = '' | 'doit' | 'part_bientot' | 'sans_tel' | 'inactifs'
@@ -51,6 +52,7 @@ export default function ClientsPage() {
   const toast = useToast()
   const rafraichir = useRafraichirClients()
   const { isAdmin } = useRole()
+  const lecture = useLectureSeule()
   const [page, setPage] = useUrlNumber('page', 1)
   const [parPage, setParPage] = useUrlNumber('par', PER_PAGE)
   const [filtre, setFiltre] = useUrlState<Filtre>('filtre', '')
@@ -181,7 +183,7 @@ export default function ClientsPage() {
         )}
         <ActionsMenu label={`Actions pour ${nom}`} items={[
           { label: 'Voir la fiche', icon: <Eye size={15} />, onClick: () => setFiche(c) },
-          { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => ouvrirForm(c) },
+          ...(lecture ? [] : [{ label: 'Modifier', icon: <Pencil size={15} />, onClick: () => ouvrirForm(c) }]),
           ...(isAdmin ? [{ label: 'Fusionner', icon: <Copy size={15} />, onClick: () => setFusion(c) }] : []),
           ...(isAdmin && !c.dossiers ? [{ label: 'Supprimer', icon: <Trash2 size={15} />, tone: 'danger' as const, onClick: () => setSupprimer(c), disabled: mDelete.isPending }] : []),
         ]} />

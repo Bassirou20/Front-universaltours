@@ -32,7 +32,8 @@ const FILTRES: { v: Exclude<Filtre, ''>; l: string }[] = [
 
 export default function FacturesPage() {
   const toast = useToast()
-  const { isAdmin } = useRole()
+  // Responsables et comptable : annulations, corrections, tri, chiffre d'affaires
+  const { peutFinances: isAdmin } = useRole()
   const navigate = useNavigate()
   const [sp, setSp] = useSearchParams()
   const [page, setPage] = useUrlNumber('page', 1)

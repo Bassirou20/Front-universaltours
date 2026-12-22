@@ -122,7 +122,7 @@ const PAR_CHEMIN: Record<string, Page[]> = {
   '/departs':                 [PAGES.departs, PAGES.departDetails],
   '/inscriptions':            [PAGES.inscriptions, PAGES.inscriptionDetails],
   '/visas':                   [PAGES.visas, PAGES.visaDetails],
-  '/cotations':               [PAGES.cotations, PAGES.cotationEditor],
+  '/devis':                   [PAGES.cotations, PAGES.cotationEditor],
   '/factures':                [PAGES.factures],
   '/paiements':               [PAGES.paiements],
   '/avoirs':                  [PAGES.avoirs],

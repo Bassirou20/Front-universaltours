@@ -8,7 +8,7 @@ import { DUREE_FILM } from './film'
 const CONTENU = [
   'Une réservation, du nouveau client à sa facture',
   "Les voyages de groupe : places, inscrits et restes à payer",
-  'Les visas, les cotations et la proposition acceptée en ligne',
+  'Les visas, les devis et la proposition acceptée en ligne',
   'Les paiements, les fournisseurs et le chiffre d\'affaires',
 ]
 

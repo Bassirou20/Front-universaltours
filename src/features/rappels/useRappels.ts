@@ -61,9 +61,9 @@ const LIBELLES: Record<Exclude<CategorieRappel, 'relancer'>, [string, string]> =
   echeances: ['échéance à relancer', 'échéances à relancer'],
   prestations: ['départ avec des prestations à réserver', 'départs avec des prestations à réserver'],
   passeports: ['passeport à vérifier', 'passeports à vérifier'],
-  devis: ['devis pas encore confirmé', 'devis pas encore confirmés'],
+  devis: ['réservation pas encore confirmée', 'réservations pas encore confirmées'],
   visas: ['visa pas encore obtenu', 'visas pas encore obtenus'],
-  cotations: ['cotation à relancer', 'cotations à relancer'],
+  cotations: ['devis à relancer', 'devis à relancer'],
 }
 
 /** « 2 départs avec un reste à payer, 1 passeport à vérifier » */

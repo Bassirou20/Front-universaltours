@@ -46,10 +46,13 @@ export function couleurSure(hex?: string | null): string {
 }
 
 /** Le cadre : fond clair, couleur de l'agence, page ni indexée ni transmise aux autres sites. */
-export function CadrePublic({ agence, titre, chargement, children }: {
+export function CadrePublic({ agence, titre, chargement, large = false, children }: {
   agence: AgencePublique | null; titre?: string | null
   /** Texte lu pendant le chargement ; null quand la page est prête */
-  chargement: string | null; children: React.ReactNode
+  chargement: string | null
+  /** Page en cartes sur toute la largeur (suivi du dossier) plutôt qu'une colonne de téléphone */
+  large?: boolean
+  children: React.ReactNode
 }) {
   const couleur = couleurSure(agence?.couleur)
 
@@ -74,8 +77,8 @@ export function CadrePublic({ agence, titre, chargement, children }: {
 
   return (
     <ThemeProvider theme={theme}>
-      <div className="min-h-screen bg-[#f6f7f9] text-[#111827] text-sm leading-relaxed" style={{ colorScheme: 'light' }}>
-        <div className="mx-auto min-h-screen w-full max-w-lg bg-white sm:border-x border-[#eceef2] flex flex-col">
+      <div className={`min-h-screen text-[#111827] text-sm leading-relaxed ${large ? 'bg-[#f3f5f8]' : 'bg-[#f6f7f9]'}`} style={{ colorScheme: 'light' }}>
+        <div className={large ? 'min-h-screen w-full flex flex-col' : 'mx-auto min-h-screen w-full max-w-lg bg-white sm:border-x border-[#eceef2] flex flex-col'}>
           {chargement ? (
             <div className="flex-1 flex items-center justify-center" role="status">
               <CircularProgress size={28} /><span className="sr-only">{chargement}</span>
@@ -117,15 +120,20 @@ export function Section({ titre, droite, children }: { titre?: string; droite?: 
   )
 }
 
-export function Contact({ agence, reference, quoi = 'mon dossier' }: { agence: AgencePublique | null; reference?: string | null; quoi?: string }) {
+export function Contact({ agence, reference, quoi = 'mon dossier', principal = false }: {
+  agence: AgencePublique | null; reference?: string | null; quoi?: string
+  /** Bouton plein, à la couleur de l'agence */
+  principal?: boolean
+}) {
   const numero = agence?.whatsapp ? normalizePhone(agence.whatsapp) : ''
-  const sx = { minHeight: 48, color: '#111827', borderColor: '#d1d5db' }
+  const variant = principal ? 'contained' : 'outlined'
+  const sx = principal ? { minHeight: 48 } : { minHeight: 48, color: '#111827', borderColor: '#d1d5db' }
   if (/^\d{8,15}$/.test(numero)) {
     const texte = reference ? `Bonjour, au sujet de ${quoi} ${reference} : ` : 'Bonjour, '
-    return <Button component="a" variant="outlined" fullWidth sx={sx} startIcon={<MessageCircle size={18} />} href={`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noopener noreferrer">Contacter l'agence sur WhatsApp</Button>
+    return <Button component="a" variant={variant} fullWidth sx={sx} startIcon={<MessageCircle size={18} />} href={`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`} target="_blank" rel="noopener noreferrer">Contacter l'agence sur WhatsApp</Button>
   }
-  if (agence?.telephone) return <Button component="a" variant="outlined" fullWidth sx={sx} startIcon={<Phone size={18} />} href={`tel:${agence.telephone.replace(/\s/g, '')}`}>Appeler l'agence</Button>
-  if (agence?.email) return <Button component="a" variant="outlined" fullWidth sx={sx} startIcon={<Mail size={18} />} href={`mailto:${agence.email}`}>Écrire à l'agence</Button>
+  if (agence?.telephone) return <Button component="a" variant={variant} fullWidth sx={sx} startIcon={<Phone size={18} />} href={`tel:${agence.telephone.replace(/\s/g, '')}`}>Appeler l'agence</Button>
+  if (agence?.email) return <Button component="a" variant={variant} fullWidth sx={sx} startIcon={<Mail size={18} />} href={`mailto:${agence.email}`}>Écrire à l'agence</Button>
   return null
 }
 

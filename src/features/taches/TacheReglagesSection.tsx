@@ -12,7 +12,7 @@ import type { AutoType } from './tacheShared'
 export type TacheReglages = Record<AutoType, { actif: boolean; jours: number }>
 
 const LIGNES: { type: AutoType; label: string; aide: string; delai?: string }[] = [
-  { type: 'cotation_a_envoyer', label: 'Terminer une cotation', aide: 'Une cotation est restée en brouillon', delai: 'après sa création' },
+  { type: 'cotation_a_envoyer', label: 'Terminer un devis', aide: 'Un devis est resté en brouillon', delai: 'après sa création' },
   { type: 'relance_cotation', label: 'Relancer un client', aide: "Une proposition envoyée n'a pas de réponse", delai: "après l'envoi" },
   { type: 'cotation_question', label: 'Répondre à une question', aide: 'Un client pose une question sur sa page, à traiter le jour même' },
   { type: 'cotation_acceptee', label: "Créer l'inscription", aide: 'Un client accepte sa proposition en ligne, à traiter le jour même' },

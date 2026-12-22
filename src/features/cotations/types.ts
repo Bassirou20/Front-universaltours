@@ -32,7 +32,8 @@ export type CotationLigne = {
 }
 
 export type Formule = { cle: string; nom: string; prix_impose: number | null }
-export type JourProgramme = { titre: string; texte: string }
+/** Un jour du programme ; `photos` : noms des images rangées par l'API (4 au plus). */
+export type JourProgramme = { titre: string; texte: string; photos?: string[] }
 
 export type CotationParams = {
   /** Adultes payants */
@@ -140,7 +141,7 @@ export const CATEGORIES = [
 ]
 
 export const STATUT_LABELS: Record<CotationStatut, string> = {
-  brouillon: 'Brouillon', envoyee: 'Envoyée', acceptee: 'Acceptée', refusee: 'Refusée', expiree: 'Expirée',
+  brouillon: 'Brouillon', envoyee: 'Envoyé', acceptee: 'Accepté', refusee: 'Refusé', expiree: 'Expiré',
 }
 
 export const TONS_COTATION: Record<CotationStatut, TonEtat> = { brouillon: 'gris', envoyee: 'ciel', acceptee: 'vert', refusee: 'rouge', expiree: 'ambre' }

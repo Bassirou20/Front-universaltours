@@ -137,7 +137,7 @@ export interface User {
   id: number
   name: string
   email: string
-  role: 'admin' | 'agent' | 'employee'
+  role: 'admin' | 'agent' | 'comptable' | 'employee'
   created_at?: string
   updated_at?: string
 }

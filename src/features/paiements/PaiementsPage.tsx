@@ -38,7 +38,8 @@ const ETATS = [['recu', 'Reçus'], ['en_attente', 'En attente'], ['rendu', 'Rend
 
 export default function PaiementsPage() {
   const toast = useToast()
-  const { isAdmin } = useRole()
+  // Responsables et comptable : annulations, corrections, tri, chiffre d'affaires
+  const { peutFinances: isAdmin } = useRole()
   const [sp] = useSearchParams()
   const navigate = useNavigate()
   const [page, setPage] = useUrlNumber('page', 1)

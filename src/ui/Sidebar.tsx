@@ -96,7 +96,7 @@ export const Sidebar: React.FC<{
 
   // Multi-tenancy : les rôles "admin" d'agence sont maintenant owner/admin/super_admin
   // (le rôle "agent" remplace l'ancien "employee")
-  const { isAdmin, isSuperAdmin } = useRole()
+  const { isAdmin, isSuperAdmin, isComptable } = useRole()
 
   // Quand le super_admin est "Entré" dans une agence (mode impersonate),
   // on lui affiche la sidebar normale (de cette agence).
@@ -148,7 +148,8 @@ export const Sidebar: React.FC<{
           { to: '/reservations', label: 'Réservations', icon: <CalendarCheck size={18} /> },
           { to: '/voyages',       label: 'Voyages',         icon: <Compass size={18} /> },
           { to: '/visas',         label: 'Demandes de visa', icon: <Stamp size={18} /> },
-          { to: '/cotations',     label: 'Cotations',       icon: <Calculator size={18} /> },
+          // Les devis restent à l'équipe commerciale (pas au comptable)
+          ...(isComptable ? [] : [{ to: '/devis', label: 'Devis', icon: <Calculator size={18} /> }]),
         ],
       },
       {
@@ -181,7 +182,7 @@ export const Sidebar: React.FC<{
     }
 
     return base
-  }, [isAdmin, isPlatformView, canSuppliersExpenses, canDossiers])
+  }, [isAdmin, isComptable, isPlatformView, canSuppliersExpenses, canDossiers])
 
   const isActive = (to: string) =>
     location.pathname === to || (to !== '/' && location.pathname.startsWith(to + '/'))

@@ -36,7 +36,7 @@ export type Voyage = VoyageLite & {
   createur?: Createur | null
   affiches?: Affiche[]; affiche_id?: number | null; accroche?: string | null
   description: string | null; inclus: string | null; conditions: string | null; actif: boolean
-  programme?: { titre: string; texte: string }[] | null; infos_pratiques?: string | null
+  programme?: { titre: string; texte: string; photos?: string[] }[] | null; infos_pratiques?: string | null
   tarifs: Tarif[]; departs?: Depart[]; prix_min?: number | null; prochain_depart?: Depart | null; departs_a_venir?: number
 }
 export type InscriptionLigne = {

@@ -1,7 +1,7 @@
 // src/features/cotations/ProgrammeJours.tsx
-// Programme jour par jour : un titre et quelques lignes par jour, montrés au client
-// dans la proposition (page en ligne, PDF). Les jours se préparent d'un clic à partir des
-// dates, ou se reprennent d'un programme déjà écrit.
+// Programme jour par jour : un titre, quelques lignes et jusqu'à 4 photos par jour, montrés
+// au client dans la proposition (page en ligne, PDF) ou son carnet. Les jours se préparent
+// d'un clic à partir des dates, ou se reprennent d'un programme déjà écrit.
 import { useState } from 'react'
 import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
@@ -9,6 +9,7 @@ import { ArrowDown, ArrowUp, CalendarRange, Copy, Plus, X } from '../../ui/icons
 import { Champ } from '../../ui/Champs'
 import { SectionFiche } from '../../ui/Fiche'
 import { ReprendreProgramme, type SaufProgramme } from './ReprendreProgramme'
+import { PhotosJour } from './PhotosJour'
 import { dateDuJour } from './texte'
 import type { JourProgramme } from './types'
 
@@ -38,7 +39,7 @@ export function ProgrammeJours({ jours, debut, nbJours, onChange, ou = 'dans la 
     onChange(n)
   }
   // Les jours encore vides (préparés d'après les dates) laissent la place à ceux qu'on reprend
-  const ecrits = jours.filter((j) => j.titre.trim() || j.texte.trim())
+  const ecrits = jours.filter((j) => j.titre.trim() || j.texte.trim() || j.photos?.length)
   const reprendre = <Button startIcon={<Copy size={17} />} onClick={() => setReprise(true)}>Reprendre un programme</Button>
 
   return (
@@ -74,6 +75,7 @@ export function ProgrammeJours({ jours, debut, nbJours, onChange, ou = 'dans la 
                   </div>
                   <Champ label={`Ce qui est prévu le jour ${i + 1}`} lignes={2} maxLength={3000} placeholder="Visites, repas, nuit à…"
                     value={j.texte} onChange={(v) => maj(i, { texte: v })} />
+                  <PhotosJour jour={i + 1} photos={j.photos ?? []} onChange={(photos) => maj(i, { photos })} />
                 </div>
               </li>
             ))}

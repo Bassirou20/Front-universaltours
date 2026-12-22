@@ -31,7 +31,8 @@ type Vue = { v: 'fiche' } | { v: 'encaisser' } | { v: 'annuler' } | { v: 'echean
 export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }: { id: number; encaisser?: boolean; onClose: () => void; onRelancer: (f: FactureLigne, modele?: 'invoiceReminder' | 'factureEnvoi') => void }) {
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
-  const { isAdmin } = useRole()
+  // Responsables et comptable : annulations, corrections, tri, chiffre d'affaires
+  const { peutFinances: isAdmin } = useRole()
   // Un achat regroupé mène à la facture de son dossier
   const [id, setId] = useState(idInitial)
   const [vue, setVue] = useState<Vue>({ v: encaisser ? 'encaisser' : 'fiche' })

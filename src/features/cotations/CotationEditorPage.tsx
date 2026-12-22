@@ -73,7 +73,7 @@ function fromServer(c: any): Cotation {
     destination: c.destination ?? '', inclus: c.inclus ?? '', conditions: c.conditions ?? '', notes: c.notes ?? '',
     enfants: Number(c.enfants ?? 0), individuelles: Number(c.individuelles ?? 0),
     gain_mode: c.gain_mode ?? 'pct', prix_impose: nombre(c.prix_impose), formules,
-    programme: Array.isArray(c.programme) ? c.programme.map((j: any) => ({ titre: j.titre ?? '', texte: j.texte ?? '' })) : [],
+    programme: Array.isArray(c.programme) ? c.programme.map((j: any) => ({ titre: j.titre ?? '', texte: j.texte ?? '', photos: Array.isArray(j.photos) ? j.photos : [] })) : [],
     lignes: lignes.length ? lignes : [emptyLigne()],
   }
 }
@@ -100,7 +100,7 @@ export default function CotationEditorPage() {
     staleTime: 0,
   })
 
-  if (!isNew && q.isError) return <LoadError what="la cotation" erreur={q.error} onRetry={() => q.refetch()} />
+  if (!isNew && q.isError) return <LoadError what="le devis" erreur={q.error} onRetry={() => q.refetch()} />
   if (agenceCharge || (!isNew && !q.data) || (depuis > 0 && qVoyage.isLoading)) {
     return <div className="space-y-4"><Skeleton className="h-9 w-64" /><Skeleton className="h-40 w-full" /><Skeleton className="h-56 w-full" /></div>
   }
@@ -259,7 +259,7 @@ function Editeur({ id, initial, serveur, reglages }: {
     date_debut: form.date_debut || null, date_fin: form.date_fin || null, valide_jusqu_au: form.valide_jusqu_au || null,
     // Seulement s'il change : un accord reçu entre-temps n'est pas effacé par un enregistrement
     ...(form.statut !== serveur?.statut ? { statut: form.statut } : {}), inclus: form.inclus?.trim() || null, conditions: form.conditions?.trim() || null, notes: form.notes?.trim() || null,
-    programme: (form.programme ?? []).filter((j) => j.titre.trim() || j.texte.trim()).map((j) => ({ titre: j.titre.trim(), texte: j.texte.trim() })),
+    programme: (form.programme ?? []).filter((j) => j.titre.trim() || j.texte.trim() || j.photos?.length).map((j) => ({ titre: j.titre.trim(), texte: j.texte.trim(), photos: j.photos ?? [] })),
     pax_payants: Math.max(1, Math.floor(Number(form.pax_payants) || 1)), enfants: entier(form.enfants, 1000),
     individuelles: Math.min(entier(form.individuelles, 1000), Math.max(1, Math.floor(Number(form.pax_payants) || 1))), gratuites: entier(form.gratuites, 200),
     gain_mode: form.gain_mode, marge_pct: Number(form.marge_pct) || 0, gain_montant: Number(form.gain_montant) || 0, prix_impose: formules ? null : form.prix_impose,
@@ -278,7 +278,7 @@ function Editeur({ id, initial, serveur, reglages }: {
   const enregistrer = async (): Promise<any | null> => {
     setTried(true)
     if (Object.keys(erreurs).length > 0) {
-      toast.push({ tone: 'warning', title: "La cotation n'est pas encore enregistrée", description: String(Object.values(erreurs)[0]) })
+      toast.push({ tone: 'warning', title: "Le devis n'est pas encore enregistré", description: String(Object.values(erreurs)[0]) })
       return null
     }
     try {
@@ -298,7 +298,7 @@ function Editeur({ id, initial, serveur, reglages }: {
       setForm(fromServer(saved)); setDirty(false); setTried(false); setOuvertes(new Set())
       return saved
     } catch (err: any) {
-      toast.push(toastErreur("La cotation n'a pas pu être enregistrée", err))
+      toast.push(toastErreur("Le devis n'a pas pu être enregistré", err))
       return null
     }
   }
@@ -311,11 +311,11 @@ function Editeur({ id, initial, serveur, reglages }: {
       const c = dirty || isNew ? await enregistrer() : { ...form, ...serveur }
       if (!c) return
       await suite(c)
-      if (isNew) navigate(`/cotations/${c.id}`, { replace: true, state: etat })
+      if (isNew) navigate(`/devis/${c.id}`, { replace: true, state: etat })
     } finally { setEnCours(null) }
   }
 
-  const sauver = () => avec('sauver', () => { toast.push({ tone: 'success', title: 'Cotation enregistrée' }) })
+  const sauver = () => avec('sauver', () => { toast.push({ tone: 'success', title: 'Devis enregistré' }) })
   const pdf = () => avec('pdf', (c) => openCotationPdf(Number(c.id), toast.push))
   // ── Page du client ──
   const majServeur = (patch: Partial<Cotation>, cid: unknown = id) => qc.setQueryData(['cotation', Number(cid)], (x: any) => (x ? { ...x, ...patch } : x))
@@ -338,7 +338,7 @@ function Editeur({ id, initial, serveur, reglages }: {
       qc.setQueryData(['cotation', Number(id)], c)
       for (const k of ['cotations', 'taches']) qc.invalidateQueries({ queryKey: [k] })
     } catch (e) {
-      const t = toastErreur("La cotation n'est pas passée en « Envoyée »", e)
+      const t = toastErreur("Le devis n'est pas passé en « Envoyé »", e)
       toast.push({ ...t, description: `${t.description ?? ''} Vous pouvez aussi choisir ce statut en haut de la page.`.trim() })
     }
   }
@@ -352,7 +352,7 @@ function Editeur({ id, initial, serveur, reglages }: {
     try { await navigator.clipboard.writeText(l.url) } catch { toast.push(toastCopie(l.url)); return }
     const brouillon = c.statut === 'brouillon'
     await marquerEnvoyee()
-    toast.push({ tone: 'success', title: brouillon ? 'Lien copié, la cotation passe « Envoyée »' : 'Lien copié' })
+    toast.push({ tone: 'success', title: brouillon ? 'Lien copié, le devis passe « Envoyé »' : 'Lien copié' })
   })
   const voirPage = async () => {
     // Ouvert tout de suite : après une attente, le navigateur bloquerait la fenêtre
@@ -405,7 +405,7 @@ function Editeur({ id, initial, serveur, reglages }: {
   const sujetTache = { type: 'cotation' as const, id: Number(id), client: client ? { id: client.id, label: nomClient(client) } : null }
   const periode = form.date_debut && form.date_fin ? `du ${dateFr(form.date_debut)} au ${dateFr(form.date_fin)}` : form.date_debut ? `départ le ${dateFr(form.date_debut)}` : null
 
-  const quitter = () => (dirty ? setConfirm('quitter') : navigate('/cotations'))
+  const quitter = () => (dirty ? setConfirm('quitter') : navigate('/devis'))
   const modeInfo = GAIN_MODES.find((m) => m.value === form.gain_mode)!
   const pctGain = affiche.cout_complet > 0 ? Math.round((affiche.benefice / affiche.cout_complet) * 100) : null
   const icone = (nom: string, i: React.ReactNode) => (enCours === nom ? <CircularProgress size={16} color="inherit" /> : i)
@@ -434,11 +434,11 @@ function Editeur({ id, initial, serveur, reglages }: {
     <div className="space-y-4">
       {/* En-tête */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-        <IconButton onClick={quitter} aria-label="Retour aux cotations" sx={{ ml: -1 }}><ArrowLeft size={22} /></IconButton>
+        <IconButton onClick={quitter} aria-label="Retour aux devis" sx={{ ml: -1 }}><ArrowLeft size={22} /></IconButton>
         <div className="min-w-0 flex-1 basis-48">
-          <h1 className="truncate text-xl font-bold text-gray-900 dark:text-white">{isNew ? 'Nouvelle cotation' : form.titre || 'Cotation'}</h1>
+          <h1 className="truncate text-xl font-bold text-gray-900 dark:text-white">{isNew ? 'Nouveau devis' : form.titre || 'Devis'}</h1>
           <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-            {form.reference || 'Non enregistrée'}{form.createur ? `, créée par ${nomMembre(form.createur)}` : ''}{dirty && !isNew && <span className="font-medium text-[var(--ut-orange-texte)] dark:text-[#fdba74]">, modifications non enregistrées</span>}
+            {form.reference || 'Non enregistré'}{form.createur ? `, créé par ${nomMembre(form.createur)}` : ''}{dirty && !isNew && <span className="font-medium text-[var(--ut-orange-texte)] dark:text-[#fdba74]">, modifications non enregistrées</span>}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -448,14 +448,14 @@ function Editeur({ id, initial, serveur, reglages }: {
             </TextField>
           )}
           <Button variant="contained" onClick={sauver} disabled={!!enCours || (!isNew && !dirty)} startIcon={icone('sauver', <Save size={18} />)} sx={{ minHeight: 40, px: 2.5 }}>
-            {!isNew && !dirty ? 'Enregistrée' : 'Enregistrer'}
+            {!isNew && !dirty ? 'Enregistré' : 'Enregistrer'}
           </Button>
           {(!isNew || isAdmin) && (
             <ActionsMenu buttonClassName={menuFiche} items={[
               ...(!isNew ? [{ label: 'Créer une autre version', icon: <Copy size={15} />, disabled: dirty, onClick: () => setVersion(true) }] : []),
               ...(!isNew ? [{ label: 'Ajouter une tâche', icon: <ListChecks size={15} />, onClick: () => ajoutTache.ouvrir(sujetTache) }] : []),
               ...(form.lien ? [{ label: 'Remplacer le lien du client', icon: <Link2 size={15} />, onClick: () => setConfirm('lien') }] : []),
-              ...(isAdmin ? [{ label: 'Régler mes calculs', icon: <Settings size={15} />, disabled: dirty, onClick: () => navigate('/agency/settings#cotations') }] : []),
+              ...(isAdmin ? [{ label: 'Régler mes calculs', icon: <Settings size={15} />, disabled: dirty, onClick: () => navigate('/agency/settings#devis') }] : []),
             ]} />
           )}
         </div>
@@ -545,7 +545,7 @@ function Editeur({ id, initial, serveur, reglages }: {
                   placeholder={'Hébergement en hôtel 4 étoiles\nTransferts et transport\nGuide francophone'} value={form.inclus ?? ''} onChange={(v) => maj({ inclus: v })} />
                 <Champ label="Destination" Icone={MapPin} maxLength={150} value={form.destination ?? ''} onChange={(v) => maj({ destination: v })} />
                 <Champ label="Prix valable jusqu'au" type="date" Icone={CalendarDays} value={form.valide_jusqu_au ?? ''} onChange={(v) => maj({ valide_jusqu_au: v })}
-                  aide="Envoyée et pas acceptée à cette date : elle passe « Expirée »." />
+                  aide="Envoyé et pas accepté à cette date : il passe « Expiré »." />
                 <Champ label="Conditions" lignes={3} maxLength={5000} aide="Visibles par le client." placeholder="Acompte de 30 % à la réservation…"
                   value={form.conditions ?? ''} onChange={(v) => maj({ conditions: v })} />
                 <Champ label="Notes internes" lignes={3} maxLength={5000} aide="Jamais montrées au client." value={form.notes ?? ''} onChange={(v) => maj({ notes: v })} />
@@ -705,7 +705,7 @@ function Editeur({ id, initial, serveur, reglages }: {
             + (perte ? ' Attention : vous vendez à perte.' : '')}
           onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); convertir(null) }} />
       )}
-      {version && <NouvelleVersion cotation={form} onClose={() => setVersion(false)} onCreee={(c) => { setVersion(false); navigate(`/cotations/${c.id}`) }} />}
+      {version && <NouvelleVersion cotation={form} onClose={() => setVersion(false)} onCreee={(c) => { setVersion(false); navigate(`/devis/${c.id}`) }} />}
       {ajoutTache.fenetre}
       {envoi && client && (
         <WhatsAppSendModal open onClose={() => setEnvoi(null)} defaultTemplate={envoi} onEnvoye={(_canal, modele) => { if (modele !== 'custom') marquerEnvoyee() }}
@@ -729,7 +729,7 @@ function Editeur({ id, initial, serveur, reglages }: {
         message="Les coûts propres à cette formule seront retirés aussi. Les coûts communs restent."
         onCancel={() => setRetrait(null)} onConfirm={() => { if (retrait) retirerFormule(retrait); setRetrait(null) }} />
       <ConfirmDialog open={confirm === 'quitter'} title="Quitter sans enregistrer ?" confirmLabel="Quitter" message="Les modifications non enregistrées seront perdues."
-        onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); navigate('/cotations') }} />
+        onCancel={() => setConfirm(null)} onConfirm={() => { setConfirm(null); navigate('/devis') }} />
     </div>
   )
 }
