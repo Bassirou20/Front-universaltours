@@ -1,5 +1,6 @@
 // src/lib/axios.ts
 import axios from "axios"
+import { oublierDocuments } from "./pdfOnglet"
 
 // En production, la compilation exige VITE_API_BASE_URL (vite.config.ts) : le repli ne sert qu'en local
 export const API_BASE =
@@ -101,6 +102,7 @@ api.interceptors.response.use(
       if (err.config?.sansJeton || SANS_RENVOI.includes(err.config?.url)) return Promise.reject(err)
       localStorage.removeItem(STORAGE_KEY)
       localStorage.removeItem("auth_token") // nettoyage legacy
+      oublierDocuments()
       setImpersonatedAgency(null)
       location.href = "/login"
     } else if (status === 403) {

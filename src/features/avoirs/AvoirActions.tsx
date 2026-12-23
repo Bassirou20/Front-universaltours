@@ -20,7 +20,7 @@ import Modal from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { useRafraichirArgent } from '../factures/factureShared'
 import { errorMessage } from '../visas/visaShared'
-import { MODES_SANS_AVOIR } from '../voyages/voyageShared'
+import { MODES_SANS_AVOIR, ouvrirPdf } from '../voyages/voyageShared'
 import { TOAST_NUMERO_INVALIDE, TOAST_SANS_TELEPHONE, toastErreur, type ToastErreur } from '../../lib/erreurs'
 
 export type AvoirLigne = {
@@ -52,17 +52,8 @@ export const estAnnulable = (a: Pick<AvoirLigne, 'type' | 'paiement_id' | 'annul
 
 /** Ouvre le reçu PDF (dépôt, utilisation ou remboursement) dans un nouvel onglet. */
 export async function ouvrirRecu(avoir: Pick<AvoirLigne, 'id' | 'reference'>, onError: (t: ToastErreur) => void) {
-  const fenetre = window.open('', '_blank')
-  try {
-    const res = await api.get(`/avoirs/${avoir.id}/recu`, { responseType: 'blob' })
-    const url = URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
-    if (fenetre) fenetre.location.href = url
-    else window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  } catch (e) {
-    fenetre?.close()
-    onError(toastErreur("Le reçu n'a pas pu être ouvert", e))
-  }
+  try { await ouvrirPdf(`/avoirs/${avoir.id}/recu`, undefined, `Reçu ${avoir.reference ?? ''}`) }
+  catch (e) { onError(toastErreur("Le reçu n'a pas pu être ouvert", e)) }
 }
 
 /** Message WhatsApp prérempli au client (confirmation de dépôt, d'utilisation ou de remboursement), avec le lien de son reçu. */

@@ -13,7 +13,7 @@ import { LoadError } from '../../ui/LoadError'
 import { useToast } from '../../ui/Toasts'
 import { useUrlState, useUrlNumber } from '../../hooks/useUrlState'
 import { Recherche, useRecherche } from '../voyages/VoyagesPage'
-import { pluriel } from '../voyages/voyageShared'
+import { ouvrirPdf, pluriel } from '../voyages/voyageShared'
 import { NouvelleVersion } from './NouvelleVersion'
 import { STATUT_LABELS, TONS_COTATION, type Cotation, type CotationStatut } from './types'
 import { toastErreur, type ToastErreur } from '../../lib/erreurs'
@@ -21,14 +21,8 @@ import { toastErreur, type ToastErreur } from '../../lib/erreurs'
 const PER_PAGE = 20
 
 export async function openCotationPdf(id: number, onError: (t: ToastErreur) => void) {
-  try {
-    const res = await api.get(`/cotations/${id}/pdf`, { responseType: 'blob' })
-    const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
-    window.open(url, '_blank', 'noopener,noreferrer')
-    setTimeout(() => window.URL.revokeObjectURL(url), 60_000)
-  } catch (err: any) {
-    onError(toastErreur("La proposition PDF n'a pas pu être ouverte", err))
-  }
+  try { await ouvrirPdf(`/cotations/${id}/pdf`, undefined, 'Proposition') }
+  catch (err: any) { onError(toastErreur("La proposition PDF n'a pas pu être ouverte", err)) }
 }
 
 const clientName = (c?: Cotation['client']) => [c?.prenom, c?.nom].filter(Boolean).join(' ') || 'Sans client'

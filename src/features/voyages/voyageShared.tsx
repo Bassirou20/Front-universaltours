@@ -8,6 +8,7 @@ import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import { Compass, Minus, Plus } from '../../ui/icons'
 import { api } from '../../lib/axios'
+import { afficherPdf, nomDuFichier } from '../../lib/pdfOnglet'
 import { cx, money } from '../../lib/helpers'
 import { EnteteListe, Etat, type TonEtat } from '../../ui/Liste'
 import type { DossierLien } from '../dossiers/dossierShared'
@@ -164,15 +165,13 @@ export function messageClient(i: Inscription) {
 }
 
 /** `avant` : ce qu'il faut enregistrer d'abord. L'onglet s'ouvre dès le clic, sinon le navigateur le bloque. */
-export async function ouvrirPdf(url: string, avant?: () => Promise<unknown>) {
+export async function ouvrirPdf(url: string, avant?: () => Promise<unknown>, secours = 'Document') {
   const onglet = window.open('', '_blank')
   try {
     await avant?.()
-    const { data } = await api.get(url, { responseType: 'blob' })
-    const lien = URL.createObjectURL(data)
-    if (onglet) onglet.location.href = lien
-    else window.location.href = lien
-    setTimeout(() => URL.revokeObjectURL(lien), 60_000)
+    const res = await api.get(url, { responseType: 'blob' })
+    // Le nom vient de l'API (« Facture FAC-… - client.pdf ») : il reste quand on enregistre le PDF
+    await afficherPdf(onglet, res.data, nomDuFichier(res.headers?.['content-disposition'], secours))
   } catch (e) {
     onglet?.close()
     throw e

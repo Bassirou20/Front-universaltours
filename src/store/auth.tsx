@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { api, setImpersonatedAgency } from '../lib/axios'
 import { causeErreur } from '../lib/erreurs'
+import { oublierDocuments } from '../lib/pdfOnglet'
 
 type Role = 'admin' | 'employee' | string
 export type Utilisateur = {
@@ -66,6 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const oublier = () => {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem('auth_token')
+    oublierDocuments()
     setImpersonatedAgency(null)
     setUser(null)
     setConnecte(false)
