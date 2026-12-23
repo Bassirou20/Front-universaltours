@@ -12,15 +12,11 @@ import { Champ, Pastilles, PiedFenetre, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
 import { useToast } from '../../ui/Toasts'
 import { toastErreur } from '../../lib/erreurs'
-import { dureeFr, momentFr, type AccesSupport } from '../agency/accesSupport'
+import { dureeFr, momentFr } from '../agency/accesSupport'
 import type { Agency } from './saShared'
+import { cleAcces, lireAcces } from './accesSupportApi'
 
-export const cleAcces = (id: number) => ['super-admin', 'acces', id] as const
-
-/** Accès en cours (demande en attente ou accès ouvert) du super-admin à une agence. */
-export async function lireAcces(id: number): Promise<AccesSupport | null> {
-  return (await api.get<{ acces: AccesSupport | null }>(`/super-admin/agencies/${id}/acces`)).data.acces
-}
+export { cleAcces, lireAcces }
 
 type Duree = '1' | '4' | '24'
 

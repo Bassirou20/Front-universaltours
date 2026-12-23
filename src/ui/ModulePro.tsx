@@ -6,7 +6,7 @@ import Button from '@mui/material/Button'
 import { Link } from 'react-router-dom'
 import { Crown, Loader2, type IconComponent } from './icons'
 import { SectionFiche } from './Fiche'
-import { VideListe } from './Liste'
+import { VideListe } from './VideListe'
 import { useAgency } from '../hooks/useAgency'
 import { useRole } from '../hooks/useRole'
 

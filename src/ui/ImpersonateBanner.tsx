@@ -8,7 +8,7 @@ import { getImpersonatedAgency, setImpersonatedAgency } from '../lib/axios'
 import { useAuth } from '../store/auth'
 import { useAgency } from '../hooks/useAgency'
 import { SX_BANDEAU } from './bandeau'
-import { lireAcces } from '../features/superadmin/AccesSupportModals'
+import { lireAcces } from '../features/superadmin/accesSupportApi'
 import { momentFr } from '../features/agency/accesSupport'
 
 /**

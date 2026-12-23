@@ -30,7 +30,7 @@ import type { CotationReglages } from '../cotations/types'
 import { TacheReglagesSection, type TacheReglages } from '../taches/TacheReglagesSection'
 import { VoyageReglagesSection, type VoyageReglages } from '../voyages/VoyageReglagesSection'
 import { CachetSection } from './CachetSection'
-import { AccesSupportSection } from './accesSupport'
+import { AccesSupportSection } from './AccesSupportSection'
 import { toastErreur, toastTropLourd } from '../../lib/erreurs'
 import { erreurEmail, erreurTelephone } from '../../lib/saisie'
 
