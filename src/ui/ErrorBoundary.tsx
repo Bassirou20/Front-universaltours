@@ -1,6 +1,7 @@
 import React from 'react'
 import Button from '@mui/material/Button'
 import { AlertTriangle, RefreshCw } from './icons'
+import { signalerErreur } from '../lib/sentry'
 
 type Props = { children: React.ReactNode }
 type State = { error: Error | null }
@@ -14,6 +15,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
     console.error('[ErrorBoundary]', error, info.componentStack)
+    signalerErreur(error, info.componentStack ?? undefined)
   }
 
   reset = () => this.setState({ error: null })

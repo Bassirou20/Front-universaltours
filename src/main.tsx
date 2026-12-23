@@ -13,9 +13,12 @@ import { ToastProvider } from './ui/Toasts'
 import { PlanErrorListener } from './ui/PlanErrorListener'
 import { ThemeMui } from './ui/mui/ThemeMui'
 import { demarrerInstallation } from './lib/installation'
+import { demarrerSentry } from './lib/sentry'
 
 // Appli installable : service worker et proposition d'installation (à capter tôt)
 demarrerInstallation()
+// Alertes d'erreur (Sentry), chargées après l'affichage ; rien sans VITE_SENTRY_DSN
+demarrerSentry()
 
 // NB : pas de réécriture d'URL avant le montage de React.
 // La protection des routes est gérée par <AuthGuard> (qui lit le token de

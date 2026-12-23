@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { api, setImpersonatedAgency } from '../lib/axios'
 import { causeErreur } from '../lib/erreurs'
 import { oublierDocuments } from '../lib/pdfOnglet'
+import { identifierPourSentry } from '../lib/sentry'
 
 type Role = 'admin' | 'employee' | string
 export type Utilisateur = {
@@ -63,6 +64,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [depart] = useState(lire)
   const [user, setUser] = useState<Utilisateur | null>(depart?.user ?? null)
   const [connecte, setConnecte] = useState(!!depart)
+  // Les alertes d'erreur disent quel compte (son numéro seulement) a eu le problème
+  useEffect(() => identifierPourSentry(user?.id), [user?.id])
 
   const oublier = () => {
     localStorage.removeItem(STORAGE_KEY)

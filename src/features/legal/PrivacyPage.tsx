@@ -80,8 +80,10 @@ export default function PrivacyPage() {
         <p>
           Nous ne vendons ni ne louons vos données. Elles peuvent être traitées par des
           prestataires techniques strictement nécessaires au fonctionnement du Service (hébergement,
-          envoi d'emails transactionnels), tenus à la confidentialité et agissant sur nos
-          instructions.
+          envoi d'emails transactionnels, détection des erreurs techniques), tenus à la
+          confidentialité et agissant sur nos instructions. Les rapports d'erreur n'incluent pas le
+          contenu des formulaires, et les adresses e-mail et numéros (téléphone, passeport) y sont
+          masqués.
         </p>
       </LegalSection>
 
