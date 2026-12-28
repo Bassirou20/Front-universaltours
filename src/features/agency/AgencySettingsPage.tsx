@@ -9,7 +9,7 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import TextField from '@mui/material/TextField'
 import {
-  Settings, Upload, Trash2, Save, Palette, Phone, FileText, Building2, Hotel, ArrowRight, Check, Info,
+  Settings, Upload, Trash2, Save, Palette, Phone, FileText, Building2, Hotel, Check, Info,
   Banknote, Hash, Landmark, Mail, MapPin, MessageCircle, Scale, Smartphone, type IconComponent,
 } from '../../ui/icons'
 import { CaseACocher, Champ, ChampListe, ChampMontant, GrilleChamps, GroupeChamps } from '../../ui/Champs'
@@ -280,7 +280,7 @@ export default function AgencySettingsPage() {
       {form.voyage_reglages && <VoyageReglagesSection value={form.voyage_reglages} onChange={(r) => maj('voyage_reglages', r)} />}
 
       <Bloc titre="Hôtels et véhicules" Icone={Hotel} aide="Les noms et prix proposés dans vos réservations. La liste se remplit toute seule."
-        droite={<Button size="small" component={Link} to="/hotels-vehicules" endIcon={<ArrowRight size={16} />}>Voir la liste</Button>} />
+        droite={<Button size="small" component={Link} to="/hotels-vehicules">Voir la liste</Button>} />
 
       {form.cotation_reglages && <CotationReglagesSection value={form.cotation_reglages} onChange={(r) => maj('cotation_reglages', r)} />}
 

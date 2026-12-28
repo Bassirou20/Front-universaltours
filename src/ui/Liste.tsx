@@ -75,7 +75,7 @@ export function EnteteListe({ Icone, titre, resume, actions, fil }: {
         </div>
       </div>
       {fil && (
-        <Breadcrumbs separator="•" aria-label="Fil d'Ariane" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 14 }}>
+        <Breadcrumbs separator="/" aria-label="Fil d'Ariane" sx={{ display: { xs: 'none', sm: 'block' }, fontSize: 14 }}>
           {fil.map((m, i) => (m.to && i < fil.length - 1
             ? <Link key={m.label} component={LienRouteur} to={m.to} underline="hover" color="text.secondary">{m.label}</Link>
             : <span key={m.label} className="font-semibold text-gray-900 dark:text-gray-100">{m.label}</span>))}

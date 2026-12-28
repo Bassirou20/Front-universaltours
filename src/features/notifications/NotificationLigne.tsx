@@ -20,10 +20,10 @@ export const NotificationLigne = React.memo(function NotificationLigne({ n, ouve
   const lu = !!n.read_at
   return (
     <li data-notif={n.id}
-      className={cx('group relative flex items-start gap-2.5 pl-3 pr-1.5 py-2.5 border-l-[3px] transition-colors',
-        ouverte ? 'border-l-[var(--ut-navy)] dark:border-l-[var(--ut-bleu)] bg-[#265EF2]/[0.10]'
-          : cochee ? 'border-l-transparent bg-[#265EF2]/[0.07]'
-            : cx('border-l-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04]', !lu && 'bg-[#F07A1C]/[0.05]'))}>
+      className={cx('group relative flex items-start gap-2.5 pl-[15px] pr-1.5 py-2.5 transition-colors',
+        ouverte ? 'bg-[#265EF2]/[0.14] dark:bg-[#265EF2]/[0.24]'
+          : cochee ? 'bg-[#265EF2]/[0.07]'
+            : cx('hover:bg-black/[0.03] dark:hover:bg-white/[0.04]', !lu && 'bg-[#F07A1C]/[0.05]'))}>
       <button type="button" role="checkbox" aria-checked={cochee} aria-label={`Sélectionner : ${n.title}`} title="Sélectionner" onClick={onCocher}
         className="relative shrink-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ut-bleu)]">
         <span className={cx('block', cochee ? 'invisible' : 'group-hover:opacity-40')}><NotifIcon type={n.type} /></span>

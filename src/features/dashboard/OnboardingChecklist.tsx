@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Rocket, Check, ChevronRight, X,
+  Rocket, Check, X,
   MailCheck, Palette, UserPlus, CalendarCheck,
 } from '../../ui/icons'
 import { useAuth } from '../../store/auth'
@@ -98,8 +98,6 @@ export function OnboardingChecklist({
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-black/5 dark:border-white/[0.08] bg-white dark:bg-[#151d2e] shadow-sm">
-      <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#265EF2] to-[#052468]" />
-
       <div className="p-5">
         {/* En-tête */}
         <div className="flex items-start justify-between gap-3">
@@ -128,7 +126,7 @@ export function OnboardingChecklist({
         <div className="mt-4 flex items-center gap-3">
           <div className="flex-1 h-2 rounded-full bg-gray-100 dark:bg-white/10 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#265EF2] to-[#052468] transition-all duration-500"
+              className="h-full rounded-full bg-[#265EF2] transition-all duration-500"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -172,7 +170,7 @@ export function OnboardingChecklist({
                   to={s.to}
                   className="shrink-0 inline-flex items-center gap-0.5 rounded-lg bg-[#265EF2] px-2.5 py-1 text-xs font-semibold text-white hover:brightness-95 transition"
                 >
-                  {s.cta} <ChevronRight size={12} />
+                  {s.cta}
                 </Link>
               )}
             </div>

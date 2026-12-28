@@ -1,18 +1,20 @@
 // src/features/taches/TacheForm.tsx
 // Écrire une tâche en une phrase ; la date se choisit d'un clic ou dans le calendrier, l'heure
-// si elle compte (un e-mail la rappelle 30 minutes avant). Le reste est facultatif.
+// si elle compte (un e-mail la rappelle 30 minutes avant). Le reste est facultatif, fichiers
+// joints compris : ils partent un par un une fois la tâche enregistrée.
 import React, { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '../../lib/axios'
 import { useAuth } from '../../store/auth'
-import { Champ, ChampListe, Pastilles, PiedFormulaire } from '../../ui/Champs'
+import { Champ, ChampPlusieurs, Pastilles, PiedFormulaire } from '../../ui/Champs'
 import { nomMembre, useEquipe } from '../../ui/Createur'
 import { CalendarDays, Check, Clock, StickyNote, Users } from '../../ui/icons'
 import { Modal } from '../../ui/Modal'
 import { useToast } from '../../ui/Toasts'
 import { ClientPicker } from '../visas/ClientPicker'
 import { errorMessage } from '../visas/visaShared'
-import { dansJours, useActionsTache, type SujetType, type Tache } from './tacheShared'
+import { ChoixFichiers } from './FichiersTache'
+import { aidePersonnes, dansJours, useActionsTache, type FichierTache, type SujetType, type Tache } from './tacheShared'
 
 /** La fiche depuis laquelle on ajoute la tâche : elle et son client sont repris. */
 export type SujetTache = { type: SujetType; id: number; client?: { id: number; label: string } | null }
@@ -25,26 +27,47 @@ export function TacheForm({ tache, sujet, onClose }: { tache?: Tache; sujet?: Su
   const toast = useToast()
   const { user } = useAuth()
   const { relire } = useActionsTache()
-  const membres = (useEquipe().data ?? []).filter((m) => m.actif || m.id === tache?.assigne?.id)
+  const membres = (useEquipe().data ?? []).filter((m) => m.actif || tache?.assignes.some((a) => a.id === m.id))
   const [titre, setTitre] = useState(tache?.titre ?? '')
   const [echeance, setEcheance] = useState(tache ? tache.echeance ?? '' : dansJours(0))
   const [quand, setQuand] = useState<Quand>(quandDe(echeance))
   const [heure, setHeure] = useState(tache?.heure ?? '')
-  const [assigne, setAssigne] = useState(tache ? String(tache.assigne?.id ?? '') : String(user?.id ?? ''))
+  const [assignes, setAssignes] = useState<string[]>(tache ? tache.assignes.map((a) => String(a.id)) : user ? [String(user.id)] : [])
+  const jeLaConfie = !tache || tache.createur?.id === user?.id
   const [note, setNote] = useState(tache?.note ?? '')
   const clientDe = tache?.client ? { id: tache.client.id, label: nomMembre(tache.client) } : null
   const [client, setClient] = useState<{ id: number; label: string; telephone?: string | null } | null>(clientDe)
   const [erreur, setErreur] = useState('')
+  const [existants, setExistants] = useState<FichierTache[]>(tache?.fichiers ?? [])
+  const [nouveaux, setNouveaux] = useState<File[]>([])
 
   const m = useMutation({
     mutationFn: async () => {
       const corps = {
-        titre: titre.trim(), echeance: echeance || null, heure: echeance && heure ? heure : null, assigne_a: assigne ? Number(assigne) : null, note: note.trim() || null,
+        titre: titre.trim(), echeance: echeance || null, heure: echeance && heure ? heure : null, assignes: assignes.map(Number), note: note.trim() || null,
         ...(sujet ? { sujet_type: sujet.type, sujet_id: sujet.id } : { client_id: client?.id ?? null }),
       }
-      return tache ? api.put(`/taches/${tache.id}`, corps) : api.post('/taches', corps)
+      const { data } = tache ? await api.put(`/taches/${tache.id}`, corps) : await api.post('/taches', corps)
+      const id = (data as Tache).id ?? tache?.id
+      // La tâche est enregistrée : un fichier refusé ne la fait pas perdre, il est signalé
+      const rates: string[] = []
+      for (const f of (tache?.fichiers ?? []).filter((x) => !existants.some((e) => e.id === x.id))) {
+        try { await api.delete(`/taches/${id}/fichiers/${f.id}`) } catch (e) { rates.push(`« ${f.nom} » n'a pas pu être retiré : ${errorMessage(e, 'réessayez')}`) }
+      }
+      for (const f of nouveaux) {
+        const fd = new FormData()
+        fd.append('fichier', f)
+        try { await api.post(`/taches/${id}/fichiers`, fd) } catch (e) { rates.push(`« ${f.name} » : ${errorMessage(e, "l'envoi n'a pas abouti")}`) }
+      }
+      return rates
     },
-    onSuccess: () => { relire(); toast.push({ tone: 'success', title: tache ? 'Tâche modifiée' : 'Tâche ajoutée' }); onClose() },
+    onSuccess: (rates) => {
+      relire()
+      toast.push(rates.length
+        ? { tone: 'error', title: `${tache ? 'Tâche modifiée' : 'Tâche ajoutée'}, mais ${rates.length > 1 ? 'des fichiers posent' : 'un fichier pose'} problème`, description: rates.join(' ') }
+        : { tone: 'success', title: tache ? 'Tâche modifiée' : 'Tâche ajoutée' })
+      onClose()
+    },
     onError: (e) => setErreur(errorMessage(e, "La tâche n'a pas pu être enregistrée.")),
   })
   const choisirQuand = (q: Quand) => {
@@ -71,18 +94,23 @@ export function TacheForm({ tache, sujet, onClose }: { tache?: Tache; sujet?: Su
               <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Champ label="Date" Icone={CalendarDays} type="date" value={echeance} onChange={choisirDate} />
                 <Champ label="Heure (facultatif)" Icone={Clock} type="time" value={heure} onChange={setHeure}
-                  aide={heurePassee ? 'Cette heure est déjà passée aujourd’hui.' : heure ? 'Un e-mail vous la rappelle 30 minutes avant.' : 'Si elle compte : un rendez-vous, un appel.'} />
+                  aide={heurePassee ? 'Cette heure est déjà passée aujourd’hui.' : heure ? 'Un e-mail la rappelle 30 minutes avant.' : 'Si elle compte : un rendez-vous, un appel.'} />
               </div>
             )}
           </div>
           {membres.length > 1 && (
-            <ChampListe label="Pour qui" Icone={Users} value={assigne} onChange={setAssigne} vide="Toute l'équipe"
+            <ChampPlusieurs label="Pour qui" Icone={Users} values={assignes} onChange={setAssignes} vide="Toute l'équipe"
+              aide={aidePersonnes(assignes.map(Number), user?.id, jeLaConfie)}
               options={membres.map((x) => ({ value: String(x.id), label: x.id === user?.id ? `Moi (${nomMembre(x)})` : nomMembre(x) || 'Sans nom' }))} />
           )}
           {sujet ? sujet.client && <p className="text-sm text-gray-600 dark:text-gray-400">Client : <span className="font-medium text-gray-900 dark:text-gray-100">{sujet.client.label}</span></p>
             : !tache?.sujet && <ClientPicker label="Client (facultatif)" sansCreation value={client} newClient={null} onNewClient={() => {}}
               onSelect={(c) => setClient(c ? { id: c.id, label: c.label, telephone: c.telephone } : null)} />}
           <Champ label="Note" Icone={StickyNote} lignes={2} maxLength={2000} placeholder="Numéro, détails, ce qui a été dit…" value={note} onChange={setNote} />
+          <ChoixFichiers existants={existants} nouveaux={nouveaux}
+            onRetirerExistant={(id) => setExistants((l) => l.filter((f) => f.id !== id))}
+            onNouveaux={(files) => setNouveaux((l) => [...l, ...files])}
+            onRetirerNouveau={(i) => setNouveaux((l) => l.filter((_, k) => k !== i))} />
         </div>
         <PiedFormulaire onAnnuler={onClose} enCours={m.isPending} libelle={tache ? 'Enregistrer' : 'Ajouter'} IconeAction={Check} />
       </form>

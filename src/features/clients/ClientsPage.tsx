@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowDownUp, ArrowRight, Copy, Eye, Loader2, MessageCircle, Pencil, Phone, Plus, Trash2, Users } from '../../ui/icons'
+import { ArrowDownUp, Copy, Eye, Loader2, MessageCircle, Pencil, Phone, Plus, Trash2, Users } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { money, normalizePaged } from '../../lib/helpers'
 import { openWhatsApp } from '../../lib/whatsapp'
@@ -200,7 +200,7 @@ export default function ClientsPage() {
         <button type="button" onClick={() => setModale('doublons')} className="w-full flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-left text-sm text-amber-900 dark:text-amber-100 hover:brightness-[0.98]">
           <Copy size={16} className="shrink-0" />
           <span className="flex-1">{nbDoublons > 1 ? `${nbDoublons} groupes de fiches se ressemblent.` : 'Deux fiches ou plus se ressemblent.'}</span>
-          <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap">Vérifier <ArrowRight size={14} /></span>
+          <span className="font-semibold whitespace-nowrap underline underline-offset-2">Vérifier</span>
         </button>
       )}
 

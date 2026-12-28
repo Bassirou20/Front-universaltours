@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sujets, templates } from './whatsapp'
+import { signature, sujets, templates } from './whatsapp'
 
 const ctx = { client: { prenom: 'Moussa' }, agencyName: 'Teranga Voyages', agencyPhone: '33 111 22 33' }
 
@@ -23,5 +23,13 @@ describe('modèles de message', () => {
   it('propose un objet pour chaque modèle envoyé par e-mail', () => {
     for (const cle of Object.keys(templates)) expect(sujets[cle], cle).toBeTypeOf('function')
     expect(sujets.factureEnvoi({ facture: { numero: 'F-12' } })).toBe('Votre facture F-12')
+  })
+
+  it("est signé par l'agent, ou par l'équipe quand on ne sait pas qui", () => {
+    for (const [cle, modele] of Object.entries(templates)) {
+      expect(modele({ ...ctx, agent: 'Awa Diop' } as any), cle).toMatch(/\nAwa Diop\nTeranga Voyages$/)
+      expect(modele({ ...ctx, agent: null } as any), cle).toMatch(/\nL'équipe Teranga Voyages$/)
+    }
+    expect(signature({ agencyName: 'Teranga Voyages', agent: '  ' })).toBe("L'équipe Teranga Voyages")
   })
 })

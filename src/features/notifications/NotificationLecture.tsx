@@ -238,7 +238,7 @@ export function NotificationLecture({ id, onRetour, onPrecedente, onSuivante, on
             {c.liens.length > 0 && (
               <div className="flex flex-wrap gap-2 pt-1">
                 {c.liens.map((l, i) => (
-                  <Button key={l.url} variant={i === 0 ? 'contained' : 'outlined'} onClick={() => go(l.url)} endIcon={<ArrowRight size={18} />}
+                  <Button key={l.url} variant={i === 0 ? 'contained' : 'outlined'} onClick={() => go(l.url)}
                     className="w-full sm:w-auto" sx={{ minHeight: 42, px: 2.5 }}>
                     {l.label}
                   </Button>

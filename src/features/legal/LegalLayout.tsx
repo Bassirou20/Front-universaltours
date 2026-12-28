@@ -1,7 +1,7 @@
 // src/features/legal/LegalLayout.tsx
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, ShieldCheck } from '../../ui/icons'
+import { ArrowLeft } from '../../ui/icons'
 import logo from '../../assets/brand/hironda-mark.png'
 
 /**
@@ -18,16 +18,16 @@ export function LegalLayout({
   children: ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-[#1a1916] flex flex-col">
+    <div className="min-h-screen bg-white text-[#052468] flex flex-col">
       {/* ── Header ── */}
-      <header className="px-5 sm:px-10 py-4 bg-white border-b border-black/[0.08] flex items-center justify-between">
+      <header className="px-5 sm:px-10 py-4 bg-white border-b border-[#052468]/15 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
           <img src={logo} alt="Hironda" className="h-8 w-auto" />
           <span className="font-semibold text-sm hidden sm:inline">Hironda</span>
         </Link>
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm text-[#555450] hover:text-[#1a1916] font-medium"
+          className="inline-flex items-center gap-1.5 text-sm text-[#3B4658] hover:text-[#052468] font-medium"
         >
           <ArrowLeft size={15} /> Retour à l'accueil
         </Link>
@@ -37,25 +37,22 @@ export function LegalLayout({
       <main className="flex-1 px-5 sm:px-6 py-10">
         <article className="max-w-3xl mx-auto">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{title}</h1>
-          <p className="text-xs text-[#9e9d99] mt-2">Dernière mise à jour : {updatedAt}</p>
+          <p className="text-xs text-[#55617A] mt-2">Dernière mise à jour : {updatedAt}</p>
 
-          <div className="legal-content mt-8 space-y-6 text-[15px] leading-relaxed text-[#3a3935]">
+          <div className="legal-content mt-8 space-y-6 text-[15px] leading-relaxed text-[#3B4658]">
             {children}
           </div>
         </article>
       </main>
 
       {/* ── Footer ── */}
-      <footer className="px-6 py-8 bg-white border-t border-black/[0.08] text-center text-[12px] text-[#9e9d99]">
+      <footer className="px-6 py-8 bg-white border-t border-[#052468]/15 text-center text-[12px] text-[#55617A]">
         <div className="mb-3 flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <Link to="/cgu" className="text-[#555450] hover:text-[#1a1916] font-medium">Conditions d'utilisation</Link>
-          <Link to="/confidentialite" className="text-[#555450] hover:text-[#1a1916] font-medium">Confidentialité</Link>
-          <Link to="/" className="text-[#555450] hover:text-[#1a1916] font-medium">Accueil</Link>
+          <Link to="/cgu" className="text-[#3B4658] hover:text-[#052468] font-medium">Conditions d'utilisation</Link>
+          <Link to="/confidentialite" className="text-[#3B4658] hover:text-[#052468] font-medium">Confidentialité</Link>
+          <Link to="/" className="text-[#3B4658] hover:text-[#052468] font-medium">Accueil</Link>
         </div>
-        <div className="inline-flex items-center gap-1.5">
-          <ShieldCheck size={12} />
-          © {new Date().getFullYear()} Hironda. Tous droits réservés
-        </div>
+        <p>© {new Date().getFullYear()} Hironda. Tous droits réservés</p>
       </footer>
     </div>
   )
@@ -65,7 +62,7 @@ export function LegalLayout({
 export function LegalSection({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="text-lg font-semibold text-[#1a1916] mb-2">
+      <h2 className="text-lg font-semibold text-[#052468] mb-2">
         {n}. {title}
       </h2>
       <div className="space-y-3">{children}</div>

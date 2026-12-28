@@ -236,7 +236,7 @@ export default function NotificationsPage() {
               </li>
             ))}
           </ul>
-          <h2 className="mt-5 mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Familles</h2>
+          <h2 className="mt-5 mb-1 px-3 text-sm font-semibold text-gray-500 dark:text-gray-400">Familles</h2>
           <ul className="space-y-0.5">
             {familles.map((g) => {
               const n = compteurs?.groupes?.[g.value] ?? 0

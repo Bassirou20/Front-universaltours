@@ -108,6 +108,7 @@ export function MessageFacture({ facture, modele, paiement, onClose }: {
         montantRecu: paiement?.montant ?? facture.paye ?? 0,
         agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
       }}
+      dossier={{ type: 'facture', id: facture.id }}
       pieces={[
         ...(paiement ? [{ type: 'recu' as const, id: paiement.id, label: 'Reçu du paiement' }] : []),
         { type: 'facture' as const, id: facture.id, label: `Facture ${facture.numero}` },

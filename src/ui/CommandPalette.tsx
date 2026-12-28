@@ -212,7 +212,7 @@ export function CommandPalette() {
             lastGroup = it.group
             return (
               <React.Fragment key={it.key}>
-                {header && <div className="px-3 pb-1 pt-2.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400" aria-hidden="true">{header}</div>}
+                {header && <div className="px-3 pb-1 pt-2.5 text-[13px] font-semibold text-gray-500 dark:text-gray-400" aria-hidden="true">{header}</div>}
                 <div
                   id={`${uid}-opt-${i}`}
                   role="option"

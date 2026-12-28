@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import LinearProgress from '@mui/material/LinearProgress'
-import { ArrowRight, Ban, CalendarDays, CheckCircle2, Clock, CreditCard, FileDown, FolderOpen, Layers, MessageCircle, Pencil, ReceiptText, Send, StickyNote, Wallet } from '../../ui/icons'
+import { Ban, CalendarDays, CheckCircle2, Clock, CreditCard, FileDown, FolderOpen, Layers, MessageCircle, Pencil, ReceiptText, Send, StickyNote, Wallet } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
 import { tauxTexte } from '../../lib/tva'
@@ -74,7 +74,7 @@ export function FactureDetails({ id: idInitial, encaisser, onClose, onRelancer }
           {groupe && <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Facture du dossier</span>}
         </div>
         <p className="mt-0.5 text-sm text-gray-600 dark:text-gray-300">{f.client ? <Link to={`/clients?voir=${f.client.id}`} onClick={onClose} className="font-semibold text-gray-900 hover:underline dark:text-gray-100">{f.client.nom}</Link> : 'Sans client'}{f.client?.telephone && <>, <span className="tabular-nums">{f.client.telephone}</span></>}</p>
-        {f.dossier.kind && <Link to={f.dossier.url} onClick={onClose} className="mt-0.5 inline-flex items-center gap-1 text-sm font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">{[f.dossier.type, f.dossier.libelle].filter(Boolean).join(', ')} <ArrowRight size={14} /></Link>}
+        {f.dossier.kind && <Link to={f.dossier.url} onClick={onClose} className="mt-0.5 inline-flex items-center gap-1 text-sm font-medium text-[var(--ut-navy)] hover:underline dark:text-[var(--ut-bleu)]">{[f.dossier.type, f.dossier.libelle].filter(Boolean).join(', ')}</Link>}
         <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-2 text-xs text-gray-500 dark:text-gray-400">
           <span>Émise le {jour(f.date_facture)}{f.createur ? `, créée par ${nomMembre(f.createur)}` : ''}</span>
           {active && f.reste > 0.5 && echeances.length === 0 && !regroupee && (echeance === null

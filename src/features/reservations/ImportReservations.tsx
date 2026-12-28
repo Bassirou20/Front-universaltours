@@ -7,7 +7,7 @@ import { useMutation } from '@tanstack/react-query'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import { AlertTriangle, ArrowRight, CalendarDays, Check, CheckCircle2, Inbox } from '../../ui/icons'
+import { AlertTriangle, CalendarDays, Check, CheckCircle2, Inbox } from '../../ui/icons'
 import { Champ, ChampListe, ErreurFormulaire, PiedFenetre, ZoneFichier } from '../../ui/Champs'
 import { SectionFiche, TuileFiche } from '../../ui/Fiche'
 import { Etat, type TonEtat } from '../../ui/Liste'
@@ -90,7 +90,7 @@ export function ImportReservations({ onClose }: { onClose: () => void }) {
         <PiedFenetre>
           <Button variant="outlined" startIcon={<LogoExcel size={18} />} sx={{ minHeight: 40 }} onClick={recommencer}>Autre fichier</Button>
           {res.nouvelles > 0
-            ? <Button variant="contained" component={Link} to="/factures/tri" onClick={onClose} endIcon={<ArrowRight size={18} />} sx={{ minHeight: 40, px: 2.5 }}>Dire ce qui est payé</Button>
+            ? <Button variant="contained" component={Link} to="/factures/tri" onClick={onClose} sx={{ minHeight: 40, px: 2.5 }}>Dire ce qui est payé</Button>
             : <Button variant="contained" onClick={onClose} sx={{ minHeight: 40, px: 2.5 }}>Fermer</Button>}
         </PiedFenetre>
       </div>
@@ -167,7 +167,7 @@ export function ImportReservations({ onClose }: { onClose: () => void }) {
                 ))}
               </ul>
             </SectionFiche>
-            <p className="text-xs text-gray-500 dark:text-gray-400">Les ventes importées seront confirmées sans facture ; vous direz ensuite ce qui est payé. Les colonnes de paiement du fichier restent de simples indications.</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Les ventes importées seront confirmées sans facture ; vous direz ensuite ce qui est payé. Les colonnes de paiement du fichier restent des indications, rien de plus.</p>
           </>
         )}
         <ErreurFormulaire>{erreur}</ErreurFormulaire>

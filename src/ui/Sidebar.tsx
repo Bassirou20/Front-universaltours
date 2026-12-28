@@ -197,13 +197,13 @@ export const Sidebar: React.FC<{
           /* Mode plateforme : badge dédié super-admin */
           collapsed ? (
             <div className="flex w-full justify-center">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-red-600 to-rose-600 text-white flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-red-600 text-white flex items-center justify-center">
                 <ShieldAlert size={18} />
               </div>
             </div>
           ) : (
             <div className="flex items-center gap-2 min-w-0 flex-1">
-              <div className="w-8 h-8 shrink-0 rounded-lg bg-gradient-to-br from-red-600 to-rose-600 text-white flex items-center justify-center shadow-sm">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-red-600 text-white flex items-center justify-center shadow-sm">
                 <ShieldAlert size={16} />
               </div>
               <div className="min-w-0 leading-tight">

@@ -69,6 +69,8 @@ export type WhatsAppContext = {
     date_echeance?: string | null
   }
   agencyName?: string
+  /** Le membre qui signe le message ; sans lui, c'est l'équipe de l'agence. */
+  agent?: string | null
   /** Téléphone de l'agence (jamais celui de la plateforme). */
   agencyPhone?: string
   /** Rappels avant un départ (page Rappels). */
@@ -103,6 +105,13 @@ const assembler = (lignes: Array<string | null | undefined | false>): string =>
     .join('\n')
     .trim()
 
+/** Dernières lignes d'un message : le nom de l'agent, puis celui de l'agence. */
+export const signature = (ctx: Pick<WhatsAppContext, 'agent' | 'agencyName'>): string => {
+  const ag = ctx.agencyName || 'votre agence'
+  const agent = ctx.agent?.trim()
+  return agent ? `${agent}\n${ag}` : `L'équipe ${ag}`
+}
+
 const dateLongue = (iso?: string | null) =>
   iso ? new Date(iso.slice(0, 10) + 'T00:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : null
 
@@ -124,13 +133,12 @@ export const templates = {
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       ``,
       `Merci de votre confiance,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Rappel facture impayée */
   invoiceReminder: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const num = ctx.facture?.numero || ctx.facture?.reference || '—'
     const total = Number(ctx.facture?.montant_total || 0)
     const remaining = Number(ctx.facture?.remaining ?? total)
@@ -150,13 +158,12 @@ export const templates = {
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       ``,
       `Cordialement,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Confirmation de paiement reçu */
   paymentReceived: (ctx: WhatsAppContext & { montantRecu?: number }): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const ref = ctx.reservation?.reference || ctx.facture?.numero || '—'
     const recu = Number((ctx as any).montantRecu || 0)
     const cur = ctx.reservation?.devise || ctx.facture?.devise || 'XOF'
@@ -173,13 +180,12 @@ export const templates = {
           : `*Solde* : entièrement réglé.`,
       ``,
       `Cordialement,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Reste à payer avant un départ proche */
   departProche: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const r = ctx.rappel ?? {}
     const quand = dateLongue(r.date)
     return assembler([
@@ -192,13 +198,12 @@ export const templates = {
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       ``,
       `Cordialement,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Échéance d'un paiement en plusieurs fois, à venir ou passée */
   echeance: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const r = ctx.rappel ?? {}
     const quand = dateLongue(r.date)
     const quoi = `le versement${r.libelle ? ` « ${r.libelle} »` : ''}${r.detail ? ` pour ${r.detail}` : ''}`
@@ -215,13 +220,12 @@ export const templates = {
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       ``,
       `Cordialement,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Passeport à renouveler avant un voyage */
   passeport: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const r = ctx.rappel ?? {}
     const quand = dateLongue(r.date)
     const fin = dateLongue(r.expiration)
@@ -236,13 +240,12 @@ export const templates = {
       ``,
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       `Cordialement,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Proposition (cotation) : l'essentiel, le lien mène au programme et à la réponse */
   proposition: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const p = ctx.proposition ?? {}
     const prix = p.prix ?? []
     return assembler([
@@ -260,13 +263,12 @@ export const templates = {
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       ``,
       `Cordialement,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Proposition (cotation) envoyée, restée sans réponse */
   relanceCotation: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const r = ctx.rappel ?? {}
     const envoi = dateLongue(r.date)
     const fin = dateLongue(r.expiration)
@@ -278,16 +280,15 @@ export const templates = {
       fin ? `Le prix est garanti jusqu'au ${fin}.` : null,
       ctx.proposition?.lien ? `\nVous pouvez la relire et y répondre ici :\n${ctx.proposition.lien}` : null,
       ``,
-      `Répondez simplement à ce message.`,
+      `Répondez à ce message.`,
       ctx.agencyPhone ? `Vous pouvez aussi nous appeler au ${ctx.agencyPhone}.` : null,
       ``,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Client parti l'an dernier à la même période */
   relanceAnnee: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const r = ctx.rappel ?? {}
     return assembler([
       `${greet(ctx.client?.prenom)},`,
@@ -295,16 +296,15 @@ export const templates = {
       `L'an dernier à cette période, vous aviez voyagé avec nous${r.detail ? ` (${r.detail})` : ''}.`,
       `Vous préparez un voyage cette année ? Nous pouvons vous faire une proposition dès maintenant.`,
       ``,
-      `Répondez simplement à ce message.`,
+      `Répondez à ce message.`,
       ctx.agencyPhone ? `Vous pouvez aussi nous appeler au ${ctx.agencyPhone}.` : null,
       ``,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Carnet de voyage (joint en PDF par e-mail, à joindre soi-même sur WhatsApp) */
   carnet: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const r = ctx.rappel ?? {}
     const quand = dateLongue(r.date)
     return assembler([
@@ -317,13 +317,12 @@ export const templates = {
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       ``,
       `Bon voyage,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Envoi d'une facture (jointe en PDF quand le message part par e-mail) */
   factureEnvoi: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const num = ctx.facture?.numero || ctx.facture?.reference || ''
     const total = Number(ctx.facture?.montant_total || 0)
     const reste = ctx.facture?.remaining
@@ -343,13 +342,12 @@ export const templates = {
       ctx.agencyPhone ? `Pour toute question, contactez-nous au ${ctx.agencyPhone}.` : null,
       ``,
       `Cordialement,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 
   /** Envoi de devis (réservation en brouillon/en_attente) */
   devis: (ctx: WhatsAppContext): string => {
-    const ag = ctx.agencyName || 'votre agence'
     const ref = ctx.reservation?.reference || '—'
     const total = Number(ctx.reservation?.montant_total || 0)
     const cur = ctx.reservation?.devise || 'XOF'
@@ -361,12 +359,12 @@ export const templates = {
       `*Référence devis* : ${ref}`,
       total > 0 ? `*Montant total* : ${money(total, cur)}` : null,
       ``,
-      `Si cette offre vous convient, répondez simplement "OK" à ce message et nous lancerons la confirmation et le paiement.`,
+      `Si cette offre vous convient, répondez "OK" à ce message et nous lancerons la confirmation et le paiement.`,
       ``,
       ctx.agencyPhone ? `Contactez-nous au ${ctx.agencyPhone} pour toute question.` : null,
       ``,
       `Restant à votre disposition,`,
-      `L'équipe ${ag}`,
+      signature(ctx),
     ])
   },
 }

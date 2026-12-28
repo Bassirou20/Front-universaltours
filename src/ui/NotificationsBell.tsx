@@ -12,7 +12,7 @@ import Tabs from '@mui/material/Tabs'
 import Tooltip from '@mui/material/Tooltip'
 import { useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, Trash2, ArrowRight, Check, Circle } from './icons'
+import { Bell, CheckCheck, Trash2, Check, Circle } from './icons'
 import { api } from '../lib/axios'
 import { cx } from '../lib/helpers'
 import { useToast } from './Toasts'
@@ -154,7 +154,7 @@ export const NotificationsBell: React.FC = () => {
           )}
         </div>
 
-        <Button fullWidth onClick={() => { setOpen(false); navigate('/notifications') }} endIcon={<ArrowRight size={16} />}
+        <Button fullWidth onClick={() => { setOpen(false); navigate('/notifications') }}
           sx={{ borderRadius: 0, borderTop: 1, borderColor: 'divider', minHeight: 44 }}>
           Ouvrir la boîte de réception
         </Button>

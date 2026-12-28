@@ -1,5 +1,5 @@
 // src/ui/WhatsAppSendModal.tsx — fenêtre « Envoyer un message » : WhatsApp ou e-mail
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { LucideIcon } from './icons'
 import Alert from '@mui/material/Alert'
@@ -9,10 +9,12 @@ import { CaseACocher, CartesChoix, Champ, PiedFenetre } from './Champs'
 import { Modal } from './Modal'
 import { useToast } from './Toasts'
 import { api } from '../lib/axios'
-import { openWhatsApp, normalizePhone, sujets, templates, type WhatsAppContext } from '../lib/whatsapp'
+import { openWhatsApp, normalizePhone, signature, sujets, templates, type WhatsAppContext } from '../lib/whatsapp'
 import { messageAvecLiens, partageFichiersPossible, partagerFichiers, preparerDocuments, surTelephone, type DocumentClient } from '../lib/partageDocuments'
 import { phraseErreur } from '../lib/erreurs'
 import { ERREUR_EMAIL, emailValide } from '../lib/saisie'
+import { useAuth } from '../store/auth'
+import { nomMembre } from './Createur'
 
 export type Template = 'reservationConfirmed' | 'invoiceReminder' | 'factureEnvoi' | 'paymentReceived' | 'devis' | 'departProche' | 'echeance' | 'passeport' | 'relanceAnnee' | 'relanceCotation' | 'proposition' | 'carnet' | 'custom'
 
@@ -20,6 +22,10 @@ export type Canal = 'whatsapp' | 'email'
 
 /** Document envoyé avec le message : PDF joint à l'e-mail, ou joint / mis en lien sur WhatsApp. */
 export type PieceJointe = DocumentClient
+
+/** Le dossier dont parle le message : l'e-mail part au nom du membre qui le suit. */
+export type DossierMessage = { type: 'reservation' | 'visa' | 'inscription' | 'dossier' | 'facture' | 'cotation'; id: number }
+type Signataire = { id: number; prenom: string | null; nom: string | null; recoit: boolean } | null
 
 const TEMPLATE_OPTIONS: Array<{ key: Template; label: string; hint: string; Icon: LucideIcon }> = [
   { key: 'reservationConfirmed', label: 'Confirmation de réservation', hint: 'Confirme une nouvelle résa au client', Icon: CheckCircle2 },
@@ -47,6 +53,7 @@ export default function WhatsAppSendModal({
   context,
   allowedTemplates,
   pieces = [],
+  dossier,
   onEnvoye,
 }: {
   open: boolean
@@ -61,6 +68,7 @@ export default function WhatsAppSendModal({
   allowedTemplates?: Template[]
   /** Documents que l'e-mail peut joindre en PDF (facture, reçu, devis, proposition) */
   pieces?: PieceJointe[]
+  dossier?: DossierMessage | null
 }) {
   const toast = useToast()
   const qc = useQueryClient()
@@ -86,6 +94,20 @@ export default function WhatsAppSendModal({
   const [joints, setJoints] = useState<string[]>(pieces.map(cle))
   const [erreur, setErreur] = useState('')
 
+  // Qui signe : sur WhatsApp, celui qui écrit (le message part de son téléphone) ; par e-mail,
+  // celui qui suit le dossier. Le support Hironda ne signe jamais à la place de l'agence.
+  const { user } = useAuth()
+  const moi = user && user.role !== 'super_admin' ? nomMembre(user) || null : null
+  const qui = useQuery({
+    queryKey: ['signataire', clientId, dossier?.type ?? null, dossier?.id ?? null],
+    queryFn: async () => (await api.get(`/clients/${clientId}/signataire`, { params: dossier ? { type: dossier.type, id: dossier.id } : {} })).data as { membre: Signataire },
+    enabled: open && canal === 'email' && !!clientId,
+    staleTime: 60_000,
+  })
+  const membre = qui.data?.membre
+  const agent = canal === 'email' && qui.data ? (membre ? nomMembre(membre) || null : null) : moi
+  const signe = useRef(agent)
+
   // Les modèles des rappels ont besoin de leur contexte (date, montant, passeport) :
   // seulement quand la page les demande.
   const visibleOptions = useMemo(
@@ -102,8 +124,16 @@ export default function WhatsAppSendModal({
     setSujet(s ? s(context) : '')
     if (template === 'custom') return // ne touche pas au message libre
     const fn = (templates as any)[template]
-    setMessage(fn ? fn(context) : '')
+    setMessage(fn ? fn({ ...context, agent }) : '')
   }, [template, open, JSON.stringify(context)])
+
+  // Le signataire change avec le canal : seules les dernières lignes changent, le texte corrigé reste
+  useEffect(() => {
+    const avant = signature({ ...context, agent: signe.current })
+    const apres = signature({ ...context, agent })
+    signe.current = agent
+    if (avant !== apres) setMessage((m) => m.endsWith(avant) ? m.slice(0, m.length - avant.length) + apres : m)
+  }, [agent])
 
   // Reset à l'ouverture
   useEffect(() => {
@@ -129,6 +159,7 @@ export default function WhatsAppSendModal({
       enregistrer: nouvelleAdresse && enregistrer,
       sujet: sujet.trim(),
       message,
+      dossier: dossier ? { type: dossier.type, id: dossier.id } : null,
       pieces: pieces.filter((p) => joints.includes(cle(p))).map(({ type, id }) => ({ type, id })),
     })).data as { message: string },
     onSuccess: (d) => {
@@ -158,7 +189,7 @@ export default function WhatsAppSendModal({
   const jours = docs.data?.[0]?.jours ?? 30
 
   const emailOK = emailValide(email)
-  const pret = canal === 'whatsapp' ? phoneOK && !!message.trim() && docsPrets : !!clientId && emailOK && !!sujet.trim() && !!message.trim()
+  const pret = canal === 'whatsapp' ? phoneOK && !!message.trim() && docsPrets : !!clientId && !qui.isLoading && emailOK && !!sujet.trim() && !!message.trim()
 
   const parti = () => { onEnvoye?.('whatsapp', template); onClose() }
   const avecLien = () => { openWhatsApp(phone, messageAvecLiens(message, docs.data ?? [])); parti() }
@@ -188,9 +219,17 @@ export default function WhatsAppSendModal({
     <Modal open={open} onClose={onClose} title="Envoyer un message" widthClass="max-w-[600px]" guardUnsaved={false}>
       <div>
         <div className="space-y-4">
-          <p className="text-sm text-gray-600 dark:text-gray-300">
-            À : <strong className="text-gray-900 dark:text-gray-100">{clientName}</strong>
-          </p>
+          <div className="space-y-1 text-sm text-gray-600 dark:text-gray-300">
+            <p>À : <strong className="text-gray-900 dark:text-gray-100">{clientName}</strong></p>
+            {canal === 'email' && qui.data && (
+              <p>
+                De : <strong className="text-gray-900 dark:text-gray-100">{[agent, context.agencyName].filter(Boolean).join(', ')}</strong>.{' '}
+                {!membre || membre.id === user?.id
+                  ? membre?.recoit ? "Les réponses vous arrivent, ainsi qu'à l'agence." : "Les réponses arrivent à l'agence."
+                  : `${agent} suit ce dossier : les réponses ${membre.recoit ? "lui arrivent, ainsi qu'à l'agence" : "arrivent à l'agence"}.`}
+              </p>
+            )}
+          </div>
 
           <CartesChoix label="Envoyer par" value={canal} onChange={(c) => { setCanal(c); setErreur('') }} options={[
             { value: 'whatsapp', label: 'WhatsApp', aide: phoneOK ? phone : 'Pas de numéro sur la fiche', Icone: MessageCircle },
@@ -222,7 +261,7 @@ export default function WhatsAppSendModal({
 
           <Champ label="Message" Icone={Edit3} lignes={10} value={message} onChange={setMessage} placeholder="Écrivez votre message ici…"
             aide={canal === 'email'
-              ? 'Astuce : *texte* pour mettre en gras. Les coordonnées de l’agence sont ajoutées en bas de l’e-mail, et les réponses arrivent chez vous.'
+              ? 'Astuce : *texte* pour mettre en gras. Les coordonnées de l’agence sont ajoutées en bas de l’e-mail.'
               : `Astuce : *texte* pour mettre en gras, _texte_ pour l'italique. ${message.length} caractères.`} />
 
           {pieces.length > 0 && (

@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import { useQuery } from '@tanstack/react-query'
 import {
-  Building2, Repeat, Wallet, Activity, ChevronRight, CheckCircle2, Plus,
+  Building2, Repeat, Wallet, Activity, CheckCircle2, Plus,
   Hourglass, CreditCard, Clock, ArrowUpRight, ArrowDownRight, ShieldCheck,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
@@ -113,7 +113,7 @@ export default function SuperAdminDashboardPage() {
       <Card
         title="À traiter"
         sub={loading ? undefined : aTraiter > 0 ? 'Agences qui demandent une action du support' : 'Rien à signaler'}
-        action={<Link to="/super-admin/agencies?tri=echeance" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline inline-flex items-center gap-0.5">Toutes les agences <ChevronRight size={14} /></Link>}
+        action={<Link to="/super-admin/agencies?tri=echeance" className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline inline-flex items-center gap-0.5">Toutes les agences</Link>}
       >
         {loading ? (
           <div className="grid md:grid-cols-3 gap-4 p-4">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-32 w-full" />)}</div>

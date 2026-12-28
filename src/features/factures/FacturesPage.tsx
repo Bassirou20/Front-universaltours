@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Ban, CreditCard, Eye, FileDown, Loader2, MessageCircle, Receipt, FileText, Send } from '../../ui/icons'
+import { Ban, CreditCard, Eye, FileDown, Loader2, MessageCircle, Receipt, FileText, Send } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { money, normalizePaged } from '../../lib/helpers'
 import { useRole } from '../../hooks/useRole'
@@ -162,7 +162,7 @@ export default function FacturesPage() {
       {!clientId && !reservationId && nbSans > 0 && (
         <button type="button" onClick={() => (isAdmin ? navigate('/factures/tri') : setAFacturer(true))} className="w-full flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-left text-sm text-amber-900 dark:text-amber-100">
           <Receipt size={16} className="shrink-0" /><span className="flex-1">{pluriel(nbSans, 'réservation')} {nbSans > 1 ? 'confirmées' : 'confirmée'} sans facture ({money(sans.data?.montant ?? 0)}), hors du reste à encaisser.</span>
-          <span className="inline-flex items-center gap-1 font-semibold whitespace-nowrap">{isAdmin ? 'Trier' : 'Voir'} <ArrowRight size={14} /></span>
+          <span className="font-semibold whitespace-nowrap underline underline-offset-2">{isAdmin ? 'Trier' : 'Voir'}</span>
         </button>
       )}
 

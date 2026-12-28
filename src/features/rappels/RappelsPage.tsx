@@ -281,6 +281,7 @@ export default function RappelsPage() {
             proposition: envoi.r.lien ? { titre: envoi.r.detail, lien: envoi.r.lien } : undefined,
             agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
           }}
+          dossier={envoi.r.source === 'depart' ? null : { type: envoi.r.source, id: envoi.r.id }}
           pieces={piecesDe(envoi.r, envoi.modele)} />
       )}
     </div>

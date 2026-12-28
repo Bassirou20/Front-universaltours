@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '@mui/material/Button'
-import { ArrowRight, CheckCircle2, FileDown, MessageCircle, UserPlus } from '../../ui/icons'
+import { CheckCircle2, FileDown, MessageCircle, UserPlus } from '../../ui/icons'
 import { money } from '../../lib/helpers'
 import { openWhatsApp } from '../../lib/whatsapp'
 import { Modal } from '../../ui/Modal'
@@ -51,7 +51,7 @@ export function InscriptionModal({ open, onClose, departId, voyageId, client }: 
             {fait.client?.telephone && <Button variant="outlined" sx={taille} startIcon={<MessageCircle size={18} className="text-emerald-700 dark:text-emerald-300" />} onClick={() => { if (!openWhatsApp(fait.client!.telephone!, messageClient(fait))) toast.push(TOAST_NUMERO_INVALIDE) }}>Confirmer sur WhatsApp</Button>}
             {fait.facture && <Button variant="outlined" sx={taille} startIcon={<FileDown size={18} />} onClick={async () => { try { await ouvrirPdf(`/factures/${fait.facture!.id}/pdf`) } catch (e) { toast.push(toastErreur("La facture PDF n'a pas pu être ouverte", e)) } }}>Facture PDF</Button>}
             <Button variant="outlined" sx={taille} startIcon={<UserPlus size={18} />} onClick={() => { setDernierDepart(fait.depart?.id); setFait(null); setTour((t) => t + 1) }}>Inscrire un autre client</Button>
-            <Button variant="contained" sx={taille} endIcon={<ArrowRight size={18} />} onClick={() => { onClose(); navigate(`/inscriptions/${fait.id}`) }}>Ouvrir l'inscription</Button>
+            <Button variant="contained" sx={taille} onClick={() => { onClose(); navigate(`/inscriptions/${fait.id}`) }}>Ouvrir l'inscription</Button>
           </div>
           <div className="text-right"><Button onClick={onClose}>Terminer</Button></div>
         </div>

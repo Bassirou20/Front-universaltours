@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import { ThemeProvider } from '@mui/material/styles'
 import { creerTheme } from '../../ui/mui/ThemeMui'
-import { ArrowRight, CheckCircle2, Copy, Download, MessageCircle, Monitor, Smartphone, Tablet, type IconComponent } from '../../ui/icons'
+import { CheckCircle2, Copy, Download, MessageCircle, Monitor, Smartphone, Tablet, type IconComponent } from '../../ui/icons'
 import { useToast } from '../../ui/Toasts'
 import { appareil, installer, useInstallation, type Appareil } from '../../lib/installation'
 import logo from '../../assets/brand/hironda-mark.png'
@@ -91,7 +91,7 @@ export default function InstallerPage() {
           <img src={logo} alt="" className="h-8 w-auto" />
           <span className="text-sm font-semibold text-[#052468]">Hironda</span>
         </Link>
-        <Button component={Link} to="/dashboard" variant="outlined" endIcon={<ArrowRight size={16} />} sx={{ minHeight: 40 }}>Ouvrir Hironda</Button>
+        <Button component={Link} to="/dashboard" variant="outlined" sx={{ minHeight: 40 }}>Ouvrir Hironda</Button>
       </header>
 
       <main className="mx-auto max-w-2xl px-5 py-10 sm:px-6">

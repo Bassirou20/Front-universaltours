@@ -2,7 +2,7 @@
 // En tête : l'affiche entière de l'agence sur un fond flouté tiré d'elle-même ; sans affiche,
 // un fond marine vers le bleu du logo, avec une icône selon la catégorie.
 import React from 'react'
-import { ArrowRight, CalendarDays, Clock, Compass, Globe, MapPin, Moon, Route, Sun, Ticket, type IconComponent } from '../../ui/icons'
+import { CalendarDays, Clock, Compass, Globe, MapPin, Moon, Route, Sun, Ticket, type IconComponent } from '../../ui/icons'
 import { cx, money } from '../../lib/helpers'
 import { dateCourte, Echeance } from '../../ui/Liste'
 import { Skeleton } from '../../ui/Skeleton'
@@ -42,13 +42,12 @@ export function CarteVoyage({ v, onOuvrir }: { v: Voyage; onOuvrir: () => void }
       <div className={cx('relative h-44 w-full shrink-0 overflow-hidden', !v.actif && 'grayscale')}>
         {v.affiche_id ? (
           <>
-            <AfficheImage id={v.affiche_id} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-80 blur-2xl" />
-            <span aria-hidden className="absolute inset-0 bg-[#052468]/25" />
+            <span aria-hidden className="absolute inset-0 bg-[#DDE5F6] dark:bg-[#152347]" />
             <AfficheImage id={v.affiche_id} alt={`Affiche de ${v.nom}`}
               className="relative mx-auto h-full w-auto max-w-[70%] object-contain py-3 drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-[1.03]" />
           </>
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-[#052468] via-[#0B3A9E] to-[#265EF2]">
+          <div className="absolute inset-0 bg-[#052468]">
             <span aria-hidden className="absolute -right-6 -bottom-8 text-white/[0.09] transition-transform duration-300 group-hover:-rotate-6"><Icone size={170} /></span>
             <span aria-hidden className="absolute -left-10 -top-12 h-40 w-40 rounded-full bg-white/[0.06]" />
             <span aria-hidden className="absolute left-5 bottom-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm"><Icone size={24} /></span>
@@ -101,7 +100,7 @@ export function CarteVoyage({ v, onOuvrir }: { v: Voyage; onOuvrir: () => void }
             </div>
           ) : <span className="text-xs text-gray-500 dark:text-gray-400">Prix à définir</span>}
           <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-[#265EF2] dark:text-[var(--ut-bleu)]">
-            Voir<ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
+            Voir
           </span>
         </div>
       </div>

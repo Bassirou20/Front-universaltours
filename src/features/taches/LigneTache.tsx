@@ -13,8 +13,9 @@ import { nomMembre, Portrait } from '../../ui/Createur'
 import { dateCourte, joursAvant } from '../../ui/Liste'
 import { MessageCircle, Pencil, Trash2, Zap } from '../../ui/icons'
 import WhatsAppSendModal from '../../ui/WhatsAppSendModal'
+import { ListeFichiers } from './FichiersTache'
 import { TacheForm } from './TacheForm'
-import { heureFr, useActionsTache, type Tache } from './tacheShared'
+import { heureFr, nomsDe, useActionsTache, type Tache } from './tacheShared'
 
 function Echeance({ t }: { t: Tache }) {
   if (t.fait_le) return <span className="text-xs text-gray-500 dark:text-gray-400">Faite le {dateCourte(t.fait_le, false)}{t.fait_par ? ` par ${nomMembre(t.fait_par)}` : ''}</span>
@@ -27,6 +28,9 @@ function Echeance({ t }: { t: Tache }) {
   const texte = j < -1 ? `En retard de ${-j} jours` : j === -1 ? 'En retard depuis hier' : passee ? `Aujourd'hui${a}, heure passée` : j === 0 ? `Aujourd'hui${a}` : j === 1 ? `Demain${a}` : `${dateCourte(t.echeance)}${a}`
   return <span className={cx('whitespace-nowrap text-xs', j < 0 || passee ? 'font-semibold text-red-700 dark:text-red-400' : j === 0 ? 'font-semibold text-[var(--ut-orange-texte)]' : 'text-gray-600 dark:text-gray-300')}>{texte}</span>
 }
+
+/** Au-delà, un nombre : la ligne doit tenir sur un téléphone. */
+const PORTRAITS = 3
 
 export function LigneTache({ t, sansSujet, compacte }: {
   t: Tache
@@ -55,9 +59,11 @@ export function LigneTache({ t, sansSujet, compacte }: {
       <div className="min-w-0 flex-1 pt-[3px]">
         {lien ? <Link to={lien} className={cx(titre, 'hover:underline')}>{intitule}</Link> : <span className={titre}>{intitule}</span>}
         {t.note && !compacte && <p className="mt-0.5 whitespace-pre-line break-words text-[13px] text-gray-600 dark:text-gray-400">{t.note}</p>}
+        {!compacte && <ListeFichiers tacheId={t.id} fichiers={t.fichiers ?? []} />}
         <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
           <Echeance t={t} />
           {details && <span className="min-w-0 truncate text-xs text-gray-500 dark:text-gray-400">{details}</span>}
+          {compacte && <ListeFichiers tacheId={t.id} fichiers={t.fichiers ?? []} compacte />}
           {t.auto_type && !compacte && <span title="Créée automatiquement. Réglage : Paramètres de l'agence" className="inline-flex items-center gap-0.5 text-xs text-gray-500 dark:text-gray-400"><Zap size={13} aria-hidden /> Automatique</span>}
         </div>
       </div>
@@ -68,7 +74,15 @@ export function LigneTache({ t, sansSujet, compacte }: {
             <span className="hidden sm:inline">Écrire</span>
           </Button>
         )}
-        {t.assigne && <span title={`Pour ${nomMembre(t.assigne)}`} className="inline-flex"><Portrait membre={t.assigne} taille={26} /><span className="sr-only">Pour {nomMembre(t.assigne)}</span></span>}
+        {t.assignes.length > 0 && (
+          <span title={`Pour ${nomsDe(t.assignes)}`} className="inline-flex items-center">
+            {t.assignes.slice(0, PORTRAITS).map((a, i) => (
+              <span key={a.id} className={cx('inline-flex rounded-full bg-white ring-2 ring-white dark:bg-[#111a2e] dark:ring-[#111a2e]', i > 0 && '-ml-1.5')}><Portrait membre={a} taille={26} /></span>
+            ))}
+            {t.assignes.length > PORTRAITS && <span aria-hidden className="ml-1 text-xs font-semibold text-gray-600 dark:text-gray-300">+{t.assignes.length - PORTRAITS}</span>}
+            <span className="sr-only">Pour {nomsDe(t.assignes)}</span>
+          </span>
+        )}
         {!compacte && (
           <ActionsMenu label={`Actions pour ${t.titre}`} items={[
             { label: 'Modifier', icon: <Pencil size={15} />, onClick: () => setModale('modifier') },
@@ -81,7 +95,7 @@ export function LigneTache({ t, sansSujet, compacte }: {
       <ConfirmDialog open={modale === 'supprimer'} itemName={t.titre} message="La tâche sera retirée de la liste de l'équipe."
         onCancel={() => setModale(null)} onConfirm={() => { setModale(null); supprimer.mutate(t) }} />
       {modale === 'ecrire' && t.client && (
-        <WhatsAppSendModal open onClose={() => setModale(null)} defaultTemplate={relance ? 'relanceCotation' : 'custom'} allowedTemplates={relance ? ['relanceCotation', 'custom'] : ['custom']}
+        <WhatsAppSendModal open dossier={t.sujet && t.sujet.type !== 'depart' ? { type: t.sujet.type, id: t.sujet.id } : null} onClose={() => setModale(null)} defaultTemplate={relance ? 'relanceCotation' : 'custom'} allowedTemplates={relance ? ['relanceCotation', 'custom'] : ['custom']}
           context={{
             client: t.client,
             rappel: t.cotation ? { detail: t.cotation.titre, date: t.cotation.envoyee_le, expiration: t.cotation.expiration } : undefined,

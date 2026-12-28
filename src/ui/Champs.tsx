@@ -371,6 +371,39 @@ export function ChampListe({ label, value, onChange, options, vide, requis, Icon
   )
 }
 
+/** Plusieurs choix dans une liste (les personnes d'une tâche). Le choix vide (« Toute l'équipe ») retire les autres. */
+export function ChampPlusieurs({ label, values, onChange, options, vide, Icone, aide, className }: {
+  label: React.ReactNode
+  values: string[]
+  onChange: (valeurs: string[]) => void
+  options: { value: string; label: string }[]
+  vide: string
+  Icone?: IconComponent
+  aide?: React.ReactNode
+  className?: string
+}) {
+  const id = useId()
+  const choix = (l: string, coche: boolean) => <><Checkbox size="small" checked={coche} tabIndex={-1} disableRipple sx={{ p: 0, mr: 1.25 }} />{l}</>
+  return (
+    <div className={cx('min-w-0', className)}>
+      <Libelle id={`${id}-l`}>{label}</Libelle>
+      <TextField select id={id} fullWidth value={values} helperText={aide || undefined}
+        onChange={(e) => { const v = e.target.value as unknown as string[]; onChange(v.includes('') ? [] : v) }}
+        slotProps={{
+          input: { startAdornment: icone(Icone) },
+          select: {
+            labelId: `${id}-l`, multiple: true, displayEmpty: true,
+            renderValue: (v) => (v as string[]).length ? options.filter((o) => (v as string[]).includes(o.value)).map((o) => o.label).join(', ') : vide,
+            MenuProps: { slotProps: { paper: { sx: { maxHeight: 320 } } } },
+          },
+        }}>
+        <MenuItem value="">{choix(vide, values.length === 0)}</MenuItem>
+        {options.map((o) => <MenuItem key={o.value} value={o.value}>{choix(o.label, values.includes(o.value))}</MenuItem>)}
+      </TextField>
+    </div>
+  )
+}
+
 /* ─── Mise en page ──────────────────────────────────────────────────── */
 
 /** Champs côte à côte : une colonne sur téléphone, deux ou trois ensuite. */

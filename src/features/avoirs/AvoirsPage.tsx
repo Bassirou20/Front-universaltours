@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import {
   Wallet, Plus, Eye, FileDown, MessageCircle, ArrowDownToLine, ArrowUpFromLine, Undo2, History, FileText, Pencil, Ban,
-  Loader2, Check, ArrowRight, Hash, StickyNote,
+  Loader2, Check, Hash, StickyNote,
 } from '../../ui/icons'
 import { Champ, ChampMontant, ErreurFormulaire, GrilleChamps, PiedFenetre, PiedFormulaire } from '../../ui/Champs'
 import { api } from '../../lib/axios'
@@ -109,7 +109,7 @@ function UtiliserForm({ client: initial, onDone, onCancel, onRembourser }: { cli
                     <li key={f.id}>
                       <button type="button" onClick={() => setFacture(f)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#052468]/[0.04] focus-visible:bg-[#052468]/[0.06] dark:hover:bg-white/[0.04]">
                         <span className="min-w-0"><span className="block text-sm font-semibold">{f.numero}</span><span className="block text-xs text-gray-500 dark:text-gray-400 truncate">{f.dossier?.libelle ?? ''}</span></span>
-                        <span className="shrink-0 text-sm tabular-nums">Reste <strong className="text-[var(--ut-orange-texte)]">{money(f.reste)}</strong> <ArrowRight size={13} className="inline" /></span>
+                        <span className="shrink-0 text-sm tabular-nums">Reste <strong className="text-[var(--ut-orange-texte)]">{money(f.reste)}</strong></span>
                       </button>
                     </li>
                   ))}

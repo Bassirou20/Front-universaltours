@@ -114,7 +114,7 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
-      <p className="text-xs text-[#9e9d99] italic pt-4 border-t border-black/[0.08]">
+      <p className="text-xs text-[#55617A] pt-4 border-t border-[#052468]/15">
         Ce document constitue un modèle. Avant toute exploitation commerciale, il est recommandé de
         le faire valider par un conseil juridique (loi sénégalaise n°2008-12 sur la protection des
         données à caractère personnel et/ou RGPD selon votre clientèle).

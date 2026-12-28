@@ -8,7 +8,7 @@ import Button from '@mui/material/Button'
 import { useQuery } from '@tanstack/react-query'
 import {
   X, Mail, Phone, MapPin, Users, CalendarCheck, FileText, Wallet, Crown,
-  LogIn, CreditCard, Clock, Activity, ChevronRight, UserX,
+  LogIn, CreditCard, Clock, Activity, UserX,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { money, cx } from '../../lib/helpers'
@@ -212,7 +212,7 @@ export function AgencyDetailDrawer({ agencyId, onClose, onEnter, onPay, actions 
               {/* Journal */}
               <Section titre="Activité récente" action={
                 <Link to={`/super-admin/activity?agence=${a.id}`} className="text-xs font-semibold text-[var(--ut-navy)] dark:text-[var(--ut-bleu)] hover:underline inline-flex items-center">
-                  Tout le journal <ChevronRight size={14} />
+                  Tout le journal
                 </Link>
               }>
                 {a.activite.length === 0 ? (

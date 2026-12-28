@@ -26,6 +26,7 @@ export function EnvoyerCarnet({ open, onClose, client, type, id, reference, voya
         client: { id: client?.id ?? null, prenom: client?.prenom ?? null, nom: client?.nom ?? null, telephone: client?.telephone ?? null, email: client?.email },
         rappel: { detail: voyage ?? null, date: date ?? null }, agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
       }}
+      dossier={{ type: type === 'carnet' ? 'inscription' : 'dossier', id }}
       pieces={[{ type, id, label: `Carnet de voyage ${reference}` }]} />
   )
 }

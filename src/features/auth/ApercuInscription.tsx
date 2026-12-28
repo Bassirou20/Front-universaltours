@@ -34,8 +34,7 @@ export default function ApercuInscription({ nomAgence }: { nomAgence: string }) 
 
   return (
     <div aria-hidden="true"
-      className="relative hidden w-[45%] flex-col justify-center overflow-hidden bg-[#052468] px-12 py-10 text-white lg:flex"
-      style={{ background: 'radial-gradient(ellipse 900px 600px at 85% 0%, rgba(125,156,247,0.16), transparent 60%), #052468' }}>
+      className="relative hidden w-[45%] flex-col justify-center overflow-hidden bg-[#052468] px-12 py-10 text-white lg:flex">
 
       {/* Trajet d'avion en pointillés, seul décor du panneau */}
       <svg className="pointer-events-none absolute -right-10 top-10 h-48 w-[110%] text-[#7D9CF7]/25" viewBox="0 0 600 200" fill="none" preserveAspectRatio="none">
@@ -43,42 +42,34 @@ export default function ApercuInscription({ nomAgence }: { nomAgence: string }) 
       </svg>
 
       <div className="relative mx-auto w-full max-w-[440px]">
-        <h2 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Vos factures, à votre nom.</h2>
+        <h2 className="text-[28px] font-bold leading-tight tracking-[-0.02em]">Vos factures porteront votre nom</h2>
         <p className="mt-2 text-sm leading-relaxed text-white/75">
           Tapez le nom de votre agence : l'aperçu ci-dessous suit votre saisie.
         </p>
 
         <Facture nom={affiche} vide={!nom} numero={numero} date={date} initiales={initiales(nom)} />
 
-        <ol className="mt-9 space-y-4">
-          {ETAPES.map(([titre, texte], i) => (
-            <li key={titre} className="flex items-start gap-3.5">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#7D9CF7]/50 text-[13px] font-bold text-[#7D9CF7]">{i + 1}</span>
-              <span>
-                <span className="block text-sm font-semibold">{titre}</span>
-                <span className="block text-[13px] text-white/70">{texte}</span>
-              </span>
+        <p className="mt-10 text-sm font-semibold">Ensuite, dans votre espace :</p>
+        <ul className="mt-3 space-y-3">
+          {ETAPES.map(([titre, texte]) => (
+            <li key={titre}>
+              <span className="block text-sm font-semibold">{titre}</span>
+              <span className="block text-[13px] text-white/75">{texte}</span>
             </li>
           ))}
-        </ol>
+        </ul>
 
         <p className="mt-9 border-t border-white/15 pt-5 text-[13px] leading-relaxed text-white/75">
           Essai complet de {JOURS_ESSAI} jours, sans carte bancaire. À la fin, vous choisissez une formule ou vous arrêtez, sans frais.
         </p>
       </div>
-
-      <style>{`
-        @keyframes apercuEntre { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-        @media (prefers-reduced-motion: reduce) { .apercu-facture { animation: none !important; } }
-      `}</style>
     </div>
   )
 }
 
 function Facture({ nom, vide, numero, date, initiales }: { nom: string; vide: boolean; numero: string; date: string; initiales: string }) {
   return (
-    <div className="apercu-facture relative mt-7 rounded-2xl bg-white p-5 text-gray-900 shadow-[0_24px_60px_rgba(0,0,0,0.35)]"
-      style={{ animation: 'apercuEntre 0.6s ease-out 0.15s both' }}>
+    <div className="relative mt-7 rounded-lg bg-white p-5 text-gray-900">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#052468] text-[15px] font-bold text-white">{initiales}</span>
@@ -116,13 +107,13 @@ function Facture({ nom, vide, numero, date, initiales }: { nom: string; vide: bo
   )
 }
 
-/** Cachet rond : le nom de l'agence tourne sur le bord, comme un vrai tampon. */
+/** Cachet rond : le nom de l'agence tourne sur le bord, comme un tampon. */
 function Cachet({ nom }: { nom: string }) {
   const id = `cachet-${useId().replace(/:/g, '')}`
   const texte = nom.length > 30 ? `${nom.slice(0, 29)}…` : nom
   const taille = Math.min(11, 200 / Math.max(10, texte.length * 0.62))
   return (
-    <svg viewBox="0 0 100 100" className="absolute -bottom-8 left-[36%] h-24 w-24 -rotate-12 text-[#052468]/70" fill="none">
+    <svg viewBox="0 0 100 100" className="absolute bottom-1 left-[40%] h-24 w-24 -rotate-12 text-[#052468]/70" fill="none">
       <defs><path id={id} d="M 18 50 A 32 32 0 1 1 82 50 A 32 32 0 1 1 18 50" /></defs>
       <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="2.5" />
       <circle cx="50" cy="50" r="24" stroke="currentColor" strokeWidth="1.5" />

@@ -720,6 +720,7 @@ function Editeur({ id, initial, serveur, reglages }: {
             },
             agencyName: agency?.name, agencyPhone: agency?.phone ?? undefined,
           }}
+          dossier={{ type: 'cotation', id: Number(id) }}
           pieces={[{ type: 'cotation', id: Number(id), label: `Proposition ${form.reference ?? ''}`.trim() }]} />
       )}
       <ConfirmDialog open={confirm === 'lien'} tone="primary" title="Remplacer le lien du client ?" confirmLabel="Remplacer"

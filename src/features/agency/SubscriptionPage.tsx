@@ -200,10 +200,10 @@ function CarteFormule({ plan, isCurrent, isActive, agencePayante, utilisateurs, 
     >
       {plan.miseEnAvant && (
         <span
-          className="absolute -top-2.5 left-1/2 -translate-x-1/2 text-[12px] font-bold uppercase tracking-wide text-white px-2.5 py-0.5 rounded-full"
+          className="absolute -top-2.5 left-1/2 -translate-x-1/2 text-[12px] font-bold text-white px-2.5 py-0.5 rounded-md"
           style={{ backgroundColor: 'var(--brand-primary)' }}
         >
-          Recommandé
+          Recommandée
         </span>
       )}
       {isCurrent && (

@@ -7,7 +7,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import {
-  ArrowRight, BookUser, Building, Calendar, Car, CheckCircle2, ChevronRight, Compass, Globe, Layers, Mail, MapPin,
+  BookUser, Building, Calendar, Car, CheckCircle2, Compass, Globe, Layers, Mail, MapPin,
   MessageCircle, Package, Pencil, Phone, PiggyBank, Plane, Plus, ReceiptText, Shield, Stamp, Star, StickyNote, User, Wallet,
   type IconComponent,
 } from '../../ui/icons'
@@ -245,7 +245,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
   ]
 
   const voirTout = (to: string, texte: string) => (
-    <Button component={Link} to={to} onClick={onClose} endIcon={<ArrowRight size={16} />} sx={{ mt: 1.5, ...bouton }}>{texte}</Button>
+    <Button component={Link} to={to} onClick={onClose} sx={{ mt: 1.5, ...bouton }}>{texte}</Button>
   )
 
   return (
@@ -304,7 +304,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
               <>
                 <Tableau label="Dossiers à régler" colonnes={colsRegler} lignes={r?.a_regler.elements ?? []} cleLigne={(e) => `${e.kind}-${e.id}`}
                   chargement={qResume.isLoading} nbSquelette={3} onLigne={(e) => aller(lienDossier(e))}
-                  actions={(e) => <Button size="small" color="primary" endIcon={<ChevronRight size={16} />} onClick={() => aller(lienDossier(e))}>Encaisser</Button>} />
+                  actions={(e) => <Button size="small" color="primary" onClick={() => aller(lienDossier(e))}>Encaisser</Button>} />
                 {r && r.a_regler.total > r.a_regler.elements.length && voirTout(`/reservations?client_id=${client.id}&client_label=${label}&impaye=1`, 'Voir toutes ses réservations non soldées')}
               </>
             )
@@ -325,7 +325,7 @@ export default function ClientDetails({ client, onClose, onEdit }: Props) {
                   )
                 })}
                 <Button component={Link} to={`/reservations?client_id=${client.id}&client_label=${label}`} onClick={onClose} size="small"
-                  endIcon={<ArrowRight size={16} />} sx={{ ml: 'auto' }}>Ouvrir dans Réservations</Button>
+                  sx={{ ml: 'auto' }}>Ouvrir dans Réservations</Button>
               </div>
               {!qReservations.isLoading && resPaged.items.length === 0 ? (
                 <VideListe Icone={Package} titre={resStatut ? 'Aucune réservation avec ce statut.' : 'Aucune réservation pour ce client.'} />

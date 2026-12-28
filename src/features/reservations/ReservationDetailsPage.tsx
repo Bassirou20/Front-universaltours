@@ -446,6 +446,7 @@ export default function ReservationDetailsPage() {
             agencyName: agency?.name,
             agencyPhone: agency?.phone ?? undefined,
           }}
+          dossier={{ type: 'reservation', id: r.id }}
           allowedTemplates={['reservationConfirmed', 'devis', ...(facturesActives[0] ? ['factureEnvoi' as const] : []), 'paymentReceived', 'custom']}
           pieces={[
             ...(avecBon ? [{ type: 'bon_reservation' as const, id: r.id, label: `Bon d'échange ${r.reference}` }] : []),

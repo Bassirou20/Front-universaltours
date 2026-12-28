@@ -9,7 +9,7 @@ import { api, API_BASE } from '../../lib/axios'
 import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 import { causeErreur } from '../../lib/erreurs'
 import { JOURS_ESSAI } from '../../lib/essai'
-import { ArrowRight, MessageCircle, RefreshCw } from '../../ui/icons'
+import { MessageCircle, RefreshCw } from '../../ui/icons'
 import { CadreDemo } from './CadreDemo'
 import { FormulaireDemo } from './FormulaireDemo'
 import { LecteurFilm, type Depart } from './LecteurFilm'
@@ -82,7 +82,7 @@ function Film({ token }: { token: string }) {
           <h2 id="titre-essai" className="text-2xl font-bold tracking-tight">Essayez avec vos propres clients</h2>
           <p className="mt-2 text-[15px] leading-relaxed text-white/85">{JOURS_ESSAI} jours d'essai gratuit, sans carte bancaire.</p>
           <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-            <Button component={Link} to="/signup" variant="contained" endIcon={<ArrowRight size={18} />} sx={{ minHeight: 48, px: 3 }}>Créer mon agence</Button>
+            <Button component={Link} to="/signup" variant="contained" sx={{ minHeight: 48, px: 3 }}>Créer mon agence</Button>
             <Button component="a" href={agencyWhatsAppUrl("Bonjour, j'ai vu la démo d'Hironda et j'ai une question.")} target="_blank" rel="noopener noreferrer"
               variant="outlined" startIcon={<MessageCircle size={18} />}
               sx={{ minHeight: 48, px: 3, color: '#fff', borderColor: 'rgba(255,255,255,0.4)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.1)' } }}>

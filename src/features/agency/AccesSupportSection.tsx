@@ -75,7 +75,7 @@ export function AccesSupportSection() {
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#265EF2]/30 bg-[#265EF2]/[0.05] p-4">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">L'équipe Hironda a accès à votre agence jusqu'à {momentFr(ouvert.expire_le)}</p>
-              <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">{ouvert.motif}{ouvert.decide_par ? ` · Accordé par ${ouvert.decide_par}` : ''}</p>
+              <p className="mt-1 text-sm text-gray-700 dark:text-gray-300">{ouvert.motif}{ouvert.decide_par ? ` (accordé par ${ouvert.decide_par})` : ''}</p>
             </div>
             <Button variant="outlined" color="error" startIcon={<Lock size={18} />} disabled={terminer.isPending} onClick={() => terminer.mutate(ouvert.id)} sx={{ minHeight: 40 }}>Fermer l'accès</Button>
           </div>
@@ -91,7 +91,7 @@ export function AccesSupportSection() {
             <ul className="divide-y divide-[#052468]/[0.08] dark:divide-white/[0.08]">
               {passees.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                  <span className="min-w-0 text-gray-700 dark:text-gray-300">{a.motif}<span className="text-gray-500 dark:text-gray-400"> · {momentFr(a.demande_le)}</span></span>
+                  <span className="min-w-0 text-gray-700 dark:text-gray-300">{a.motif}<span className="text-gray-500 dark:text-gray-400">, {momentFr(a.demande_le)}</span></span>
                   <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-semibold', LIBELLES[a.etat].ton)}>{LIBELLES[a.etat].texte}</span>
                 </li>
               ))}

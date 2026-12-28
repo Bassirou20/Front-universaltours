@@ -192,18 +192,19 @@ function Resume({ s, couleur }: { s: Suivi; couleur: string }) {
 
   return (
     <section className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(16,24,40,0.06)] ring-1 ring-[#e6e9ef]">
-      <div className="relative px-5 pb-6 pt-5 text-white sm:px-8 sm:pb-8 sm:pt-7" style={{ background: `linear-gradient(135deg, ${couleur} 0%, ${assombrir(couleur, 0.35)} 100%)` }}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-medium ring-1 ring-white/25">{s.nature ?? 'Dossier'}{s.reference ? <span className="sm:hidden"> {s.reference}</span> : null}</span>
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.annule ? 'bg-white/90 text-[#991b1b]' : 'bg-white text-[#111827]'}`}>
-            {s.annule ? <AlertCircle size={14} aria-hidden="true" /> : regle ? <CheckCircle2 size={14} aria-hidden="true" /> : <Clock size={14} aria-hidden="true" />}
-            {etat}
-          </span>
-        </div>
-        {s.client && <p className="mt-4 text-[13px] text-white/85">Bonjour {s.client},</p>}
+      <div className="relative px-5 pb-6 pt-5 text-white sm:px-8 sm:pb-8 sm:pt-7" style={{ background: couleur }}>
+        {s.client && <p className="text-sm text-white/90">Bonjour {s.client},</p>}
         <h1 className="mt-0.5 text-[22px] font-bold leading-tight sm:text-3xl">{s.titre}</h1>
         {/* Date et nombre de prestations sont déjà dans les chiffres ; le visa garde son type et ses demandeurs */}
         {s.sous_titre && s.type === 'visa' && <p className="mt-1 text-white/90">{s.sous_titre}</p>}
+        <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          <span className={`inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1 font-semibold ${s.annule ? 'text-[#991b1b]' : 'text-[#111827]'}`}>
+            {s.annule ? <AlertCircle size={16} aria-hidden="true" /> : regle ? <CheckCircle2 size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
+            {etat}
+          </span>
+          {s.nature && s.nature !== s.titre && <span>{s.nature}</span>}
+          {s.reference && <span className="sm:hidden">{s.reference}</span>}
+        </p>
       </div>
 
       <dl className="grid grid-cols-3 divide-x divide-[#eef0f3]">
@@ -255,11 +256,10 @@ function Prestation({ e, couleur, peutEnvoyer, token, maj, bloque }: {
         <Pastille couleur={e.annule ? '#9ca3af' : couleur} grande><Icone size={20} /></Pastille>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <p className="text-xs font-medium uppercase tracking-wide text-[#6b7280]">{e.nature}</p>
-            <p className="font-mono text-[11px] text-[#9ca3af]">{e.reference}</p>
+            <h3 className={`font-semibold leading-snug ${e.annule ? 'text-[#6b7280] line-through' : 'text-[15px]'}`}>{e.titre}</h3>
+            <p className="font-mono text-[11px] text-[#6b7280]">{e.reference}</p>
           </div>
-          <h3 className={`mt-0.5 font-semibold leading-snug ${e.annule ? 'text-[#6b7280] line-through' : 'text-[15px]'}`}>{e.titre}</h3>
-          {e.sous_titre && <p className="text-[13px] text-[#4b5563]">{e.sous_titre}</p>}
+          <p className="mt-0.5 text-[13px] text-[#4b5563]">{[e.nature, e.sous_titre].filter(Boolean).join(', ')}</p>
         </div>
       </div>
       {e.annule ? <div className="mt-3"><Annule court /></div> : e.etapes && <Progression etapes={e.etapes} couleur={couleur} />}
@@ -366,7 +366,7 @@ function Reglement({ s, agence, token, couleur, maj, recus, bloque }: {
 
       {echeances.length > 0 && (
         <div className="mt-4">
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#6b7280]">Échéances</h3>
+          <h3 className="mb-1.5 text-sm font-semibold text-[#374151]">Échéances</h3>
           <ul className="divide-y divide-[#eef0f3] rounded-lg border border-[#eef0f3]">
             {echeances.map((e, k) => (
               <li key={`${e.facture}-${e.date}-${k}`} className="flex items-center justify-between gap-3 px-3 py-2.5">
@@ -386,7 +386,7 @@ function Reglement({ s, agence, token, couleur, maj, recus, bloque }: {
 
       {recus.length > 0 && (
         <div className="mt-4">
-          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#6b7280]">Vos paiements</h3>
+          <h3 className="mb-1.5 text-sm font-semibold text-[#374151]">Vos paiements</h3>
           <ul className="divide-y divide-[#eef0f3]">
             {recus.map(({ p, url }) => (
               <li key={p.id}>
@@ -408,7 +408,7 @@ function Reglement({ s, agence, token, couleur, maj, recus, bloque }: {
 
       {reste > 0 && !s.annule && (
         <div className="mt-4 border-t border-[#eef0f3] pt-4">
-          {(agence?.moyens ?? []).length > 0 && <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[#6b7280]">Pour régler</h3>}
+          {(agence?.moyens ?? []).length > 0 && <h3 className="mb-1.5 text-sm font-semibold text-[#374151]">Pour régler</h3>}
           {(agence?.moyens ?? []).map((m) => <Moyen key={m.label} {...m} />)}
 
           {enCours.length > 0 && (
@@ -675,12 +675,6 @@ function iconeDe(nature: string): IconComponent {
   if (n.includes('voyage') || n.includes('forfait') || n.includes('circuit')) return Compass
   if (n.includes('événement') || n.includes('evenement')) return Ticket
   return Briefcase
-}
-
-/** Couleur plus sombre, pour le dégradé de l'en-tête. */
-function assombrir(hex: string, part: number): string {
-  const v = [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - part)))
-  return `#${v.map((x) => x.toString(16).padStart(2, '0')).join('')}`
 }
 
 const dateCourte = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
