@@ -7,7 +7,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import IconButton from '@mui/material/IconButton'
 import { ArrowRight, Hash, MapPin, Plane, Plus, Receipt, Save, Shield, StickyNote, Trash2, Users, Wallet } from '../../ui/icons'
 import { ChampFournisseur, useFournisseurVente } from '../fournisseurs/ChampFournisseur'
-import { money } from '../../lib/helpers'
+import { cx, money } from '../../lib/helpers'
 import { CaseACocher, Champ, ChampListe, ChampMontant, ChoixRadio, Depliant, GrilleChamps } from '../../ui/Champs'
 import { SectionFiche } from '../../ui/Fiche'
 import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
@@ -19,7 +19,8 @@ import { fullName } from '../visas/visaShared'
 
 export type BilletKind = 'billet_avion' | 'assurance'
 
-type Personne = { id?: number; prenom: string; nom: string; passport?: string | null; sexe?: string | null; pnr?: string }
+type Tarif = { achat?: number | null; frais?: number | null }
+type Personne = { id?: number; prenom: string; nom: string; passport?: string | null; sexe?: string | null; pnr?: string } & Tarif
 
 type Props = {
   kind: BilletKind
@@ -72,7 +73,10 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   // Création : « le client voyage » + les autres. Modification : la liste réelle des noms.
   const participants: Personne[] = (Array.isArray(dv?.participants) ? dv.participants : [])
     .filter((p: any) => p?.role === (billet ? 'passenger' : 'beneficiary'))
-    .map((p: any) => ({ id: p.id, prenom: String(p.prenom ?? ''), nom: String(p.nom ?? ''), passport: p.passport ?? null, sexe: p.sexe ?? null, pnr: String(p.pnr ?? '') }))
+    .map((p: any) => ({ id: p.id, prenom: String(p.prenom ?? ''), nom: String(p.nom ?? ''), passport: p.passport ?? null, sexe: p.sexe ?? null, pnr: String(p.pnr ?? ''),
+      achat: p.prix_achat != null ? Number(p.prix_achat) : null, frais: p.frais != null ? Number(p.frais) : null }))
+  // Billets déjà enregistrés avec un tarif par passager
+  const tarifsConnus = billet && participants.length > 1 && participants.every((p) => p.achat != null)
   const [clientVoyage, setClientVoyage] = useState(() => !edition || (billet ? false : participants.length === 0 || participants.some((p) => meme(p, dv?.client ?? {}))))
   const [personnes, setPersonnes] = useState<Personne[]>(() =>
     edition ? (billet ? participants : participants.filter((p) => !meme(p, dv?.client ?? {})).slice(0, 1)) : [])
@@ -85,8 +89,34 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   const fournisseur = useFournisseurVente(kind, dv)
 
   // ── Prix ──
-  const [achat, setAchat] = useState<number | null>(dv?.montant_sous_total != null ? Number(dv.montant_sous_total) : null)
-  const [fees, setFees] = useState<number | null>(dv?.montant_taxes != null ? Number(dv.montant_taxes) : null)
+  // Un seul prix (tous les billets ensemble), ou à plusieurs un tarif par passager : la vente est leur somme.
+  const [prixUnique, setPrixUnique] = useState<Tarif>(() => (tarifsConnus ? {} : {
+    achat: dv?.montant_sous_total != null ? Number(dv.montant_sous_total) : null,
+    frais: dv?.montant_taxes != null ? Number(dv.montant_taxes) : null,
+  }))
+  const [tarifClient, setTarifClient] = useState<Tarif>({})
+  // Un ancien billet à plusieurs garde son prix unique tant qu'on ne demande pas autre chose
+  const [chacun, setChacun] = useState(() => !(edition && participants.length > 1 && !tarifsConnus))
+  const lignes: Array<Tarif & { cle: number; nom: string }> = !billet ? [] : [
+    ...(!edition && clientVoyage ? [{ cle: -1, nom: client?.label || [nouveau?.prenom, nouveau?.nom].filter(Boolean).join(' ') || 'Le client', ...tarifClient }] : []),
+    ...personnes.flatMap((p, i) => (p.nom.trim() ? [{ cle: i, nom: [p.prenom, p.nom].filter(Boolean).join(' ').trim(), achat: p.achat, frais: p.frais }] : [])),
+  ]
+  const parPassager = lignes.length > 1 && chacun
+  const tarifManque = parPassager && lignes.some((l) => l.achat == null)
+  const majTarif = (cle: number, t: Tarif) => (cle < 0 ? setTarifClient((x) => ({ ...x, ...t })) : majPersonne(cle, t))
+  // Un seul passager : son tarif est le prix de la vente, et le suit si un autre passager s'ajoute
+  const seul = lignes.length === 1 ? lignes[0] : null
+  const majPrix = (t: Tarif) => { setPrixUnique((x) => ({ ...x, ...t })); if (seul) majTarif(seul.cle, t) }
+  const somme = (k: keyof Tarif) => lignes.reduce((s, l) => s + (l[k] ?? 0), 0)
+  const achat = parPassager ? somme('achat') : seul?.achat ?? prixUnique.achat ?? null
+  const fees = parPassager ? somme('frais') : seul?.frais ?? prixUnique.frais ?? null
+  const choisirTarifs = (v: string) => {
+    if (v === 'seul' && parPassager && somme('achat') > 0) setPrixUnique({ achat: somme('achat'), frais: somme('frais') })
+    setChacun(v === 'chacun')
+  }
+  // Le tarif du premier, pour ceux qui n'en ont pas encore
+  const sansTarif = lignes.slice(1).filter((l) => l.achat == null)
+  const reporter = () => sansTarif.forEach((l) => majTarif(l.cle, { achat: lignes[0].achat, frais: lignes[0].frais }))
   const total = (achat ?? 0) + (fees ?? 0)
   // TVA de l'agence sur ses frais, ajoutée au prix ; une vente déjà faite garde son taux
   const { tauxTva } = useAgency()
@@ -120,6 +150,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
       if (dateDepart && dateArrivee && dateArrivee < dateDepart) e.dates = "L'arrivée ne peut pas précéder le départ."
       if (nbVoyageurs < 1) e.voyageurs = 'Indiquez au moins un passager.'
       if (personnes.some((p) => !p.nom.trim() && p.prenom.trim())) e.voyageurs = 'Chaque passager a besoin d\'un nom.'
+      if (tarifManque) e.tarifs = "Indiquez le prix d'achat de chaque passager, 0 si son billet est gratuit."
     } else {
       if (!libelle.trim()) e.libelle = "Indiquez l'assurance (ex : Assurance voyage Schengen)."
       if (!debut) e.debut = 'Date de début requise.'
@@ -127,13 +158,13 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
       if (!clientVoyage && !(personnes[0]?.nom ?? '').trim()) e.voyageurs = "Indiquez le nom de l'assuré."
     }
     if (fournisseur.erreur) e.fournisseur = fournisseur.erreur
-    if (!(achat && achat > 0)) e.achat = "Indiquez le prix d'achat."
+    if (!e.tarifs && !(achat && achat > 0)) e.achat = "Indiquez le prix d'achat."
     if (plusieurs.actif) { if (plusieurs.erreur) e.acompte = plusieurs.erreur }
     else if ((acompte ?? 0) > totalTtc) e.acompte = "L'acompte dépasse le total."
     else if (mode === 'avoir' && (acompte ?? 0) > 0 && avoirClient.chargement) e.acompte = "L'avoir du client est en cours de vérification."
     else if (mode === 'avoir' && (acompte ?? 0) > avoir) e.acompte = `L'avoir disponible est de ${money(avoir)}.`
     return e
-  }, [client, nouveau, billet, dateDepart, dateArrivee, nbVoyageurs, personnes, libelle, debut, fin, clientVoyage, fournisseur.erreur, achat, acompte, totalTtc, mode, avoir, avoirClient.chargement, plusieurs.actif, plusieurs.erreur])
+  }, [client, nouveau, billet, dateDepart, dateArrivee, nbVoyageurs, personnes, libelle, debut, fin, clientVoyage, fournisseur.erreur, tarifManque, achat, acompte, totalTtc, mode, avoir, avoirClient.chargement, plusieurs.actif, plusieurs.erreur])
   const voir = (k: string) => (essai ? erreurs[k] : undefined)
 
   const [refusDevis, setRefusDevis] = useState(false)
@@ -154,7 +185,8 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
     if (client) p.client_id = client.id
     else if (nouveau) p.client = { nom: nouveau.nom.trim(), prenom: nouveau.prenom.trim() || undefined, telephone: nouveau.telephone.trim() || undefined }
     const propre = (x: Personne) => ({ nom: x.nom.trim(), prenom: x.prenom.trim() || null, passport: x.passport || null, sexe: x.sexe || null,
-      ...(billet ? { pnr: (x.pnr ?? '').trim() || null } : {}) })
+      ...(billet ? { pnr: (x.pnr ?? '').trim() || null } : {}),
+      ...(parPassager ? { prix_achat: x.achat ?? null, frais: x.frais ?? 0 } : {}) })
 
     if (billet) {
       const v = {
@@ -170,6 +202,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
         p.flight_details = v
         p.passenger_is_client = clientVoyage
         if (clientVoyage && pnrClient.trim()) p.client_pnr = pnrClient.trim()
+        if (clientVoyage && parPassager) Object.assign(p, { client_prix_achat: tarifClient.achat ?? null, client_frais: tarifClient.frais ?? 0 })
         if (remplies.length) p.passengers = remplies.map(propre)
       }
     } else {
@@ -262,15 +295,49 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
         <SectionFiche titre="Prix" Icone={Receipt}>
           <GrilleChamps cols={3}>
             <ChampFournisseur f={fournisseur} erreur={voir('fournisseur')} />
-            <ChampMontant label="Prix d'achat" requis value={achat} onChange={setAchat} zeroVide erreur={voir('achat')} />
-            <ChampMontant label="Frais de l'agence" value={fees} onChange={setFees} zeroVide />
-            <div>
-              <span className="label">Prix pour le client</span>
-              <p className="flex min-h-[2.5rem] items-center text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">{money(totalTtc)}</p>
-              {tva > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">Dont TVA {tauxTexte(taux!)} des frais : {money(tva)}</p>}
-            </div>
+            {lignes.length > 1 && (
+              <div className="sm:col-span-3">
+                <ChoixRadio className="[&_[role=radiogroup]]:flex-row [&_[role=radiogroup]]:flex-wrap [&_[role=radiogroup]]:gap-x-6" label="Prix des billets" value={chacun ? 'chacun' : 'seul'} onChange={choisirTarifs}
+                  options={[{ value: 'chacun', label: 'Un tarif par passager' }, { value: 'seul', label: 'Un seul prix pour tous' }]} />
+              </div>
+            )}
+            {!parPassager && <>
+              <ChampMontant label={lignes.length > 1 ? "Prix d'achat, tous les billets" : "Prix d'achat"} requis value={achat} onChange={(n) => majPrix({ achat: n })} zeroVide erreur={voir('achat')} />
+              <ChampMontant label={lignes.length > 1 ? "Frais de l'agence, en tout" : "Frais de l'agence"} value={fees} onChange={(n) => majPrix({ frais: n })} zeroVide />
+              <div>
+                <span className="label">Prix pour le client</span>
+                <p className="flex min-h-[2.5rem] items-center text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">{money(totalTtc)}</p>
+                {tva > 0 && <p className="text-xs text-gray-500 dark:text-gray-400">Dont TVA {tauxTexte(taux!)} des frais : {money(tva)}</p>}
+              </div>
+            </>}
           </GrilleChamps>
-          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le prix d'achat devient une dépense « {billet ? 'Achat billets' : 'Achat assurances'} »{fournisseur.nom ? ` chez ${fournisseur.nom}` : ''}. Le client ne voit ni le fournisseur ni le prix d'achat, seulement le prix total.</p>
+          {parPassager && (
+            <div className="mt-3">
+              <ul className="divide-y divide-[#052468]/[0.07] dark:divide-white/[0.07]">
+                {lignes.map((l, i) => (
+                  <li key={l.cle} className="grid grid-cols-2 items-start gap-x-2 gap-y-1.5 py-2.5 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_7.5rem] sm:gap-3 sm:py-1.5">
+                    <p className={cx('min-w-0 break-words text-sm font-medium text-gray-900 dark:text-gray-100 sm:flex sm:min-h-[2.5rem] sm:items-center', i > 0 ? 'sm:mt-1.5' : 'sm:mt-[1.85rem]')}>{l.nom}</p>
+                    <p className={cx('text-right text-sm font-bold tabular-nums text-gray-900 dark:text-gray-100 sm:order-last sm:flex sm:min-h-[2.5rem] sm:items-center sm:justify-end', i > 0 ? 'sm:mt-1.5' : 'sm:mt-[1.85rem]')}>
+                      <span className="sr-only">Prix pour le client : </span>{money((l.achat ?? 0) + (l.frais ?? 0))}
+                    </p>
+                    <ChampMontant label={<span className={i > 0 ? 'sm:sr-only' : undefined}>Prix d'achat<span className="sr-only"> de {l.nom}</span></span>}
+                      value={l.achat ?? null} onChange={(n) => majTarif(l.cle, { achat: n })} erreur={voir('tarifs') && l.achat == null ? 'À indiquer' : undefined} />
+                    <ChampMontant label={<span className={i > 0 ? 'sm:sr-only' : undefined}>Frais de l'agence<span className="sr-only"> pour {l.nom}</span></span>}
+                      value={l.frais ?? null} onChange={(n) => majTarif(l.cle, { frais: n })} zeroVide />
+                  </li>
+                ))}
+              </ul>
+              {(voir('tarifs') || voir('achat')) && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">{voir('tarifs') || voir('achat')}</p>}
+              {(lignes[0].achat ?? 0) > 0 && sansTarif.length > 0 && (
+                <Button onClick={reporter} sx={{ ml: -1 }}>{sansTarif.length > 1 ? `Mettre le tarif de ${lignes[0].nom} aux ${sansTarif.length} autres` : `Mettre le tarif de ${lignes[0].nom} à ${sansTarif[0].nom}`}</Button>
+              )}
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[#052468]/[0.1] pt-3 dark:border-white/[0.1]">
+                <span className="text-[13px] tabular-nums text-gray-600 dark:text-gray-300">Achat {money(achat ?? 0)}, frais {money(fees ?? 0)}{tva > 0 ? `, TVA ${tauxTexte(taux!)} des frais ${money(tva)}` : ''}</span>
+                <span className="text-sm text-gray-600 dark:text-gray-300">Prix pour le client <span className="ml-1 text-lg font-bold tabular-nums text-gray-900 dark:text-gray-100">{money(totalTtc)}</span></span>
+              </div>
+            </div>
+          )}
+          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le prix d'achat devient une dépense « {billet ? 'Achat billets' : 'Achat assurances'} »{fournisseur.nom ? ` chez ${fournisseur.nom}` : ''}. Le client ne voit ni le fournisseur ni le prix d'achat, seulement {parPassager ? 'le prix de chaque passager et le total' : 'le prix total'}.</p>
           <div className="mt-4">
             <Depliant label="Acompte et notes" ouvert={plus} onBasculer={() => setPlus((v) => !v)}>
               <GrilleChamps cols={3}>

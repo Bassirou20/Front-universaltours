@@ -103,8 +103,17 @@ export function resumePrestation(r: any): string {
   return r?.produit?.nom ?? ''
 }
 
+/** Un billet dont chaque passager a son tarif, tant que leur somme est bien le prix de la vente (même règle que le serveur). */
+export function unTarifParPassager(r: any): boolean {
+  if (r?.type !== 'billet_avion') return false
+  const gens = voyageurs(r).filter((p) => p.role === 'passenger')
+  if (gens.length < 2 || gens.some((p) => p.prix_achat == null)) return false
+  const somme = gens.reduce((s, p) => s + Number(p.prix_achat) + Number(p.frais ?? 0), 0)
+  return Math.abs(somme - (Number(r.montant_total) - Number(r.montant_tva ?? 0))) < 0.5
+}
+
 /** Les voyageurs d'un dossier (passagers, assurés, occupants), sans doublon. */
-export function voyageurs(r: any): Array<{ id?: number; nom: string; prenom?: string | null; passport?: string | null; role?: string | null; pnr?: string | null }> {
+export function voyageurs(r: any): Array<{ id?: number; nom: string; prenom?: string | null; passport?: string | null; role?: string | null; pnr?: string | null; prix_achat?: string | number | null; frais?: string | number | null }> {
   const l = Array.isArray(r?.participants) ? r.participants : []
   return l.filter((p: any) => p && (p.nom || p.prenom))
 }

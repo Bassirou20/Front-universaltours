@@ -35,7 +35,7 @@ import { SuiviAgencePanel } from '../suivi/SuiviAgencePanel'
 import PenaltyModal from './PenaltyModal'
 import { SejourQuickForm } from './SejourQuickForm'
 import { BilletForm } from './BilletForm'
-import { StatutResa, estAnnulee, resumePrestation, typeDe, useEnregistrerResa, voyageurs } from './reservationShared'
+import { StatutResa, estAnnulee, resumePrestation, typeDe, unTarifParPassager, useEnregistrerResa, voyageurs } from './reservationShared'
 import { DossierBloc } from '../dossiers/dossierShared'
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur } from '../../lib/erreurs'
@@ -289,6 +289,7 @@ export default function ReservationDetailsPage() {
   const modifiable = !lecture && !annulee && (sejour || r.type === 'billet_avion' || r.type === 'assurance')
   const paiementRecu = (Array.isArray(r.factures) ? r.factures : []).some((f: any) => (f.paiements ?? []).some((p: any) => p.statut !== 'annule'))
   const gens = voyageurs(r)
+  const tarifs = unTarifParPassager(r)
   const penalites: any[] = Array.isArray(r.penalites) ? r.penalites : []
   const resume = resumePrestation(r)
   const facturesActives: any[] = (Array.isArray(r.factures) ? r.factures : []).filter((f: any) => f.statut !== 'annule' && f.statut !== 'brouillon')
@@ -356,10 +357,16 @@ export default function ReservationDetailsPage() {
             {gens.length ? (
               <ul className="divide-y divide-[#052468]/[0.07] dark:divide-white/[0.07]">
                 {gens.map((p, i) => (
-                  <li key={p.id ?? i} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                    <span className="min-w-0 truncate font-medium text-gray-900 dark:text-gray-100">{[p.prenom, p.nom].filter(Boolean).join(' ')}</span>
+                  <li key={p.id ?? i} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+                    <span className="min-w-0 flex-1 break-words font-medium text-gray-900 dark:text-gray-100">{[p.prenom, p.nom].filter(Boolean).join(' ')}</span>
                     {p.passport && <span className="shrink-0 text-[13px] text-gray-500 dark:text-gray-400">Passeport {p.passport}</span>}
                     {pnrsDes(r).length > 1 && p.pnr && <Etat ton="ciel">PNR {String(p.pnr).toUpperCase()}</Etat>}
+                    {tarifs && (
+                      <span className="w-full text-[13px] tabular-nums text-gray-500 dark:text-gray-400 sm:w-auto sm:min-w-[15rem] sm:text-right">
+                        <b className="font-semibold text-gray-900 dark:text-gray-100">{money(Number(p.prix_achat) + Number(p.frais ?? 0))}</b>
+                        <span className="sm:block">{' '}(achat {money(p.prix_achat)}, frais {money(p.frais ?? 0)})</span>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
