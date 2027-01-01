@@ -1,0 +1,7 @@
+# hironda.com
+# Les pages privées (application, liens de suivi) ne sont pas bloquées ici : elles portent
+# « noindex », que les moteurs doivent pouvoir lire.
+User-agent: *
+Allow: /
+
+Sitemap: https://hironda.com/sitemap.xml

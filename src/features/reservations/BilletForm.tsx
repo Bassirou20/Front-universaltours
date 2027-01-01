@@ -1,6 +1,6 @@
 // src/features/reservations/BilletForm.tsx
 // Billet d'avion et assurance sur UN SEUL écran, comme l'hôtel et la voiture.
-import React, { useId, useMemo, useState } from 'react'
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
@@ -27,6 +27,8 @@ type Props = {
   /** Réservation existante (modification) ou préremplissage (client choisi depuis sa fiche). */
   defaultValues?: any
   submitting?: boolean
+  /** Ouvre directement sur les tarifs de chaque passager (« Modifier les tarifs »). */
+  surLesTarifs?: boolean
   onCancel: () => void
   /** `devis` : enregistrée « en attente », à confirmer quand le client accepte. */
   onSubmit: (payload: Record<string, any>, opts: { devis: boolean }) => void
@@ -41,7 +43,7 @@ const day = (v: unknown) => (v ? String(v).slice(0, 10) : '')
 const meme = (a: { nom?: string | null; prenom?: string | null }, b: { nom?: string | null; prenom?: string | null }) =>
   `${a.prenom ?? ''} ${a.nom ?? ''}`.trim().toLowerCase() === `${b.prenom ?? ''} ${b.nom ?? ''}`.trim().toLowerCase()
 
-export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSubmit }: Props) {
+export function BilletForm({ kind, defaultValues: dv, submitting, surLesTarifs, onCancel, onSubmit }: Props) {
   const uid = useId()
   const billet = kind === 'billet_avion'
   const edition = !!dv?.id
@@ -96,7 +98,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   }))
   const [tarifClient, setTarifClient] = useState<Tarif>({})
   // Un ancien billet à plusieurs garde son prix unique tant qu'on ne demande pas autre chose
-  const [chacun, setChacun] = useState(() => !(edition && participants.length > 1 && !tarifsConnus))
+  const [chacun, setChacun] = useState(() => surLesTarifs || !(edition && participants.length > 1 && !tarifsConnus))
   const lignes: Array<Tarif & { cle: number; nom: string }> = !billet ? [] : [
     ...(!edition && clientVoyage ? [{ cle: -1, nom: client?.label || [nouveau?.prenom, nouveau?.nom].filter(Boolean).join(' ') || 'Le client', ...tarifClient }] : []),
     ...personnes.flatMap((p, i) => (p.nom.trim() ? [{ cle: i, nom: [p.prenom, p.nom].filter(Boolean).join(' ').trim(), achat: p.achat, frais: p.frais }] : [])),
@@ -123,6 +125,24 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
   const taux = edition ? (Number(dv?.tva_taux) > 0 ? Number(dv.tva_taux) : null) : tauxTva
   const tva = tvaSur(fees ?? 0, taux)
   const totalTtc = total + tva
+  // Modification : ce qui est déjà enregistré, pour voir l'effet sur le prix avant d'enregistrer
+  const avant = edition ? { achat: Number(dv?.montant_sous_total) || 0, frais: Number(dv?.montant_taxes) || 0, total: Number(dv?.montant_total) || 0 } : null
+  const aRepartir = avant && !tarifsConnus && tarifManque ? { achat: Math.max(0, avant.achat - (achat ?? 0)), frais: Math.max(0, avant.frais - (fees ?? 0)) } : null
+  const prixChange = !!avant && !aRepartir && Math.abs(totalTtc - avant.total) >= 1
+  const zonePrix = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!surLesTarifs) return
+    // Après l'ouverture de la fenêtre : la section Prix en vue, le premier tarif prêt à saisir
+    const t = setTimeout(() => {
+      const zone = zonePrix.current
+      // Seul le contenu de la fenêtre défile : scrollIntoView ferait aussi glisser son titre
+      let cadre = zone?.parentElement ?? null
+      while (cadre && !/auto|scroll/.test(getComputedStyle(cadre).overflowY)) cadre = cadre.parentElement
+      if (zone && cadre) cadre.scrollTop += zone.getBoundingClientRect().top - cadre.getBoundingClientRect().top - 12
+      zone?.querySelector<HTMLInputElement>('li input')?.focus({ preventScroll: true })
+    }, 250)
+    return () => clearTimeout(t)
+  }, [surLesTarifs])
 
   // ── Acompte et notes ──
   const [plus, setPlus] = useState(Boolean(dv?.notes))
@@ -292,6 +312,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
           {voir('voyageurs') && <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-400">{voir('voyageurs')}</p>}
         </SectionFiche>
 
+        <div ref={zonePrix}>
         <SectionFiche titre="Prix" Icone={Receipt}>
           <GrilleChamps cols={3}>
             <ChampFournisseur f={fournisseur} erreur={voir('fournisseur')} />
@@ -337,6 +358,17 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
               </div>
             </div>
           )}
+          {aRepartir && avant && (
+            <p role="status" className="mt-2 text-[13px] text-gray-700 dark:text-gray-200">
+              Prix enregistré : achat {money(avant.achat)}, frais {money(avant.frais)}.
+              {(aRepartir.achat > 0 || aRepartir.frais > 0) && <> Reste à répartir : <b className="font-semibold tabular-nums">achat {money(aRepartir.achat)}, frais {money(aRepartir.frais)}</b>.</>}
+            </p>
+          )}
+          {prixChange && avant && (
+            <p role="status" className="mt-2 text-[13px] text-gray-700 dark:text-gray-200">
+              Le prix de la vente passe de {money(avant.total)} à <b className="font-semibold tabular-nums">{money(totalTtc)}</b>{dv?.statut === 'confirmee' ? '. La facture sera mise à jour.' : '.'}
+            </p>
+          )}
           <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">Le prix d'achat devient une dépense « {billet ? 'Achat billets' : 'Achat assurances'} »{fournisseur.nom ? ` chez ${fournisseur.nom}` : ''}. Le client ne voit ni le fournisseur ni le prix d'achat, seulement {parPassager ? 'le prix de chaque passager et le total' : 'le prix total'}.</p>
           <div className="mt-4">
             <Depliant label="Acompte et notes" ouvert={plus} onBasculer={() => setPlus((v) => !v)}>
@@ -353,6 +385,7 @@ export function BilletForm({ kind, defaultValues: dv, submitting, onCancel, onSu
             </Depliant>
           </div>
         </SectionFiche>
+        </div>
       </div>
 
       <aside className="space-y-4 self-start rounded-xl border border-[#052468]/[0.1] bg-[#F3F6FB] p-4 dark:border-white/[0.1] dark:bg-[#151f35] lg:sticky lg:top-0">

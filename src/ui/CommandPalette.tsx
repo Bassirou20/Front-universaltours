@@ -42,7 +42,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,
 
 export function CommandPalette() {
   const navigate = useNavigate()
-  const { isAdmin, isSuperAdmin, isComptable } = useRole()
+  const { isAdmin, isSuperAdmin, isComptable, peutFinances } = useRole()
   const { hasModule } = useAgency()
   const uid = useId()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -94,12 +94,13 @@ export function CommandPalette() {
         if (path === '/depenses' || path === '/fournisseurs') return hasModule('suppliers_expenses')
         if (path === '/dossiers') return hasModule('dossiers')
         if (path === '/devis') return !isComptable
+        if (path === '/resultat') return peutFinances
         return true
       })
       .map(([path, m]) => ({
         key: `page:${path}`, group: 'Pages', label: m.label, hint: m.parent, icon: m.icon ?? <Search size={14} />, to: path,
       })),
-  [isAdmin, isSuperAdmin, isComptable, hasModule])
+  [isAdmin, isSuperAdmin, isComptable, peutFinances, hasModule])
 
   // Le comptable consulte les opérations : pas de création depuis la palette
   const actions: Item[] = isSuperAdmin || isComptable ? [] : [

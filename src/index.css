@@ -138,6 +138,8 @@ select.input:disabled { cursor: not-allowed; opacity: 0.6; }
 /* Fenêtres : barre de titre teintée, contenu aéré */
 .ut-dialog-titre { @apply flex items-center gap-3 border-b border-[#052468]/[0.08] bg-[#F3F6FB] dark:border-white/[0.08] dark:bg-[#151f35]; padding: 12px 14px 12px 24px !important; }
 .ut-dialog-titre h2 { @apply text-[17px] font-bold text-[var(--ut-navy)] dark:text-white; }
+/* relative : les cases à cocher invisibles restent dans la zone qui défile, sinon toute la fenêtre glisse et laisse un vide en bas */
+.ut-dialog-contenu { position: relative; }
 .ut-dialog-titre + .ut-dialog-contenu, .ut-dialog-contenu { padding: 20px 24px 24px; }
 /* Pied des formulaires : Annuler et Enregistrer à droite ; collé en bas des fenêtres */
 .ut-pied-form { @apply mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-[#052468]/[0.08] pt-4 dark:border-white/[0.08]; }

@@ -20,7 +20,7 @@ const {
   inscriptionDetails: InscriptionDetailsPage, dossiers: DossiersPage, dossierDetails: DossierDetailsPage,
   cotations: CotationsPage, cotationEditor: CotationEditorPage, factures: FacturesPage, tri: TriPage,
   paiements: PaiementsPage, fournisseurs: FournisseursPage, users: UsersPage, depenses: DepensesPage,
-  avoirs: AvoirsPage, activites: ActivitesPage, profile: ProfilePage, notifications: NotificationsPage,
+  resultat: ResultatPage, avoirs: AvoirsPage, activites: ActivitesPage, profile: ProfilePage, notifications: NotificationsPage,
   agencySettings: AgencySettingsPage, subscription: SubscriptionPage, paiementTest: PaiementTestPage,
   saAgencies: SuperAdminAgenciesPage, saDashboard: SuperAdminDashboardPage, saActivity: SuperAdminActivityPage,
   saRevenue: SuperAdminRevenuePage, saAnnouncements: SuperAdminAnnouncementsPage, notFound: NotFoundPage,
@@ -124,6 +124,7 @@ export default function App() {
         <Route path="/factures"             element={<L><FacturesPage /></L>} />
         <Route path="/factures/tri"         element={<L><TriPage /></L>} />
         <Route path="/paiements"            element={<L><PaiementsPage /></L>} />
+        <Route path="/resultat"             element={<L><ResultatPage /></L>} />
         <Route path="/fournisseurs"         element={<L><FournisseursPage /></L>} />
         <Route path="/users"                element={<L><UsersPage /></L>} />
         <Route path="/activites"            element={<L><ActivitesPage /></L>} />

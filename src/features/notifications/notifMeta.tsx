@@ -4,7 +4,7 @@ import React from 'react'
 import {
   CalendarCheck, CheckCircle2, Ban, Scale, Wallet, Receipt, Hourglass, Stamp, BadgeCheck, XCircle,
   UserPlus, KeyRound, Crown, AlarmClock, AlertTriangle, Megaphone, BarChart3, Building2, CircleDollarSign,
-  Mail, Bell, Ticket, Compass, Repeat, CreditCard, ListChecks, MessageSquare, type IconComponent,
+  Mail, Bell, Ticket, Compass, Repeat, CreditCard, ListChecks, MessageSquare, Lock, type IconComponent,
 } from '../../ui/icons'
 
 type Tone = 'navy' | 'green' | 'red' | 'amber' | 'orange'
@@ -33,6 +33,7 @@ export const NOTIF_TYPES: Record<string, Meta> = {
   proposition_question: { label: 'Question sur une proposition', Icon: MessageSquare, tone: 'orange' },
   payment_received: { label: 'Paiement reçu', Icon: Wallet, tone: 'green' },
   invoice_paid: { label: 'Facture soldée', Icon: Receipt, tone: 'green' },
+  mois_cloture: { label: 'Clôture des mois', Icon: Lock, tone: 'navy' },
   invoice_overdue: { label: 'Factures à relancer', Icon: Hourglass, tone: 'orange' },
   visa_created: { label: 'Nouvelle demande de visa', Icon: Stamp, tone: 'navy' },
   visa_granted: { label: 'Visa accordé', Icon: BadgeCheck, tone: 'green' },

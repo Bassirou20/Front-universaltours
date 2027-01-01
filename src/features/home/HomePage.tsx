@@ -23,6 +23,7 @@ import AccessRequestModal from './AccessRequestModal'
 import DemoFenetre from '../demo/DemoFenetre'
 import { AGENCY, agencyWhatsAppUrl } from '../../lib/agencyConfig'
 import { JOURS_ESSAI } from '../../lib/essai'
+import { useAujourdhui } from '../../lib/aujourdhui'
 import { FORMULES, prixFormule } from '../../lib/formules'
 import { googleActif } from '../auth/GoogleButton'
 import logoMark from '../../assets/brand/hironda-mark.png'
@@ -105,8 +106,7 @@ const PUBLICS: { icon: ReactNode; photo: string; titre: string; texte: string }[
 ]
 
 // Les 7 derniers mois, pour l'exemple de graphique des encaissements (« Juil », « Août », « Déc »…)
-function derniersMois(n: number) {
-  const auj = new Date()
+function derniersMois(n: number, auj: Date) {
   return Array.from({ length: n }, (_, i) => {
     const d = new Date(auj.getFullYear(), auj.getMonth() - (n - 1 - i), 1)
     const m = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '')
@@ -318,7 +318,8 @@ export default function HomePage() {
   const [demo, setDemo] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [menu, setMenu] = useState(false)
-  const mois = derniersMois(7)
+  const auj = useAujourdhui()
+  const mois = derniersMois(7, auj)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12)
@@ -891,7 +892,7 @@ export default function HomePage() {
         </nav>
         <p className="inline-flex flex-wrap items-center justify-center gap-x-1.5">
           <ShieldCheck size={14} aria-hidden="true" />
-          © {new Date().getFullYear()} Hironda. Tous droits réservés. Fait à Dakar pour les agences de voyage. Photos{' '}
+          © {auj.getFullYear()} Hironda. Tous droits réservés. Fait à Dakar pour les agences de voyage. Photos{' '}
           <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#1a1916]">Unsplash</a>
         </p>
       </footer>

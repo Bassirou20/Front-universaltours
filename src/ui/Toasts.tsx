@@ -144,7 +144,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ToastCtx.Provider value={valeur}>
       {children}
-      {createPortal(
+      {items.length > 0 && createPortal(
         <div className="fixed right-5 top-5 z-[9999] flex flex-col gap-2">
           {items.map((t) => (
             <ToastItem key={t.id} toast={t} onRemove={remove} />

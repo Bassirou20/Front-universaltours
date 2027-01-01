@@ -9,7 +9,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import LinearProgress from '@mui/material/LinearProgress'
 import {
   Pencil, CheckCircle2, CreditCard, FileDown, FileText, AlertTriangle, XCircle, Trash2, Users, StickyNote,
-  MessageCircle, Receipt, ArrowRight, Ticket, ListChecks,
+  MessageCircle, Receipt, ArrowRight, Ticket, ListChecks, Tag,
 } from '../../ui/icons'
 import { api } from '../../lib/axios'
 import { cx, money } from '../../lib/helpers'
@@ -40,6 +40,7 @@ import { DossierBloc } from '../dossiers/dossierShared'
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur } from '../../lib/erreurs'
 import { useLectureSeule } from '../../ui/LectureSeule'
+import { PrixAchatModal, venteDeReservation } from '../comptabilite/PrixAchat'
 
 const CLASSES: Record<string, string> = { economique: 'Économique', business: 'Affaires', premiere: 'Première' }
 const PENALITES: Record<string, string> = { annulation: 'Annulation', modification: 'Modification', no_show: 'Absence au départ', autre: 'Autre' }
@@ -136,7 +137,11 @@ function Prestation({ r }: { r: any }) {
 }
 
 /** Factures du dossier, argent reçu et rendu, encaissement. */
-function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaisser: (f: any) => void; onFacturer: () => void; facturation: boolean }) {
+function Argent({ r, onEncaisser, onFacturer, facturation, onPrixAchat }: {
+  r: any; onEncaisser: (f: any) => void; onFacturer: () => void; facturation: boolean
+  /** Responsables et comptable : renseigner ou corriger le prix d'achat seul. */
+  onPrixAchat?: () => void
+}) {
   const toast = useToast()
   // Les factures en brouillon (devis pas encore accepté) ne comptent pas : rien n'est dû
   const factures: any[] = (Array.isArray(r.factures) ? r.factures : []).filter((f: any) => f.statut !== 'annule' && f.statut !== 'brouillon')
@@ -150,9 +155,11 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
   const aRegler = factures.find((f) => (Number(f.montant_total) || 0) - payeDe(f) > 0.5)
   const lignes = mouvements(r)
   // Détail interne : achat et frais (billet, assurance), ou frais ajoutés à un séjour ; et la TVA de l'agence
-  const achat = (['billet_avion', 'assurance'].includes(String(r.type)) && Number(r.montant_sous_total) > 0) || Number(r.montant_taxes) > 0
+  const achat = (['billet_avion', 'assurance'].includes(String(r.type)) && Number(r.montant_sous_total) > 0) || Number(r.montant_taxes) > 0 || !!r.achat_confirme_le
+  const vente = venteDeReservation(r)
+  const achatManque = !!onPrixAchat && vente.prix_achat === null
   const tva = Number(r.montant_tva) || 0
-  const libelleAchat = r.type === 'hotel' ? 'Prix du séjour' : r.type === 'voiture' ? 'Prix de la location' : "Prix d'achat"
+  const libelleAchat = r.achat_confirme_le ? "Prix d'achat" : r.type === 'hotel' ? 'Prix du séjour' : r.type === 'voiture' ? 'Prix de la location' : "Prix d'achat"
   const pdf = (f: any) => ouvrirPdf(`/factures/${f.id}/pdf`).catch((e) => toast.push(toastErreur("La facture n'a pas pu être ouverte", e)))
 
   return (
@@ -165,7 +172,7 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
         </LignesInfos>
         {total > 0 && <LinearProgress variant="determinate" value={pct} color="success" aria-label={`Payé à ${pct} %`} sx={{ height: 6, borderRadius: 3 }} />}
 
-        {(achat || r.fournisseur_nom) && (
+        {(achat || r.fournisseur_nom || achatManque) && (
           <dl className="space-y-1 rounded-[10px] bg-[#F3F6FB] px-3 py-2.5 text-[13px] dark:bg-[#151f35]" aria-label="Détail interne, jamais montré au client">
             {r.fournisseur_nom && <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>Fournisseur</dt><dd className="min-w-0 break-words text-right font-medium text-gray-800 dark:text-gray-100">{r.fournisseur_nom}</dd></div>}
             {achat && <>
@@ -174,6 +181,12 @@ function Argent({ r, onEncaisser, onFacturer, facturation }: { r: any; onEncaiss
             </>}
             {tva > 0 && <div className="flex justify-between gap-2 text-gray-600 dark:text-gray-300"><dt>TVA {r.tva_taux ? tauxTexte(r.tva_taux) : ''} des frais</dt><dd className="tabular-nums">{money(tva)}</dd></div>}
             <p className="text-gray-500 dark:text-gray-400">{tva > 0 ? "Interne : le client voit le prix et la TVA, jamais le prix d'achat ni les frais." : 'Interne : le client ne voit que le prix.'}</p>
+            {onPrixAchat && (
+              <div className="flex flex-wrap items-center justify-between gap-x-3 pt-1">
+                {achatManque && <span className="font-medium text-[var(--ut-orange-texte)]">Prix d'achat non renseigné</span>}
+                <Button size="small" onClick={onPrixAchat} startIcon={<Tag size={16} />} sx={{ ml: 'auto' }}>{achatManque ? 'Renseigner' : "Corriger le prix d'achat"}</Button>
+              </div>
+            )}
           </dl>
         )}
 
@@ -236,10 +249,11 @@ export default function ReservationDetailsPage() {
   const navigate = useNavigate()
   const toast = useToast()
   const rafraichir = useRafraichirArgent()
-  const { isAdmin } = useRole()
+  const { isAdmin, peutFinances } = useRole()
+  const [prixAchat, setPrixAchat] = useState(false)
   const lecture = useLectureSeule()
   const { agency } = useAgency()
-  const [modif, setModif] = useState(false)
+  const [modif, setModif] = useState<false | 'tout' | 'tarifs'>(false)
   const [fenetre, setFenetre] = useState<'penalite' | 'annuler' | 'supprimer' | 'whatsapp' | null>(null)
   const [encaisser, setEncaisser] = useState<any | null>(null)
   const ajoutTache = useAjoutTache()
@@ -290,6 +304,7 @@ export default function ReservationDetailsPage() {
   const paiementRecu = (Array.isArray(r.factures) ? r.factures : []).some((f: any) => (f.paiements ?? []).some((p: any) => p.statut !== 'annule'))
   const gens = voyageurs(r)
   const tarifs = unTarifParPassager(r)
+  const tarifsModifiables = modifiable && r.type === 'billet_avion' && gens.length > 1
   const penalites: any[] = Array.isArray(r.penalites) ? r.penalites : []
   const resume = resumePrestation(r)
   const facturesActives: any[] = (Array.isArray(r.factures) ? r.factures : []).filter((f: any) => f.statut !== 'annule' && f.statut !== 'brouillon')
@@ -334,7 +349,7 @@ export default function ReservationDetailsPage() {
                   Confirmer
                 </Button>
               )}
-              {modifiable && <Button variant="contained" onClick={() => setModif(true)} startIcon={<Pencil size={18} />} sx={{ minHeight: 40 }}>Modifier</Button>}
+              {modifiable && <Button variant="contained" onClick={() => setModif('tout')} startIcon={<Pencil size={18} />} sx={{ minHeight: 40 }}>Modifier</Button>}
               <ActionsMenu items={menu} label="Plus d'actions" buttonClassName={menuFiche} />
             </>
           )} />
@@ -353,7 +368,14 @@ export default function ReservationDetailsPage() {
           <Prestation r={r} />
 
           <SectionFiche titre={r.type === 'billet_avion' ? 'Passagers' : r.type === 'assurance' ? 'Assuré' : 'Bénéficiaires'} Icone={Users} sansMarge={gens.length > 0}
-            actions={<span className="text-[13px] text-gray-500 dark:text-gray-400">{pluriel(Math.max(gens.length, Number(r.nombre_personnes) || 0), 'personne')}</span>}>
+            actions={(
+              <span className="flex items-center justify-end gap-x-3">
+                <span className={cx('text-[13px] text-gray-500 dark:text-gray-400', tarifsModifiables && 'hidden sm:inline')}>{pluriel(Math.max(gens.length, Number(r.nombre_personnes) || 0), 'personne')}</span>
+                {tarifsModifiables && (
+                  <Button size="small" onClick={() => setModif('tarifs')} startIcon={<Pencil size={16} />}>Modifier les tarifs</Button>
+                )}
+              </span>
+            )}>
             {gens.length ? (
               <ul className="divide-y divide-[#052468]/[0.07] dark:divide-white/[0.07]">
                 {gens.map((p, i) => (
@@ -405,18 +427,19 @@ export default function ReservationDetailsPage() {
         </div>
 
         <div className="space-y-4 min-w-0">
-          <Argent r={r} onEncaisser={setEncaisser} onFacturer={() => mFacturer.mutate()} facturation={mFacturer.isPending} />
+          <Argent r={r} onEncaisser={setEncaisser} onFacturer={() => mFacturer.mutate()} facturation={mFacturer.isPending}
+            onPrixAchat={peutFinances && !annulee && Number(r.montant_total) > 0 ? () => setPrixAchat(true) : undefined} />
           <SuiviAgencePanel type="reservation" id={Number(r.id)} onPaiement={rafraichir} />
           <p className="px-1 text-[13px] text-gray-500 dark:text-gray-400">Créée le {jour(r.created_at)}{r.updated_at && r.updated_at !== r.created_at ? `, modifiée le ${jour(r.updated_at)}` : ''}.</p>
         </div>
       </div>
 
-      <Modal open={modif} onClose={() => setModif(false)} title={`Modifier ${r.reference ?? 'la réservation'}`} widthClass="max-w-5xl">
+      <Modal open={!!modif} onClose={() => setModif(false)} title={`Modifier ${r.reference ?? 'la réservation'}`} widthClass="max-w-5xl">
         {modif && (sejour ? (
           <SejourQuickForm kind={r.type} defaultValues={r} submitting={enregistrer.isPending} onCancel={() => setModif(false)}
             onSubmit={(payload) => enregistrer.mutate({ payload, id: r.id }, { onSuccess: () => setModif(false) })} />
         ) : (
-          <BilletForm kind={r.type} defaultValues={r} submitting={enregistrer.isPending} onCancel={() => setModif(false)}
+          <BilletForm kind={r.type} defaultValues={r} surLesTarifs={modif === 'tarifs'} submitting={enregistrer.isPending} onCancel={() => setModif(false)}
             onSubmit={(payload) => enregistrer.mutate({ payload, id: r.id }, { onSuccess: () => setModif(false) })} />
         ))}
       </Modal>
@@ -428,6 +451,8 @@ export default function ReservationDetailsPage() {
             onDone={() => setEncaisser(null)} onCancel={() => setEncaisser(null)} />
         )}
       </Modal>
+
+      <PrixAchatModal vente={prixAchat ? venteDeReservation(r) : null} onClose={() => setPrixAchat(false)} />
 
       <PenaltyModal open={fenetre === 'penalite'} onClose={() => setFenetre(null)} reservation={r} withCancel={false} onSuccess={rafraichir} />
       <PenaltyModal open={fenetre === 'annuler'} onClose={() => setFenetre(null)} reservation={r} withCancel onSuccess={rafraichir} />

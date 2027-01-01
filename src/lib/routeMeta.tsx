@@ -3,7 +3,8 @@
 // Toute nouvelle route de App.tsx doit avoir une entrée ici.
 import React, { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { LayoutGrid, Users, Hotel, CalendarCheck, Stamp, FileText, CreditCard, TrendingDown, Truck, Activity, Settings, User, Bell, BarChart3, Building, Megaphone, Calculator, Compass, CalendarDays, Ticket, Banknote, Wallet, UserCheck, Crown, FolderOpen, AlarmClock, ListChecks } from '../ui/icons'
+import { pagePublique } from './referencement'
+import { LayoutGrid, Users, Hotel, CalendarCheck, Stamp, FileText, CreditCard, TrendingDown, Truck, Activity, Settings, User, Bell, BarChart3, Building, Megaphone, Calculator, Compass, CalendarDays, Ticket, Banknote, Wallet, UserCheck, Crown, FolderOpen, AlarmClock, ListChecks, Scale } from '../ui/icons'
 
 export type RouteMeta = {
   /** Libellé affiché dans le fil d'Ariane et le titre d'onglet. */
@@ -34,6 +35,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   '/avoirs':          { label: 'Avoirs clients',         icon: <Wallet size={14} />,     parent: 'Finance' },
   '/depenses':        { label: 'Dépenses',               icon: <TrendingDown size={14} />,  parent: 'Finance' },
   '/fournisseurs':    { label: 'Fournisseurs',           icon: <Truck size={14} />,         parent: 'Finance' },
+  '/resultat':        { label: 'Compte de résultat',     icon: <Scale size={14} />,         parent: 'Finance' },
   '/users':           { label: 'Utilisateurs',           icon: <UserCheck size={14} />,   parent: 'Administration' },
   '/activites':       { label: "Journal d'activité",     icon: <Activity size={14} />,      parent: 'Administration' },
   '/agency/abonnement': { label: 'Abonnement',           icon: <Crown size={14} />,    parent: 'Administration' },
@@ -83,13 +85,15 @@ export function useRouteMeta(): RouteMeta | null {
 
 /**
  * Met à jour le titre de l'onglet à chaque changement de page :
- * « Clients – Hironda ». Monté une fois dans App.tsx.
+ * « Clients – Hironda ». Les pages publiques gardent le titre lu par Google (referencement.ts).
+ * Monté une fois dans App.tsx.
  */
 export function DocumentTitle() {
   const { pathname } = useLocation()
   useEffect(() => {
     const meta = getRouteMeta(pathname)
-    document.title = meta ? `${meta.label} – ${APP_NAME}` : APP_NAME
+    const publique = pagePublique(pathname)
+    document.title = publique ? publique.titre : meta ? `${meta.label} – ${APP_NAME}` : APP_NAME
   }, [pathname])
   return null
 }

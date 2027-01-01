@@ -23,7 +23,7 @@ export function Operations({ children }: { children: React.ReactNode }) {
     <LectureSeuleCtx.Provider value>
       <div className="space-y-4">
         <Alert severity="info" role="status" sx={{ borderRadius: '10px', py: 0 }}>
-          Profil Comptable : vous consultez cette page. Encaisser et envoyer une facture ou un reçu restent possibles.
+          Profil Comptable : vous consultez cette page. Encaisser, renseigner un prix d'achat et envoyer une facture ou un reçu restent possibles.
         </Alert>
         {children}
       </div>

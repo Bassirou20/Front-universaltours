@@ -76,6 +76,8 @@ export type DemandeVisa = {
   date_restitution: string | null
   frais_consulaires: number
   frais_service: number
+  /** Prix d'achat confirmé par le comptable ou un responsable. */
+  achat_confirme_le?: string | null
   montant_total: number
   /** TVA de l'agence sur ses frais de service, comprise dans le total */
   montant_tva?: number | null

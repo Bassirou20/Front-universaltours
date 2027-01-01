@@ -1,6 +1,12 @@
 {
+  "trailingSlash": false,
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/demo", "destination": "/pages/demo.html" },
+    { "source": "/signup", "destination": "/pages/signup.html" },
+    { "source": "/login", "destination": "/pages/login.html" },
+    { "source": "/cgu", "destination": "/pages/cgu.html" },
+    { "source": "/confidentialite", "destination": "/pages/confidentialite.html" },
+    { "source": "/(.*)", "destination": "/app.html" }
   ],
   "headers": [
     {

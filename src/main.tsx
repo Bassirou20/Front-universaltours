@@ -1,17 +1,12 @@
-
-import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
-import App from './App'
 // Police servie par notre site : les visites ne sont pas connues de Google
 import '@fontsource-variable/figtree/wght.css'
 import '@fontsource-variable/figtree/wght-italic.css'
 import './index.css'
-import { AuthProvider } from './store/auth'
-import { ToastProvider } from './ui/Toasts'
-import { PlanErrorListener } from './ui/PlanErrorListener'
-import { ThemeMui } from './ui/mui/ThemeMui'
+import { Application } from './Application'
+import { PAGES } from './lib/pages'
+import { pagePublique } from './lib/referencement'
 import { demarrerInstallation } from './lib/installation'
 import { demarrerSentry } from './lib/sentry'
 
@@ -27,34 +22,26 @@ demarrerSentry()
 // (renvoyé à tort sur la landing), le lien de vérification d'email
 // (/verify-email/:token) et les pages publiques /signup, /cgu, /confidentialite.
 
-const qc = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      staleTime: 30_000,
-      // Refus ou fiche supprimée (4xx) : réessayer ne change rien, on dit tout de suite pourquoi
-      retry: (n, e: any) => n < 1 && !(e?.response?.status >= 400 && e?.response?.status < 500),
-      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 8000),
-    },
-    mutations: {
-      retry: 0,
-    },
-  },
-})
+const racine = document.getElementById('root')!
+const application = <Application routeur={BrowserRouter} />
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={qc}>
-      <ThemeMui>
-        <AuthProvider>
-          <ToastProvider>
-            <PlanErrorListener />
-            <BrowserRouter>
-              <App />
-            </BrowserRouter>
-          </ToastProvider>
-        </AuthProvider>
-      </ThemeMui>
-    </QueryClientProvider>
-  </React.StrictMode>
-)
+function afficher() {
+  racine.replaceChildren()
+  ReactDOM.createRoot(racine).render(application)
+}
+
+// Accueil, démo et pages légales arrivent déjà écrites dans le HTML (scripts/pages-publiques.mjs) :
+// React reprend la page telle quelle, une fois son code chargé. Partout ailleurs, il l'affiche lui-même.
+const ecrite = racine.dataset.page
+const page = ecrite && ecrite === window.location.pathname ? pagePublique(ecrite)?.page : undefined
+if (page) {
+  PAGES[page].precharger().then(
+    () => ReactDOM.hydrateRoot(racine, application, {
+      // Un écart entre le HTML et l'affichage est corrigé par React : ce n'est pas une panne à signaler
+      onRecoverableError: (e) => { if ((import.meta as any).env.DEV) console.error(e) },
+    }),
+    afficher,
+  )
+} else {
+  afficher()
+}

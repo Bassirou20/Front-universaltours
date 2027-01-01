@@ -4,7 +4,7 @@ import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import ListItemButton from '@mui/material/ListItemButton'
 import Tooltip from '@mui/material/Tooltip'
-import { LayoutGrid, Users, CalendarCheck, FileText, CreditCard, Activity, ChevronsLeft, ChevronsRight, TrendingDown, HelpCircle, Settings, Building, ShieldAlert, BarChart3, Megaphone, Stamp, Truck, Calculator, Compass, Banknote, Wallet, UserCheck, Crown, User, FolderOpen, ListChecks } from './icons'
+import { LayoutGrid, Users, CalendarCheck, FileText, CreditCard, Activity, ChevronsLeft, ChevronsRight, TrendingDown, HelpCircle, Settings, Building, ShieldAlert, BarChart3, Megaphone, Stamp, Truck, Scale, Calculator, Compass, Banknote, Wallet, UserCheck, Crown, User, FolderOpen, ListChecks } from './icons'
 import { useRole } from '../hooks/useRole'
 import { useAgency } from '../hooks/useAgency'
 import { getImpersonatedAgency } from '../lib/axios'
@@ -96,7 +96,7 @@ export const Sidebar: React.FC<{
 
   // Multi-tenancy : les rôles "admin" d'agence sont maintenant owner/admin/super_admin
   // (le rôle "agent" remplace l'ancien "employee")
-  const { isAdmin, isSuperAdmin, isComptable } = useRole()
+  const { isAdmin, isSuperAdmin, isComptable, peutFinances } = useRole()
 
   // Quand le super_admin est "Entré" dans une agence (mode impersonate),
   // on lui affiche la sidebar normale (de cette agence).
@@ -165,6 +165,8 @@ export const Sidebar: React.FC<{
                 { to: '/fournisseurs', label: 'Fournisseurs', icon: <Truck size={18} /> },
               ]
             : []),
+          // Bénéfice, prix d'achat et clôture des mois : responsables et comptable
+          ...(peutFinances ? [{ to: '/resultat', label: 'Compte de résultat', icon: <Scale size={18} /> }] : []),
         ],
       },
     ]
@@ -182,7 +184,7 @@ export const Sidebar: React.FC<{
     }
 
     return base
-  }, [isAdmin, isComptable, isPlatformView, canSuppliersExpenses, canDossiers])
+  }, [isAdmin, isComptable, peutFinances, isPlatformView, canSuppliersExpenses, canDossiers])
 
   const isActive = (to: string) =>
     location.pathname === to || (to !== '/' && location.pathname.startsWith(to + '/'))

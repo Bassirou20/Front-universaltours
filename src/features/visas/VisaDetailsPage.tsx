@@ -15,7 +15,7 @@ import StepButton from '@mui/material/StepButton'
 import Stepper from '@mui/material/Stepper'
 import {
   Stamp, Pencil, Trash2, FileDown, Globe, Calendar, CalendarCheck, CreditCard,
-  Check, Ban, Users, StickyNote, Clock, RotateCcw, Building2, ListChecks,
+  Check, Ban, Users, StickyNote, Clock, RotateCcw, Building2, ListChecks, Tag,
 } from '../../ui/icons'
 import { LienPlusieursModes, PlusieursModes, usePlusieursModes } from '../factures/PlusieursModes'
 import { api } from '../../lib/axios'
@@ -46,6 +46,8 @@ import {
 import { nomMembre } from '../../ui/Createur'
 import { toastErreur } from '../../lib/erreurs'
 import { useLectureSeule } from '../../ui/LectureSeule'
+import { useRole } from '../../hooks/useRole'
+import { PrixAchatModal, venteDeVisa } from '../comptabilite/PrixAchat'
 
 const ETAPES = STATUTS.filter((s) => s.value !== 'annule')
 
@@ -97,6 +99,10 @@ function Encaissement({ d }: { d: DemandeVisa }) {
   const reste = Number(d.reste ?? Math.max(0, total - paye))
   const pct = total > 0 ? Math.min(100, Math.round((paye / total) * 100)) : 0
   const n = (d.demandeurs ?? []).length
+  const { peutFinances } = useRole()
+  const [prixAchat, setPrixAchat] = useState(false)
+  const vente = venteDeVisa(d)
+  const peutAcheter = peutFinances && d.statut !== 'annule' && total > 0
   // Avoir du client : proposé dès l'ouverture, jamais plus que ce qu'il a
   const a = useAvoirClient(d.client_id)
   const [plafonne, setPlafonne] = useState(false)
@@ -143,6 +149,13 @@ function Encaissement({ d }: { d: DemandeVisa }) {
           {n} demandeur{n > 1 ? 's' : ''}, {money(d.frais_consulaires)} de frais consulaires et {money(d.frais_service)} de service par personne.
           {Number(d.montant_tva) > 0 && <> TVA{d.tva_taux ? ` ${tauxTexte(d.tva_taux)}` : ''} sur les frais de service : {money(d.montant_tva)}.</>}
         </p>
+        {peutAcheter && (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 text-[13px]">
+            {vente.prix_achat === null && <span className="font-medium text-[var(--ut-orange-texte)]">Prix d'achat non renseigné</span>}
+            <Button size="small" onClick={() => setPrixAchat(true)} startIcon={<Tag size={16} />} sx={{ ml: 'auto' }}>{vente.prix_achat === null ? 'Renseigner' : "Corriger le prix d'achat"}</Button>
+            <PrixAchatModal vente={prixAchat ? vente : null} onClose={() => setPrixAchat(false)} />
+          </div>
+        )}
         <LignesInfos className="tabular-nums">
           <LigneInfo label="Total" className="font-bold">{money(total)}</LigneInfo>
           <LigneInfo label="Encaissé" className="!text-emerald-700 dark:!text-emerald-300">{money(paye)}</LigneInfo>

@@ -9,6 +9,7 @@ import { api } from '../../lib/axios'
 import { cx, money, normalizeList, normalizePaged } from '../../lib/helpers'
 import { useToast } from '../../ui/Toasts'
 import { Modal } from '../../ui/Modal'
+import { ChampVente, type VenteLiee } from './ChampVente'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import { ActionsMenu } from '../../ui/ActionsMenu'
 import { BarreListe, BoutonListe, CarteListe, ChampChoix, DateFiltre, EnteteListe, Etat, OngletsListe, PiedListe, VideListe, type Onglet } from '../../ui/Liste'
@@ -50,6 +51,9 @@ function DepenseForm({ depense, onDone, onCancel }: { depense: Depense | null; o
   })
 
   const externe = categorie === 'billet_externe' || categorie === 'hotel_externe'
+  // Un achat fait ailleurs se relie à la vente : il devient son coût
+  const [vente, setVente] = useState<VenteLiee | null>(depense?.reservation ?? null)
+  const avecVente = externe || !!depense?.reservation_id
   const e: Record<string, string> = {}
   if (!auto) {
     if (!libelle.trim()) e.libelle = 'Indiquez ce qui a été payé.'
@@ -64,7 +68,7 @@ function DepenseForm({ depense, onDone, onCancel }: { depense: Depense | null; o
     mutationFn: async () => {
       const corps = auto
         ? { statut, mode_paiement: mode || null, date_depense: date, notes: notes.trim() || null }
-        : { categorie, libelle: libelle.trim(), montant, date_depense: date, fournisseur_nom: fournisseur.trim() || null, reference: reference.trim() || null, statut, mode_paiement: mode || null, notes: notes.trim() || null }
+        : { categorie, libelle: libelle.trim(), montant, date_depense: date, fournisseur_nom: fournisseur.trim() || null, reference: reference.trim() || null, statut, mode_paiement: mode || null, notes: notes.trim() || null, reservation_id: avecVente ? vente?.id ?? null : null }
       return depense ? api.put(`/depenses/${depense.id}`, corps) : api.post('/depenses', corps)
     },
     onSuccess: () => { rafraichir(); toast.push({ title: depense ? 'Dépense enregistrée' : 'Dépense ajoutée', tone: 'success' }); onDone() },
@@ -99,6 +103,7 @@ function DepenseForm({ depense, onDone, onCancel }: { depense: Depense | null; o
                 suggestions={fournisseurs.data ?? []} value={fournisseur} onChange={setFournisseur} erreur={essai && e.fournisseur} />
               <Champ label="Référence" requis={categorie === 'billet_externe'} Icone={Hash} maxLength={190} placeholder="N° de billet, de facture…"
                 value={reference} onChange={setReference} erreur={essai && e.reference} />
+              {avecVente && <ChampVente className="sm:col-span-2" value={vente} onChange={setVente} />}
             </GrilleChamps>
           </>
         )}

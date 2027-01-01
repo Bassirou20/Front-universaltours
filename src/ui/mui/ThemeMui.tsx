@@ -12,7 +12,7 @@ export const BLEU_CLAIR = '#7D9CF7'
 export const ORANGE_FONCE = '#B9540D'
 
 function useSombre() {
-  const [sombre, setSombre] = useState(() => document.documentElement.classList.contains('dark'))
+  const [sombre, setSombre] = useState(() => typeof document !== 'undefined' && document.documentElement.classList.contains('dark'))
   useEffect(() => {
     const html = document.documentElement
     const lire = () => setSombre(html.classList.contains('dark'))

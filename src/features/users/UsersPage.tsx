@@ -124,7 +124,7 @@ function MembreForm({ m, onDone, onCancel }: { m: Membre | null; onDone: (provis
         ) : (
           <CartesChoix label="Droits" cols={3} value={r} onChange={setR} options={[
             { value: 'agent', label: 'Agent', Icone: User, aide: 'Clients, réservations, encaissements.' },
-            { value: 'comptable', label: 'Comptable', Icone: Calculator, aide: 'Factures, paiements, avoirs, dépenses, chiffres. Consulte le reste sans le modifier.' },
+            { value: 'comptable', label: 'Comptable', Icone: Calculator, aide: "Factures, paiements, avoirs, dépenses, prix d'achat, clôture des mois. Consulte le reste sans le modifier." },
             { value: 'admin', label: 'Responsable', Icone: ShieldCheck, aide: "En plus : équipe, réglages, suppressions, chiffres de l'agence." },
           ]} />
         )}

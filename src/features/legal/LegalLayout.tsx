@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from '../../ui/icons'
+import { useAujourdhui } from '../../lib/aujourdhui'
 import logo from '../../assets/brand/hironda-mark.png'
 
 /**
@@ -17,6 +18,7 @@ export function LegalLayout({
   updatedAt: string
   children: ReactNode
 }) {
+  const annee = useAujourdhui().getFullYear()
   return (
     <div className="min-h-screen bg-white text-[#052468] flex flex-col">
       {/* ── Header ── */}
@@ -52,7 +54,7 @@ export function LegalLayout({
           <Link to="/confidentialite" className="text-[#3B4658] hover:text-[#052468] font-medium">Confidentialité</Link>
           <Link to="/" className="text-[#3B4658] hover:text-[#052468] font-medium">Accueil</Link>
         </div>
-        <p>© {new Date().getFullYear()} Hironda. Tous droits réservés</p>
+        <p>© {annee} Hironda. Tous droits réservés</p>
       </footer>
     </div>
   )

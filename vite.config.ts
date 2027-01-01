@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command, isSsrBuild }) => {
   // En production, l'adresse de l'API doit être donnée (variable Vercel) : jamais de repli sur localhost
   if (mode === 'production' && !loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL && !process.env.VITE_API_BASE_URL) {
     throw new Error("VITE_API_BASE_URL manque : indiquez l'adresse https de l'API (ex. https://api.exemple.com/api).")
@@ -11,10 +11,12 @@ export default defineConfig(({ mode }) => {
   // Alertes d'erreur lisibles : les cartes du code partent chez Sentry puis sont effacées du site.
   // Seulement si SENTRY_AUTH_TOKEN est donné (variable Vercel) ; sinon rien ne change.
   const cartes = !!process.env.SENTRY_AUTH_TOKEN
+  // Jour de la mise en ligne (à midi : le même jour partout), écrit dans les pages publiques (src/lib/aujourdhui.ts)
+  const jour = `${new Date().toISOString().slice(0, 10)}T12:00:00Z`
   return {
   plugins: [
     react(),
-    ...(cartes
+    ...(cartes && !isSsrBuild
       ? [sentryVitePlugin({
           org: process.env.SENTRY_ORG,
           project: process.env.SENTRY_PROJECT,
@@ -24,6 +26,7 @@ export default defineConfig(({ mode }) => {
         })]
       : []),
   ],
+  define: { 'import.meta.env.VITE_DATE_DU_SITE': JSON.stringify(command === 'build' ? jour : '') },
   // Port fixe : si 5173 est déjà pris (un autre projet), Vite s'arrête avec
   // « Port 5173 is already in use » au lieu de passer en douce sur 5174.
   server: { port: 5173, strictPort: true },
