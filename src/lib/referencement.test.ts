@@ -17,6 +17,12 @@ describe('référencement', () => {
     }
   })
 
+  it('fait lancer à Vercel la construction complète, avec les pages publiques et app.html', () => {
+    // Sans cette ligne, Vercel lance « vite build » seul : app.html manque et tout le site répond 404
+    expect(JSON.parse(lire('vercel.json')).buildCommand).toBe('npm run build')
+    expect(JSON.parse(lire('package.json')).scripts.build).toContain('scripts/pages-publiques.mjs')
+  })
+
   it('garde le plan du site et vercel.json alignés sur la liste des pages', () => {
     const plan = [...lire('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
     expect(plan.sort()).toEqual(PAGES_PUBLIQUES.map(adresse).sort())
